@@ -282,3 +282,33 @@ which are also the ones in `docs/reports/stage-1.md`:
 - Measured effect (`make eval`; 13 answers with claims, 16 claims): 16 of 16 claims supported,
   0 not judged. `make judge` gave the same 16 verdicts. One run on few claims, so it cannot
   show how strict the judge is. S2-19 checks it against hand grades.
+
+## Tool descriptions (stage 3)
+The agent's tools are described in `prompts/tools/<tool>_<version>.md`, loaded by
+`factory_docs.tools.load_tool_description`. `## description` is the tool description the model
+reads (what it does, when to call it, when not to, what it returns). `## arguments` has one line
+per argument, which goes into the argument's JSON schema. The Pydantic argument models hold only
+types and limits, so all wording is versioned here. The versions in use are in `config.toml`
+`[tools]`, and the hash of each file goes into the agent trace (S3-04). As with prompts, a file is
+never edited after it has been measured: a change is a new version.
+
+## search_corpus v1 (2026-11-25)
+- What: a new tool description (S3-03). It is the stage 2 search (hybrid + rerank, the `[answer]`
+  k and token budget) as an agent tool, with optional filters: document type, language, date range
+  and latest versions only. The return fields are listed, and so is what `weak_match` and an empty
+  result mean. The model is told when to search again (other words, the document's language, a
+  filter) and when not to search (greetings, the conversation itself, facts it already has).
+- Why: the course asks that corpus search be a tool the agent decides to call, with a description
+  saying when to call it and when not to. `weak_match` replaces the stage 2 score gate (user's
+  choice): the gate refused 4 answerable test questions (`docs/ISSUES.md` I-010), and the agent can
+  search again instead.
+- Measured effect: none yet. The agent task set (S3-13) is the first measurement.
+
+## read_chunk v1 (2026-11-25)
+- What: a new tool description (S3-03). It returns one chunk by ID with the chunk before and after
+  it in the same document. Call it for a hit that is cut off or depends on nearby text, not to
+  search.
+- Why: a structure chunk ends at a size limit, so a table or list can continue in the next chunk
+  (S2-05). Without this tool, the agent would have to guess a search query that finds the
+  neighbour.
+- Measured effect: none yet (S3-13).

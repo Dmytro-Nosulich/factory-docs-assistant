@@ -241,3 +241,16 @@ min_unanswerable_refused = 0.83      # 5 of 6 unanswerable test questions
 min_judge_correct = 0.54             # 13 of 24, quality judge verdict "correct"
 min_claims_supported = 0.90          # faithfulness judge, over every claim of a shown answer
 max_not_judged = 2                   # answers with an invalid judge reply, for each judge
+
+# Agent tools (S3-03): the description version of each corpus tool
+# (prompts/tools/<tool>_<version>.md, changes in prompts/CHANGELOG.md), the time one tool call
+# may take before the model gets a timeout text, and the chunks read_chunk adds on each side.
+# search_corpus returns the [answer] k hits that fit [answer] max_context_tokens, like `make
+# ask`, and flags weak_match when the best hit is below [answer] min_rerank_score (user's
+# choices, 2026-11-25). timeout_s is untuned: a reranked search takes about 5 s on the M4 Pro
+# CPU.
+[tools]
+search_corpus = "v1"
+read_chunk = "v1"
+timeout_s = 30.0
+neighbours = 1

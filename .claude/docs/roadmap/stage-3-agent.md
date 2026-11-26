@@ -147,7 +147,26 @@ Decisions 21-30 are in `docs/PROJECT.md`:
     - unit tests pass with a mocked transport;
     - a live smoke test shows Haiku 5.5 making one tool call;
     - the model's tool support and price are checked on `GET /api/v1/models` and recorded.
-- [ ] **S3-03 Tool registry** (Claude).
+- [x] **S3-03 Tool registry** (Claude). DONE 2026-11-25:
+  - `factory_docs.tools`: `ToolRegistry.run(call)` never raises. Each outcome is a status (`ok`, `unknown_tool`, `invalid_arguments`, `tool_error`, `timeout`) plus a short JSON text for the model, `{"error", "tool", "message"}`, that says what to do next.
+    - A validation error lists up to 5 `field: problem` lines and never echoes the input.
+    - The traceback goes to `ToolResult.detail` for the trace, not to the model.
+    - A timeout uses one worker thread and `future.result(timeout)`. A timed-out call keeps running, and a call queued behind it is cancelled (docstring; fine for read-only tools only).
+  - Descriptions: `prompts/tools/search_corpus_v1.md` and `read_chunk_v1.md` have `## description` and `## arguments` (user's choice: all wording in the file). Each argument line goes into the JSON schema, and a missing or extra line fails at load time. Both are in `prompts/CHANGELOG.md`.
+  - `factory_docs.corpus_tools`:
+    - `search_corpus` is the stage 2 search: the `[answer]` k = 10 hits cut by `fit_context` to 4000 tokens (user's choice). It has filters for type, language, dates and latest only.
+    - It always returns the hits, with `weak_match` when the best one is below `min_rerank_score` (user's choice: no gate).
+    - `read_chunk` returns a structure chunk ID with `[tools] neighbours` = 1 chunk on each side (the new `index.chunk_with_neighbours`).
+  - Config: a new `[tools]` table (description versions, `timeout_s = 30` untuned, `neighbours = 1`). The per-tool timeout lives there, not in `[agent]`.
+  - `make tool NAME=... ARGS='...' [PRETTY=1]` and `make tool SPECS=1` run one call on the real index with no model call.
+  - Verified 2026-11-25:
+    - 1696 tests pass (52 new), and `make lint` passes. `test_invalid_argument_exception_and_timeout_reach_the_model_and_the_agent_answers` is the Done-when test: a scripted client and a minimal loop, with each error text in the next model call and a final answer after all three.
+    - By hand with `make tool`:
+      - `Flammpunkt` with `languages: ["de"]` gave 10 de or multilingual hits, best D033 section 9, in 5.4 s, with `left_out` 0 and `weak_match` false;
+      - `read_chunk` D033-s-0012 returned 0011-0013;
+      - an off-topic query gave `weak_match` true (best -8.22) and still 10 hits;
+      - an unknown chunk ID, a bad ID, an empty query, `since` after `until`, broken JSON and an unknown tool each printed one error line.
+    - No paid calls.
   - Work:
     - Each tool has a Pydantic argument schema and a description file `prompts/tools/<tool>_v1.md` (when to call it, when not, arguments, return value), listed in `prompts/CHANGELOG.md`. Tools:
       - `search_corpus`: stage 2 hybrid + rerank, returns chunk IDs, document, section and text, with optional filters;

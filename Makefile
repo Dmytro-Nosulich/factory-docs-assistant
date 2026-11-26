@@ -1,4 +1,4 @@
-.PHONY: run run-rag model-info tool-smoke samples cost eval judge eval-gate answer-errors report-summary calibration-answers calibrate-judge run-extraction repair texts parse clean-corpus ingest compare-embeddings compare-rerankers index search ask retrieval-gold-check dev-questions-check test-set-check eval-retrieval eval-refusal section-labels golden-check extract-one metrics comparison errors test lint format
+.PHONY: run run-rag model-info tool-smoke tool samples cost eval judge eval-gate answer-errors report-summary calibration-answers calibrate-judge run-extraction repair texts parse clean-corpus ingest compare-embeddings compare-rerankers index search ask retrieval-gold-check dev-questions-check test-set-check eval-retrieval eval-refusal section-labels golden-check extract-one metrics comparison errors test lint format
 
 # Stage 3 one-command run: the agent pipeline, added in S3-15. Until then it only points to the
 # stage 2 and stage 1 runs (S3-01).
@@ -29,6 +29,12 @@ model-info:
 # Live tool-calling smoke test: one tool call, then a text answer; 2 paid calls (S3-02)
 tool-smoke:
 	uv run python scripts/tool_smoke.py --model $(or $(MODEL),haiku-5.5)
+
+# Run one agent tool through the registry on the real index, no model call (S3-03):
+# make tool NAME=search_corpus ARGS='{"query": "flash point"}' [PRETTY=1], or make tool SPECS=1
+tool:
+	uv run python scripts/run_tool.py $(if $(filter 1,$(SPECS)),--specs,--name "$(NAME)" --args '$(ARGS)') \
+		$(if $(filter 1,$(PRETTY)),--pretty)
 
 # Answer the [run] sample_questions of config.toml like `make ask` and print them (S2-15)
 samples:

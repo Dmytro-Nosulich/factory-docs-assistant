@@ -269,6 +269,17 @@ class EvalGateSettings(Settings):
     max_not_judged: int = Field(ge=0)
 
 
+class ToolSettings(Settings):
+    """The agent's corpus tools, S3-03: which description file each tool is described with
+    (prompts/tools/<tool>_<version>.md), how long one call may take, and how many chunks on
+    each side read_chunk adds."""
+
+    search_corpus: str
+    read_chunk: str
+    timeout_s: float = Field(gt=0)
+    neighbours: int = Field(ge=0, le=3)
+
+
 class Config(Settings):
     extraction: ExtractionSettings
     budget: BudgetSettings
@@ -289,6 +300,7 @@ class Config(Settings):
     judge: JudgeSettings
     run: RunSettings
     eval_gate: EvalGateSettings
+    tools: ToolSettings
 
     @model_validator(mode="after")
     def answer_names_exist(self) -> "Config":

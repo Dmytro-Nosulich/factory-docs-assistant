@@ -339,6 +339,31 @@ def search(
     return rerank(query, hits, reranker, k) if reranker else hits
 
 
+def chunk_with_neighbours(
+    client: QdrantClient, name: str, chunk_id: str, radius: int
+) -> list[Chunk]:
+    """The chunk and up to `radius` chunks on each side of it in the same document, in
+    document order (S3-03, the agent's read_chunk tool); empty when there is no such chunk."""
+    points = client.retrieve(name, ids=[point_id(chunk_id)], with_payload=True)
+    if not points:
+        return []
+    chunk = Chunk.model_validate(points[0].payload)
+    if radius == 0:
+        return [chunk]
+    same_document = models.Filter(
+        must=[
+            models.FieldCondition(key="doc_id", match=models.MatchValue(value=chunk.doc_id)),
+            models.FieldCondition(
+                key="index", range=models.Range(gte=chunk.index - radius, lte=chunk.index + radius)
+            ),
+        ]
+    )
+    neighbours, _ = client.scroll(
+        name, scroll_filter=same_document, limit=2 * radius + 1, with_payload=True
+    )
+    return sorted((Chunk.model_validate(p.payload) for p in neighbours), key=lambda c: c.index)
+
+
 LIBRARIES = ("fastembed", "onnxruntime", "qdrant-client")
 
 
