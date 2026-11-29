@@ -1,4 +1,4 @@
-.PHONY: run run-rag model-info tool-smoke tool agent samples cost eval judge eval-gate answer-errors report-summary calibration-answers calibrate-judge run-extraction repair texts parse clean-corpus ingest compare-embeddings compare-rerankers index search ask retrieval-gold-check dev-questions-check test-set-check eval-retrieval eval-refusal section-labels golden-check extract-one metrics comparison errors test lint format
+.PHONY: run run-rag model-info tool-smoke tool agent registry mcp-server mcp-call samples cost eval judge eval-gate answer-errors report-summary calibration-answers calibrate-judge run-extraction repair texts parse clean-corpus ingest compare-embeddings compare-rerankers index search ask retrieval-gold-check dev-questions-check test-set-check eval-retrieval eval-refusal section-labels golden-check extract-one metrics comparison errors test lint format
 
 # Stage 3 one-command run: the agent pipeline, added in S3-15. Until then it only points to the
 # stage 2 and stage 1 runs (S3-01).
@@ -48,6 +48,21 @@ agent:
 		$(if $(MAX_TOKENS),--max-tokens $(MAX_TOKENS)) $(if $(MAX_USD),--max-usd $(MAX_USD)) \
 		$(if $(TIMEOUT),--timeout $(TIMEOUT)) $(if $(FAULTS),--faults $(FAULTS)) \
 		$(if $(CONFIRM),--confirm $(CONFIRM)) $(if $(REQUEST_ID),--request-id "$(REQUEST_ID)")
+
+# Our MCP server, the SDS registry (S3-07, decision 23); all free, no model calls.
+# make registry: build the read-only SQLite file from the stage 1 production run ([registry]).
+# make mcp-server [GROUPS=public,ehs]: run the server over stdio (an MCP client starts it so).
+# make mcp-call NAME=lookup_product ARGS='{"name": "stickstoff"}' [GROUPS=...] [PRETTY=1], or
+# make mcp-call LIST=1: start the server as a client does and make one call.
+registry:
+	uv run python scripts/build_registry.py
+
+mcp-server:
+	uv run python -m factory_docs.registry_server $(if $(GROUPS),--groups $(GROUPS))
+
+mcp-call:
+	uv run python scripts/mcp_call.py $(if $(filter 1,$(LIST)),--list,--name "$(NAME)" --args '$(ARGS)') \
+		$(if $(GROUPS),--groups $(GROUPS)) $(if $(filter 1,$(PRETTY)),--pretty)
 
 # Answer the [run] sample_questions of config.toml like `make ask` and print them (S2-15)
 samples:

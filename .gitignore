@@ -237,5 +237,8 @@ results/judgements/
 # Stage 3 agent traces and smoke calls (S3-02, S3-04); under the stage 3 guard (decision 29)
 results/agent/
 
+# SDS registry for the MCP server, rebuilt by `make registry` (S3-07)
+data/registry/
+
 # Course homework materials (never committed)
 course-materials/

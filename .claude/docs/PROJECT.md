@@ -1,7 +1,7 @@
 # Project: Industrial Documentation AI Assistant (working title)
 
 > Source of truth for WHAT we are building and WHY. Task-level work lives in `docs/roadmap/`.
-> Last updated: 2026-11-25
+> Last updated: 2026-11-29
 
 ## 1. Summary
 A portfolio-grade AI system built incrementally over an 8-week AI engineering course. It turns open industrial documentation (equipment manuals, safety data sheets, material certificates, technical reports) into structured data, then grows into a cited question-answering system (RAG), an agent that performs multi-step checks with tools, and finally a production-style service (API, security, monitoring, cost tracking).
@@ -90,6 +90,10 @@ Each stage builds on the previous one. Do not design later stages in detail unti
     - No query text from the model, no shell, no file paths.
     - Records carry an access group, which gives the "access denied" case.
     - Rejected: corpus search via MCP (then MCP and RAG would be the same tool), and a synthetic plant inventory (invented data).
+    - **Built in S3-07 (2026-11-29, user's choices):**
+      - SDK: the official `mcp` 2.3.0 with its low-level `Server` API, so schemas come from our Pydantic models and the versioned `prompts/tools/` files, and the validation is ours. Rejected: the decorator API, because argument descriptions would live in code.
+      - Access groups: a short list in config, `[registry] restricted = { ehs = ["D054", "D064"] }`, with every other record `public`. The caller's groups are a server start argument.
+      - Source: the S1-19 production run (Haiku 5.5, prompt v2).
   - **Side-effect tool (decision 24):** `create_review_ticket` writes a review request to a gitignored local JSONL outbox.
     - It runs only after a confirm policy in code says yes.
     - It uses an idempotency key.

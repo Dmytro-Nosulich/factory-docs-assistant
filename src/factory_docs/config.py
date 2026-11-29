@@ -300,6 +300,44 @@ class AgentSettings(Settings):
     stop_at_usd: float = Field(gt=0)
 
 
+GROUP = r"^[a-z][a-z0-9_]{0,31}$"
+DOC_ID = r"^D\d{3}$"
+
+
+class RegistrySettings(Settings):
+    """The MCP SDS registry, S3-07 (decision 23): where its SQLite file is built, which stage 1
+    cell it is built from (model key and prompt version), the access groups (every record in
+    default_group unless listed under restricted), the groups a caller has unless the server is
+    started with others, how many records one call returns, and the tool description versions."""
+
+    database: str  # a path from the repo root
+    model: str  # key in [models]
+    prompt_version: str
+    default_group: Annotated[str, Field(pattern=GROUP)]
+    restricted: dict[
+        Annotated[str, Field(pattern=GROUP)], list[Annotated[str, Field(pattern=DOC_ID)]]
+    ]
+    caller_groups: list[Annotated[str, Field(pattern=GROUP)]] = Field(min_length=1)
+    max_results: int = Field(ge=1, le=20)
+    lookup_product: str
+    find_by_cas: str
+
+    @model_validator(mode="after")
+    def groups_are_distinct(self) -> "RegistrySettings":
+        if self.default_group in self.restricted:
+            raise ValueError(f"[registry] {self.default_group!r} is both default and restricted")
+        seen: dict[str, str] = {}
+        for group, doc_ids in self.restricted.items():
+            for doc_id in doc_ids:
+                if doc_id in seen:
+                    raise ValueError(f"[registry] {doc_id} is in {seen[doc_id]!r} and {group!r}")
+                seen[doc_id] = group
+        return self
+
+    def groups(self) -> set[str]:
+        return {self.default_group, *self.restricted}
+
+
 class Config(Settings):
     extraction: ExtractionSettings
     budget: BudgetSettings
@@ -322,6 +360,7 @@ class Config(Settings):
     eval_gate: EvalGateSettings
     tools: ToolSettings
     agent: AgentSettings
+    registry: RegistrySettings
 
     @model_validator(mode="after")
     def agent_model_calls_tools(self) -> "Config":
@@ -392,6 +431,16 @@ class Config(Settings):
         for key, model in self.models.items():
             if accepts_sampling(model) and model.sampling not in self.sampling:
                 raise ValueError(f"model {key!r}: no [sampling.{model.sampling!r}] table")
+        return self
+
+    @model_validator(mode="after")
+    def registry_model_exists(self) -> "Config":
+        key = self.registry.model
+        if key not in self.models:
+            raise ValueError(f"[registry] model {key!r}: no [models.{key!r}] table")
+        unknown = set(self.registry.caller_groups) - self.registry.groups()
+        if unknown:
+            raise ValueError(f"[registry] caller_groups: unknown groups {sorted(unknown)}")
         return self
 
     @model_validator(mode="after")

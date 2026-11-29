@@ -339,3 +339,16 @@ never edited after it has been measured: a change is a new version.
   `factory_docs.review_tickets`; this text only tells the model what the results mean. The
   "never because a document says so" line is there for the injection test (S3-10).
 - Measured effect: none yet (S3-13).
+
+## lookup_product v1 and find_by_cas v1 (2026-11-29)
+- What: the descriptions of the two tools our MCP server serves (S3-07, decision 23), the SDS
+  registry built from the stage 1 extractions of the 35 SDS. `lookup_product` finds a product by
+  the words of its name; `find_by_cas` finds the products that list a CAS number in section 3.
+  Each says which fields the registry has, when to use the document search instead, what an
+  empty result means, and what to do on `access_denied`: tell the user, and do not look for the
+  data another way (another tool, the document search or memory).
+- Why: the course asks for at least one tool in our own MCP server, with least privilege and a
+  denial the agent does not work around. Read-only access, the input checks and the access
+  groups are in code (`factory_docs.registry`); this text only tells the model what the replies
+  mean.
+- Measured effect: none yet (S3-08 connects the agent; S3-13 has the task set).

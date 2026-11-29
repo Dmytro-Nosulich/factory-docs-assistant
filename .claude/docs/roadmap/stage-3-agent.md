@@ -285,7 +285,23 @@ Decisions 21-30 are in `docs/PROJECT.md`:
   - Done when: tests show no ticket without confirmation, a clarifying question for a missing parameter, and one ticket after a duplicate call. The first-run outcomes are recorded.
 
 ## Phase C: Course step 2, our own MCP server
-- [ ] **S3-07 MCP server: SDS registry** (Claude).
+- [x] **S3-07 MCP server: SDS registry** (Claude). DONE 2026-11-29:
+  - New dependency `mcp` 2.3.0 (the official SDK; it brings `mcp-types`, starlette, uvicorn, jsonschema and others for HTTP transports we do not use). The server uses its low-level `Server` (user's choice), so the tool list comes from our own `Tool`s and every call goes through our validation.
+  - `make registry` (`factory_docs.registry`) builds `data/registry/sds_registry.sqlite` (gitignored) from the newest complete `[registry]` run, the S1-19 choice Haiku 5.5 with prompt v2 (`20261027T113948Z_haiku-5.5_v2`): 35 records (public 33, ehs 2), 91 components (6 without CAS). The 2 stored CAS numbers that fail the check digit, D055 `457-32-0` and D059 `915-68-7`, are kept as extracted and listed. Two builds give the same bytes (temporary file and rename, no timestamp, VACUUM).
+  - Access groups (user's choice: a short list in config): `[registry] restricted = { ehs = ["D054", "D064"] }`, everything else `public`. D064 shares CAS 67-63-0 with D008, so `find_by_cas` has a mixed case. The caller's groups are a server start argument (`--groups`, default `caller_groups = ["public"]`), never a tool argument. An unknown group stops the server at start.
+  - Tools `lookup_product(name)` and `find_by_cas(cas)`, described in `prompts/tools/*_v1.md` (in `prompts/CHANGELOG.md`):
+    - Matching: a record matches when the query's normalized words are all in its name, or all of its name's words are in the query (so "Kärcher PressurePro Systempflege RM 110" finds "PressurePro Systempflege RM 110"). Exact names come first, at most `max_results = 5`, and `more` says when there are more.
+    - Inputs: a name of 3-100 characters with no control characters and at least one letter or digit; a CAS number in the CAS format with a correct check digit; extra arguments refused. Errors give the field and the problem, never the value.
+    - Read-only: SQLite `mode=ro` plus `PRAGMA query_only`, a missing file is an error (nothing is created), and every SQL statement is a constant with parameters.
+    - Denial: a withheld match shows only a count and the group it needs, with no data and no document ID (changed from the plan, which listed the doc IDs: least privilege, nothing to look for elsewhere). When every match is withheld, the reply is `access_denied` with `isError`, telling the model not to look for the data another way and to tell the user.
+  - `python -m factory_docs.registry_server [--groups ...] [--database ...]` = `make mcp-server`. Logs go to stderr. Tools carry MCP annotations read-only, not destructive, idempotent, closed world. `make mcp-call NAME=... ARGS=... [GROUPS=...]` and `make mcp-call LIST=1` start it over stdio as a client does.
+  - Verified 2026-11-29:
+    - 1829 tests pass (52 new in `tests/test_registry.py`, including one in-process MCP client test and one over stdio with the real start command), and `make lint` passes.
+    - The Done-when tests: `test_invalid_arguments_get_the_field_and_problem_without_the_value` (11 cases), `test_a_record_outside_the_callers_groups_is_denied_with_no_data`, `test_a_mixed_result_shows_the_allowed_records_and_counts_the_withheld`, and `test_the_registry_cannot_write_even_with_query_only_switched_off` (INSERT, UPDATE, DELETE, DROP, CREATE; the file bytes unchanged).
+    - Two deliberate breaks were caught: opening the file read-write failed 5 tests, and removing the access filter failed 6.
+    - `make mcp-call` by hand (free): `lookup_product` "stickstoff" → D038; "Kärcher PressurePro Systempflege RM 110" → D033; `find_by_cas` 7727-37-9 → D001, D002, D038; 7664-93-9 → `access_denied`, and with `GROUPS=public,ehs` → D054; 67-63-0 → D008 plus 1 withheld (ehs); "Brakleen" → D056 plus 1 withheld; 7727-37-8 (wrong check digit), "x", 5, "%%%" and an extra `groups` argument → `invalid_arguments`; tool `drop_table` → `unknown_tool`. The SDK does not check arguments against the schema first, so every message is ours.
+    - No paid calls.
+  - For S3-08: D054 and D064 are also in the stage 2 search index (`in_rag_index = yes`), so `search_corpus` can still return their text. The registry denial alone does not stop that route.
   - Work: the official `mcp` Python SDK (explained before it is added) runs a stdio server.
     - Data: a read-only SQLite file built by a script from the stage 1 extraction results for the 35 SDS: product, language, signal word, flash point, UN number, hazard codes and components.
     - Narrow tools: `lookup_product(name)` and `find_by_cas(cas)`.

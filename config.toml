@@ -279,3 +279,21 @@ max_tokens = 100000
 max_usd = 0.02
 request_timeout_s = 180.0
 stop_at_usd = 5.0
+
+# MCP server: SDS registry (S3-07, decision 23). `make registry` builds a read-only SQLite file
+# (gitignored) from the stage 1 production choice (S1-19: Haiku 5.5, prompt v2), using its
+# newest complete run. Every record is in default_group unless listed under `restricted` (user's
+# choice, 2026-11-29: a short list in config). The server's caller groups come only from how it
+# is started (`--groups`, default caller_groups), never from a tool argument. D054 (sulfuric
+# acid) and D064 (Brakleen, es; it shares CAS 67-63-0 with D008, so find_by_cas has a mixed
+# allowed + denied case) are the denial fixtures. max_results is the most records one call returns.
+[registry]
+database = "data/registry/sds_registry.sqlite"
+model = "haiku-5.5"
+prompt_version = "v2"
+default_group = "public"
+restricted = { ehs = ["D054", "D064"] }
+caller_groups = ["public"]
+max_results = 5
+lookup_product = "v1"
+find_by_cas = "v1"
