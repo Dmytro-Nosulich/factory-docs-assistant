@@ -36,6 +36,8 @@ class QueryArgs(BaseModel):
 
 
 class Hits(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     hits: list[dict]
 
 
@@ -44,6 +46,10 @@ def release():
     event = threading.Event()
     yield event
     event.set()
+
+
+def describe(name, tmp_path):
+    return load_tool_description(name, "v1", tmp_path)
 
 
 @pytest.fixture
@@ -60,8 +66,8 @@ def registry(tmp_path, release):
         return Hits(hits=[])
 
     tools = [
-        Tool("search", QueryArgs, search, load_tool_description("search", "v1", tmp_path)),
-        Tool("slow", QueryArgs, slow, load_tool_description("slow", "v1", tmp_path)),
+        Tool("search", QueryArgs, search, describe("search", tmp_path), Hits, safe=True),
+        Tool("slow", QueryArgs, slow, describe("slow", tmp_path), Hits, safe=True),
     ]
     registry = ToolRegistry(tools, timeout_s=5)
     yield registry
@@ -382,6 +388,8 @@ def test_agent_settings_load_and_limits_follow_them():
     assert limits.with_overrides(max_usd=None).max_usd == config.agent.max_usd
     header = trace_header(config, "haiku-5.5")
     assert header["slug"] == "anthropic/claude-haiku-5.5" and "max_tokens" in header["params"]
+    assert header["faults"] == []
+    assert trace_header(config, "haiku-5.5", ["503:1", "schema"])["faults"] == ["503:1", "schema"]
     assert Prices.of(config.models["haiku-5.5"]) == Prices(0.10, 0.50)
 
 

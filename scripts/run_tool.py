@@ -1,10 +1,12 @@
 """Run one agent tool through the registry on the real index, with no model call (S3-03).
 
 Usage: uv run python scripts/run_tool.py --name search_corpus --args '{"query": "..."}' [--pretty]
+       [--faults timeout,429,503,schema]
        uv run python scripts/run_tool.py --specs
 Prints the status, the duration and the text the model would get back, so a tool, its argument
 checks and its error texts can be tried by hand. --specs prints the tool definitions that
-`chat_with_tools` sends. Free: the index and models are local.
+`chat_with_tools` sends. --faults injects tool faults (S3-05) and prints every attempt, with
+the real backoff waits. Free: the index and models are local.
 """
 
 import argparse
@@ -12,6 +14,7 @@ import json
 
 from factory_docs.config import load_config
 from factory_docs.corpus_tools import corpus_registry
+from factory_docs.faults import parse_faults
 from factory_docs.models import ToolCall
 from factory_docs.retriever import open_retriever
 
@@ -22,18 +25,33 @@ def main() -> None:
     parser.add_argument("--name", help="tool name, e.g. search_corpus")
     parser.add_argument("--args", default="{}", help="the arguments as the model writes them")
     parser.add_argument("--pretty", action="store_true", help="indent the JSON reply")
+    parser.add_argument("--faults", help="tool faults to inject, e.g. 503 or 503:1,schema")
     args = parser.parse_args()
     if not args.specs and not args.name:
         parser.error("give --name and --args, or --specs")
+    try:
+        faults = parse_faults(args.faults)
+    except ValueError as e:
+        parser.error(str(e))
 
     config = load_config()
-    with open_retriever(config) as retriever, corpus_registry(config, retriever) as registry:
+    with (
+        open_retriever(config) as retriever,
+        corpus_registry(config, retriever, faults) as registry,
+    ):
         if args.specs:
             print(json.dumps(registry.specs(), indent=2, ensure_ascii=False))
             print(f"description versions: {registry.versions()}")
             return
         result = registry.run(ToolCall(id="manual-1", name=args.name, arguments=args.args))
+    if faults:
+        print(f"injected faults: {', '.join(f.describe() for f in faults)}")
+    for n, attempt in enumerate(result.attempts, 1):
+        wait = f", then waited {attempt['wait_s']:g} s" if "wait_s" in attempt else ""
+        print(f"attempt {n}: {attempt['error'] or 'ok'}{wait}")
     print(f"status {result.status}, {result.duration_s} s, {len(result.content)} characters")
+    if result.detail and result.status == "bad_response":
+        print(f"detail (trace only):\n{result.detail}")
     content = result.content
     if args.pretty:
         content = json.dumps(json.loads(content), indent=2, ensure_ascii=False)

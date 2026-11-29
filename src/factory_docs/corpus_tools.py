@@ -14,6 +14,7 @@ prompts/tools/<tool>_<version>.md. The allowed document types and languages are 
 the indexed documents in data/manifest.csv (a test keeps them equal).
 """
 
+from collections.abc import Sequence
 from datetime import date
 from typing import Annotated, Literal
 
@@ -22,6 +23,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_vali
 from factory_docs.answer import below_threshold, fit_context, pages
 from factory_docs.chunking import Chunk
 from factory_docs.config import Config
+from factory_docs.faults import Fault, with_faults
 from factory_docs.index import SearchFilter, chunk_with_neighbours
 from factory_docs.retriever import Retriever
 from factory_docs.tools import Tool, ToolFailed, ToolRegistry, load_tool_description
@@ -80,7 +82,11 @@ class ReadChunkArgs(BaseModel):
 
 
 class ChunkView(BaseModel):
-    """A chunk as the agent sees it: where it comes from, and its text."""
+    """A chunk as the agent sees it: where it comes from, and its text. Every response field is
+    required and extra fields are forbidden, so the registry's response check (S3-05) catches a
+    renamed or removed field."""
+
+    model_config = ConfigDict(extra="forbid")
 
     chunk_id: str
     doc_id: str
@@ -112,6 +118,8 @@ class SearchHit(ChunkView):
 
 
 class SearchResult(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     query: str
     filter: str  # SearchFilter.describe(): "none" without filters
     hits: list[SearchHit]
@@ -122,6 +130,8 @@ class SearchResult(BaseModel):
 
 
 class ReadChunkResult(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     chunk_id: str
     chunks: list[ChunkView]
 
@@ -178,16 +188,33 @@ def corpus_tools(config: Config, retriever: Retriever) -> list[Tool]:
             SearchCorpusArgs,
             handlers.search_corpus,
             load_tool_description("search_corpus", versions.search_corpus),
+            SearchResult,
+            safe=True,
         ),
         Tool(
             "read_chunk",
             ReadChunkArgs,
             handlers.read_chunk,
             load_tool_description("read_chunk", versions.read_chunk),
+            ReadChunkResult,
+            safe=True,
         ),
     ]
 
 
-def corpus_registry(config: Config, retriever: Retriever) -> ToolRegistry:
-    """A registry with both corpus tools and the `[tools] timeout_s` timeout."""
-    return ToolRegistry(corpus_tools(config, retriever), timeout_s=config.tools.timeout_s)
+def registry_for(config: Config, tools: list[Tool]) -> ToolRegistry:
+    """A registry with the `[tools]` timeout, retries and backoff."""
+    settings = config.tools
+    return ToolRegistry(
+        tools,
+        timeout_s=settings.timeout_s,
+        max_retries=settings.max_retries,
+        backoff_s=settings.backoff_s,
+    )
+
+
+def corpus_registry(
+    config: Config, retriever: Retriever, faults: Sequence[Fault] = ()
+) -> ToolRegistry:
+    """A registry with both corpus tools, with the given faults injected (S3-05)."""
+    return registry_for(config, with_faults(corpus_tools(config, retriever), faults))

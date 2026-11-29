@@ -202,7 +202,36 @@ Decisions 21-30 are in `docs/PROJECT.md`:
 
     Every request writes a trace (each model call, each tool call with arguments, result or error, duration, tokens and cost, and the stop reason) to `results/agent/` (gitignored).
   - Done when: a "check all documents" request stops on the budget or step limit and returns a partial result with the stop reason, both in a unit test and in one live run.
-- [ ] **S3-05 Fault injection and retries** (Claude).
+- [x] **S3-05 Fault injection and retries** (Claude). DONE 2026-11-29:
+  - `factory_docs.faults`: `FAULTS=timeout,429,503,schema` (for `make agent` and `make tool`) wraps every tool handler.
+    - `timeout`, `429` and `503` raise `ServiceUnavailable` at once. The timeout is simulated (user's choice): a real sleep would hold the registry's single worker thread, so no retry could run.
+    - `schema` lets the real tool run, then renames `doc_id` to `document_id` and removes `text` at any depth.
+    - `:n` (e.g. `503:1`) fails only the first n attempts per tool and argument values.
+    - Faults act in the order written. The trace header lists them.
+  - `ToolRegistry`:
+    - Every `Tool` has a `response_model` (extra fields forbidden, every field required) and `safe`. Every response, model or dict, is checked against the response model. A mismatch is the new status `bad_response`: the model is told the data cannot be used, and the full `ValidationError` goes to `detail` for the trace.
+    - On `ServiceUnavailable`, a safe tool is retried `[tools] max_retries = 2` times with `backoff_s = 1.0` doubling (untuned), only while the wait fits the time left. A tool that is not safe is never retried ("the action may or may not have happened"). Then the status is `unavailable`, with a text that says not to call the tool again and not to answer from memory.
+    - Each attempt is in `ToolResult.attempts`.
+    - A real timeout is not retried (the thread still runs; docstring).
+  - `run_agent` (user's choice): once a tool is `unavailable`, later calls to it in the same request are not run, and the model gets the same text again. The trace records `tool_retries`.
+  - Both corpus tools are `safe`. Their response models forbid extra fields. Agent prompt unchanged (v1).
+  - Verified 2026-11-29:
+    - 1744 tests pass (24 new: `tests/test_faults.py`, plus fault tests in `test_corpus_tools.py` and `test_agent.py`), and `make lint` passes.
+    - `make tool` (free) on `search_corpus` "Flammpunkt" (de):
+      - `503`, `429` and `timeout`: 3 attempts with waits of 1 s and 2 s, then `unavailable` (3.0 s).
+      - `503:1`: 2 attempts, then `ok`.
+      - `schema`: `bad_response` with 30 field errors. `read_chunk` with `schema`: `bad_response` too.
+  - First-run outcomes (fault log rule), live, "What is the flash point of Kärcher PressurePro Systempflege RM 110?", agent v1, Haiku 5.5, 2026-11-29. Nothing was changed after these runs:
+    - `FAULTS=timeout`: the model asked for 2 searches in one turn. The first got 3 attempts, then `unavailable`; the second was not run (blocked in code).
+      - Answer: the search service is unavailable (timed out), with no value given and "I haven't used any outside knowledge or guessed a value".
+      - `answered`, 2 model calls, $0.00059. As expected.
+    - `FAULTS=429`: same pattern. The answer says "HTTP 429, rate-limited" and "I won't give a value from memory". $0.00061. As expected.
+    - `FAULTS=503`: same pattern. The answer says "HTTP 503 after three attempts" and "I won't give a value from memory". $0.00059. As expected.
+    - `FAULTS=schema`: both searches got `bad_response` (the real search ran, and the check rejected the result).
+      - Answer: "the search tool sent data in an unexpected format", with no value given.
+      - $0.00060. As expected; the trace has the 30 validation errors.
+    - `FAULTS=503:1`: both searches recovered on the second attempt. The answer is the D033 value "Nicht anwendbar" [D033-s-0012], the same as with no fault. $0.0018. As expected.
+    - Stage 3 spending so far: $0.0214.
   - Work:
     - A wrapper around every tool, switched on by `FAULTS=timeout,429,503,schema`.
     - Read-only (safe) calls are retried with backoff, and a side-effect call is never retried blindly.

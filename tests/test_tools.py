@@ -43,6 +43,8 @@ class TextArgs(BaseModel):
 
 
 class Echo(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     text: str
 
 
@@ -75,7 +77,7 @@ def registry(tools_dir, release):
 
     handlers = {"echo": (EchoArgs, echo), "boom": (TextArgs, boom), "slow": (TextArgs, slow)}
     tools = [
-        Tool(name, model, handler, load_tool_description(name, "v1", tools_dir))
+        Tool(name, model, handler, load_tool_description(name, "v1", tools_dir), Echo, safe=True)
         for name, (model, handler) in handlers.items()
     ]
     registry = ToolRegistry(tools, timeout_s=0.2)
@@ -129,7 +131,7 @@ def test_missing_version_lists_the_available_ones(tools_dir):
 def test_every_argument_needs_exactly_one_description_line(tools_dir):
     description = load_tool_description("boom", "v1", tools_dir)  # describes `text` only
     with pytest.raises(ValueError, match=r"\['text', 'times'\] in the model, \['text'\]"):
-        Tool("boom", EchoArgs, lambda a: Echo(text=""), description)
+        Tool("boom", EchoArgs, lambda a: Echo(text=""), description, Echo, safe=True)
 
 
 def test_a_tool_must_forbid_unknown_arguments_and_match_its_description(tools_dir):
@@ -138,9 +140,11 @@ def test_a_tool_must_forbid_unknown_arguments_and_match_its_description(tools_di
 
     description = load_tool_description("boom", "v1", tools_dir)
     with pytest.raises(ValueError, match="must forbid extra fields"):
-        Tool("boom", Loose, lambda a: Echo(text=""), description)
+        Tool("boom", Loose, lambda a: Echo(text=""), description, Echo, safe=True)
+    with pytest.raises(ValueError, match="Loose must forbid extra fields"):
+        Tool("boom", TextArgs, lambda a: Echo(text=""), description, Loose, safe=True)
     with pytest.raises(ValueError, match="has the description of 'boom'"):
-        Tool("slow", TextArgs, lambda a: Echo(text=""), description)
+        Tool("slow", TextArgs, lambda a: Echo(text=""), description, Echo, safe=True)
 
 
 # --- specs ---
@@ -240,7 +244,12 @@ def test_validation_lists_at_most_five_errors(tools_dir):
         encoding="utf-8",
     )
     tool = Tool(
-        "many", Many, lambda a: Echo(text=""), load_tool_description("many", "v1", tools_dir)
+        "many",
+        Many,
+        lambda a: Echo(text=""),
+        load_tool_description("many", "v1", tools_dir),
+        Echo,
+        safe=True,
     )
     with ToolRegistry([tool], timeout_s=1) as registry:
         message = error_of(registry.run(call("many", "{}")).content)["message"]
@@ -260,7 +269,9 @@ def test_a_tool_failed_message_is_sent_as_it_is(tools_dir):
     def missing(args: TextArgs) -> Echo:
         raise ToolFailed("there is no chunk D999-s-0000. Search again.")
 
-    tool = Tool("boom", TextArgs, missing, load_tool_description("boom", "v1", tools_dir))
+    tool = Tool(
+        "boom", TextArgs, missing, load_tool_description("boom", "v1", tools_dir), Echo, safe=True
+    )
     with ToolRegistry([tool], timeout_s=1) as registry:
         result = registry.run(call("boom", '{"text": "x"}'))
     assert result.status == "tool_error"
@@ -271,19 +282,21 @@ def test_a_long_exception_message_is_cut(tools_dir):
     def loud(args: TextArgs) -> Echo:
         raise ValueError("x" * 1000)
 
-    tool = Tool("boom", TextArgs, loud, load_tool_description("boom", "v1", tools_dir))
+    tool = Tool(
+        "boom", TextArgs, loud, load_tool_description("boom", "v1", tools_dir), Echo, safe=True
+    )
     with ToolRegistry([tool], timeout_s=1) as registry:
         message = error_of(registry.run(call("boom", '{"text": "x"}')).content)["message"]
     assert "x" * 297 + "..." in message and "x" * 298 not in message
 
 
-def test_a_tool_returning_no_response_model_is_a_tool_error(tools_dir):
+def test_a_tool_returning_neither_a_model_nor_a_dict_is_a_tool_error(tools_dir):
     tool = Tool(
-        "boom", TextArgs, lambda a: {"text": "x"}, load_tool_description("boom", "v1", tools_dir)
+        "boom", TextArgs, lambda a: "x", load_tool_description("boom", "v1", tools_dir), Echo, True
     )
     with ToolRegistry([tool], timeout_s=1) as registry:
         result = registry.run(call("boom", '{"text": "x"}'))
-    assert result.status == "tool_error" and "not a response model" in result.content
+    assert result.status == "tool_error" and "returned str, not a response" in result.content
 
 
 def test_a_timeout_comes_back_as_text_and_the_registry_keeps_working(registry, release):
@@ -301,7 +314,9 @@ def test_a_tool_raising_timeout_error_itself_is_a_tool_error(tools_dir):
     def raises(args: TextArgs) -> Echo:
         raise TimeoutError("upstream read timed out")
 
-    tool = Tool("boom", TextArgs, raises, load_tool_description("boom", "v1", tools_dir))
+    tool = Tool(
+        "boom", TextArgs, raises, load_tool_description("boom", "v1", tools_dir), Echo, safe=True
+    )
     with ToolRegistry([tool], timeout_s=1) as registry:
         result = registry.run(call("boom", '{"text": "x"}'))
     assert result.status == "tool_error"

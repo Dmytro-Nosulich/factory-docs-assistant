@@ -22,6 +22,7 @@ from factory_docs.corpus_tools import (
     corpus_registry,
     corpus_tools,
 )
+from factory_docs.faults import parse_faults
 from factory_docs.models import ToolCall
 from factory_docs.retriever import Retriever
 
@@ -76,10 +77,10 @@ def with_settings(config, **changes):
     return config.model_copy(update=update)
 
 
-def registry_for(client, config=None, reranker=None):
+def registry_for(client, config=None, reranker=None, faults=""):
     config = config or load_config()
     retriever = Retriever(config, client, "structure", HashEmbedder(), reranker)
-    return corpus_registry(config, retriever)
+    return corpus_registry(config, retriever, parse_faults(faults))
 
 
 def run(registry, name: str, **arguments) -> tuple[str, dict]:
@@ -269,3 +270,30 @@ def test_a_fixed_chunk_id_is_an_invalid_argument(client):
         status, result = run(registry, "read_chunk", chunk_id="D901-f-0001")
     assert status == "invalid_arguments"
     assert "chunk_id: String should match pattern" in result["message"]
+
+
+# --- faults (S3-05) ---
+
+
+def test_the_corpus_tools_are_safe_and_retried_as_configured(client):
+    config = load_config()
+    with registry_for(client) as registry:
+        assert all(tool.safe for tool in registry.tools.values())
+        assert registry.max_retries == config.tools.max_retries == 2
+        assert registry.backoff_s == config.tools.backoff_s
+
+
+@pytest.mark.parametrize(
+    ("name", "arguments", "where"),
+    [
+        ("search_corpus", {"query": "flash point"}, "hits.0"),
+        ("read_chunk", {"chunk_id": "D901-s-0001"}, "chunks.0"),
+    ],
+)
+def test_a_changed_format_of_a_corpus_tool_is_a_bad_response(client, name, arguments, where):
+    with registry_for(client, faults="schema") as registry:
+        status, result = run(registry, name, **arguments)
+    assert status == "bad_response"
+    assert f"{where}.doc_id: Field required" in result["message"]
+    assert f"{where}.text: Field required" in result["message"]
+    assert f"{where}.document_id: Extra inputs are not permitted" in result["message"]

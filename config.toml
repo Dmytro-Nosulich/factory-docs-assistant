@@ -254,6 +254,8 @@ search_corpus = "v1"
 read_chunk = "v1"
 timeout_s = 30.0
 neighbours = 1
+max_retries = 2      # S3-05: a safe tool is retried on 429 / 503 / timeout; untuned
+backoff_s = 1.0      # waits 1 s, then 2 s; the time for one call includes the waits
 
 # Agent loop (S3-04, decision 21): our own loop over chat_with_tools and the [tools] registry.
 # Limits per request: model calls (the wrap-up call included), prompt + completion tokens over

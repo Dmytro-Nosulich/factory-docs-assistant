@@ -16,7 +16,22 @@ Timeouts: each call runs on one worker thread, and the registry stops waiting af
 `timeout_s`. Python cannot stop a thread, so a timed-out call keeps running in the background,
 and the next call waits behind it (its own timeout still counts, and a call that times out
 before it starts is cancelled). That is acceptable for
-read-only tools only; a side-effect tool (S3-06) must not rely on it.
+read-only tools only; a side-effect tool (S3-06) must not rely on it. For the same reason a
+real timeout is not retried: the retry would only queue behind the call still running.
+
+Responses and retries, S3-05:
+- Every response is checked against the tool's `response_model` (extra fields forbidden, every
+  field required), whether the handler returns that model or a plain dict. A renamed or removed
+  field is the status `bad_response`: the model is told the data cannot be used, and the
+  validation errors go to `detail` for the trace. A changed format never reaches the answer as a
+  silent None.
+- A handler raises `ServiceUnavailable` when the service behind it timed out or answered 429 or
+  503. A `safe` (read-only) tool is retried up to `max_retries` times, waiting `backoff_s`,
+  2 x `backoff_s`, ... between attempts, and only while the wait fits the time left for the
+  call. A tool that is not safe (it changes something) is never retried: the action may have
+  happened. When no retry is left the status is `unavailable`, and the text tells the model to
+  stop calling the tool and say that the service is unavailable. Each attempt is in
+  `ToolResult.attempts`.
 """
 
 import hashlib
@@ -26,7 +41,7 @@ import time
 import traceback
 from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal
 
@@ -41,12 +56,32 @@ ARGUMENT = re.compile(r"^- (\w+): (.+)$")
 MAX_ERRORS = 5  # validation errors listed for the model
 MAX_MESSAGE = 300  # characters of an exception message sent to the model
 
-Status = Literal["ok", "unknown_tool", "invalid_arguments", "tool_error", "timeout"]
+Status = Literal[
+    "ok",
+    "unknown_tool",
+    "invalid_arguments",
+    "tool_error",
+    "timeout",
+    "unavailable",
+    "bad_response",
+]
+ServiceFault = Literal["timeout", "429", "503"]
 
 
 class ToolFailed(Exception):
     """A failure the tool explains to the model itself, e.g. an unknown chunk ID; the message
     is sent as it is."""
+
+
+class ServiceUnavailable(Exception):
+    """The service behind a tool timed out or answered 429 / 503: trying again may help."""
+
+    def __init__(self, kind: ServiceFault, message: str | None = None):
+        self.kind = kind
+        super().__init__(message or self.describe())
+
+    def describe(self) -> str:
+        return "timeout" if self.kind == "timeout" else f"HTTP {self.kind}"
 
 
 @dataclass(frozen=True)
@@ -120,14 +155,17 @@ def drop_titles(schema: Any) -> Any:
 class Tool:
     name: str
     args_model: type[BaseModel]  # must forbid extra fields
-    handler: Callable[[Any], BaseModel]  # gets a validated args_model, returns a response model
+    handler: Callable[[Any], BaseModel | dict]  # gets a validated args_model
     description: ToolDescription
+    response_model: type[BaseModel]  # what handler must return; must forbid extra fields
+    safe: bool  # read-only: a failed call may be retried (S3-05)
 
     def __post_init__(self) -> None:
         if self.description.name != self.name:
             raise ValueError(f"tool {self.name!r} has the description of {self.description.name!r}")
-        if self.args_model.model_config.get("extra") != "forbid":
-            raise ValueError(f"{self.args_model.__name__} must forbid extra fields")
+        for model in (self.args_model, self.response_model):
+            if model.model_config.get("extra") != "forbid":
+                raise ValueError(f"{model.__name__} must forbid extra fields")
         fields, described = list(self.args_model.model_fields), list(self.description.arguments)
         if sorted(fields) != sorted(described):
             raise ValueError(
@@ -164,6 +202,7 @@ class ToolResult:
     content: str  # what the model gets back
     duration_s: float
     detail: str | None = None  # traceback or validation errors in full, for the trace only
+    attempts: list[dict] = field(default_factory=list)  # one per try: error, wait_s (S3-05)
 
     def message(self) -> dict:
         """The tool message to append to the history after the assistant message."""
@@ -174,16 +213,49 @@ def error_text(status: Status, tool: str, message: str) -> str:
     return json.dumps({"error": status, "tool": tool, "message": message}, ensure_ascii=False)
 
 
-def validation_message(error: ValidationError) -> str:
-    """One `field: problem` line per error, without the input values the model sent."""
+def error_lines(error: ValidationError, top: str) -> str:
+    """One `field: problem` line per error (at most MAX_ERRORS), without the input values."""
     lines = []
     for item in error.errors(include_input=False, include_url=False):
-        where = ".".join(str(part) for part in item["loc"]) or "arguments"
+        where = ".".join(str(part) for part in item["loc"]) or top
         lines.append(f"{where}: {item['msg']}")
     shown = lines[:MAX_ERRORS]
     if len(lines) > MAX_ERRORS:
         shown.append(f"and {len(lines) - MAX_ERRORS} more")
-    return "invalid arguments: " + "; ".join(shown) + ". Fix them and call the tool again."
+    return "; ".join(shown)
+
+
+def validation_message(error: ValidationError) -> str:
+    return (
+        "invalid arguments: "
+        + error_lines(error, "arguments")
+        + ". Fix them and call the tool again."
+    )
+
+
+def bad_response_message(error: ValidationError) -> str:
+    return (
+        "the tool's response did not match its schema ("
+        + error_lines(error, "response")
+        + "). The service may have changed its format, so this result cannot be used. Do not "
+        "guess the missing values; tell the user that the tool returned data in an unexpected "
+        "format."
+    )
+
+
+def unavailable_message(tool: str, error: ServiceUnavailable, attempts: int, safe: bool) -> str:
+    if not safe:
+        return (
+            f"the service failed ({error.describe()}). This tool changes something, so the call "
+            "was not retried: the action may or may not have happened. Do not call it again in "
+            "this request; tell the user what happened."
+        )
+    tries = "1 attempt" if attempts == 1 else f"{attempts} attempts"
+    return (
+        f"the service behind {tool} is unavailable ({error.describe()}, {tries}). Do not call "
+        f"{tool} again in this request. Tell the user that the service is unavailable; do not "
+        "answer from memory or guess."
+    )
 
 
 def cut(text: str, limit: int = MAX_MESSAGE) -> str:
@@ -191,9 +263,23 @@ def cut(text: str, limit: int = MAX_MESSAGE) -> str:
 
 
 class ToolRegistry:
-    def __init__(self, tools: Sequence[Tool], timeout_s: float):
+    def __init__(
+        self,
+        tools: Sequence[Tool],
+        timeout_s: float,
+        max_retries: int = 0,
+        backoff_s: float = 1.0,
+        sleep: Callable[[float], None] = time.sleep,
+        clock: Callable[[], float] = time.monotonic,
+    ):
         if timeout_s <= 0:
             raise ValueError("timeout_s must be positive")
+        if max_retries < 0 or backoff_s < 0:
+            raise ValueError("max_retries and backoff_s must not be negative")
+        self.max_retries = max_retries
+        self.backoff_s = backoff_s
+        self.sleep = sleep
+        self.clock = clock
         names = [tool.name for tool in tools]
         if len(set(names)) != len(names):
             raise ValueError(f"duplicate tool names: {names}")
@@ -226,7 +312,8 @@ class ToolRegistry:
         request (S3-04); never longer than the registry's own timeout."""
         start = time.perf_counter()
         limit = self.timeout_s if timeout_s is None else max(0.0, min(timeout_s, self.timeout_s))
-        status, content, detail = self._run(call, limit)
+        attempts: list[dict] = []
+        status, content, detail = self._run(call, limit, attempts)
         return ToolResult(
             call_id=call.id,
             name=call.name,
@@ -235,13 +322,16 @@ class ToolRegistry:
             content=content,
             duration_s=round(time.perf_counter() - start, 3),
             detail=detail,
+            attempts=attempts,
         )
 
     def run_turn(self, turn: ToolTurn) -> list[ToolResult]:
         """Every tool call of one model turn, in order."""
         return [self.run(call) for call in turn.tool_calls]
 
-    def _run(self, call: ToolCall, timeout_s: float) -> tuple[Status, str, str | None]:
+    def _run(
+        self, call: ToolCall, timeout_s: float, attempts: list[dict]
+    ) -> tuple[Status, str, str | None]:
         tool = self.tools.get(call.name)
         if tool is None:
             message = f"there is no tool {call.name!r}; the tools are: {', '.join(self.tools)}."
@@ -267,25 +357,56 @@ class ToolRegistry:
                 detail,
             )
 
-        future = self._executor.submit(tool.handler, args)
-        try:
-            result = future.result(timeout=timeout_s)
-        except TimeoutError:
-            if not future.done():  # the wait timed out, not the tool raising TimeoutError
-                future.cancel()  # still queued behind an earlier timed-out call: never run it
-                message = (
-                    f"the tool did not finish within {timeout_s:g} s. Do not repeat the "
-                    "same call; try narrower arguments, or answer with what you have and say "
-                    "what is missing."
+        deadline = self.clock() + timeout_s
+        while True:
+            future = self._executor.submit(tool.handler, args)
+            try:
+                result = future.result(timeout=max(0.0, deadline - self.clock()))
+            except TimeoutError:
+                if not future.done():  # the wait timed out, not the tool raising TimeoutError
+                    future.cancel()  # still queued behind an earlier timed-out call: never run it
+                    attempts.append({"error": "no result in time"})
+                    message = (
+                        f"the tool did not finish within {timeout_s:g} s. Do not repeat the "
+                        "same call; try narrower arguments, or answer with what you have and "
+                        "say what is missing."
+                    )
+                    return "timeout", error_text("timeout", call.name, message), None
+                attempts.append({"error": "raised TimeoutError"})
+                return self._failed(call.name, future.exception())
+            except ServiceUnavailable as e:
+                attempts.append({"error": e.describe()})
+                wait = self.backoff_s * 2 ** (len(attempts) - 1)
+                retry = (
+                    tool.safe
+                    and len(attempts) <= self.max_retries
+                    and wait < deadline - self.clock()
                 )
-                return "timeout", error_text("timeout", call.name, message), None
-            return self._failed(call.name, future.exception())
-        except Exception as e:  # noqa: BLE001 - every tool failure goes back to the model
-            return self._failed(call.name, e)
-        if not isinstance(result, BaseModel):
-            error = TypeError(f"{call.name} returned {type(result).__name__}, not a response model")
-            return self._failed(call.name, error)
-        return "ok", result.model_dump_json(), None
+                if not retry:
+                    message = unavailable_message(call.name, e, len(attempts), tool.safe)
+                    return "unavailable", error_text("unavailable", call.name, message), None
+                attempts[-1]["wait_s"] = wait
+                self.sleep(wait)
+                continue
+            except Exception as e:  # noqa: BLE001 - every tool failure goes back to the model
+                attempts.append({"error": type(e).__name__})
+                return self._failed(call.name, e)
+            attempts.append({"error": None})
+            return self._checked(tool, result)
+
+    def _checked(self, tool: Tool, result: object) -> tuple[Status, str, str | None]:
+        """The response, checked against the tool's response model (S3-05)."""
+        if isinstance(result, BaseModel):
+            result = result.model_dump(mode="json")
+        if not isinstance(result, dict):
+            error = TypeError(f"{tool.name} returned {type(result).__name__}, not a response")
+            return self._failed(tool.name, error)
+        try:
+            checked = tool.response_model.model_validate(result)
+        except ValidationError as e:
+            message = bad_response_message(e)
+            return "bad_response", error_text("bad_response", tool.name, message), str(e)
+        return "ok", checked.model_dump_json(), None
 
     def _failed(self, name: str, error: BaseException | None) -> tuple[Status, str, str | None]:
         if error is None:  # cannot happen for a done future that raised; kept for the type

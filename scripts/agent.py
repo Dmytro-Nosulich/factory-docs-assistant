@@ -1,12 +1,13 @@
 """Ask the agent one question: tools, limits and a trace (S3-04).
 
 Usage: uv run python scripts/agent.py "question" [--max-steps N] [--max-tokens N]
-       [--max-usd X] [--timeout S]
+       [--max-usd X] [--timeout S] [--faults timeout,429,503,schema]
 The agent (`[agent]` in config.toml) answers with the corpus tools (S3-03) within the request
 limits; the options lower or raise a limit for this request only. Prints the answer, the stop
 reason, the steps, tokens and cost, and writes the trace to results/agent/traces/<UTC time>.json
 (gitignored). Refuses to start when results/agent/ already costs `[agent] stop_at_usd` (the
-stage 3 guard, decision 29). Paid: one model call per step.
+stage 3 guard, decision 29). --faults injects tool faults (S3-05, factory_docs.faults) and
+records them in the trace. Paid: one model call per step.
 """
 
 import argparse
@@ -23,6 +24,7 @@ from factory_docs.agent import (
 from factory_docs.clients import make_client
 from factory_docs.config import ROOT, load_config, load_env
 from factory_docs.corpus_tools import corpus_registry
+from factory_docs.faults import parse_faults
 from factory_docs.prompts import load_prompt
 from factory_docs.retriever import IndexNotReady, open_retriever
 
@@ -34,9 +36,14 @@ def main() -> None:
     parser.add_argument("--max-tokens", type=int, help="prompt + completion tokens, all calls")
     parser.add_argument("--max-usd", type=float, help="reported cost of all calls")
     parser.add_argument("--timeout", type=float, help="seconds for the whole request")
+    parser.add_argument("--faults", help="tool faults to inject, e.g. 503 or 503:1,schema")
     args = parser.parse_args()
     if not args.question.strip():
         raise SystemExit('Give a question: make agent Q="..."')
+    try:
+        faults = parse_faults(args.faults)
+    except ValueError as e:
+        parser.error(str(e))
 
     config = load_config()
     settings = config.agent
@@ -58,7 +65,10 @@ def main() -> None:
     prices = Prices.of(config.models[settings.model])
     client = make_client(settings.model, config)
     try:
-        with open_retriever(config) as retriever, corpus_registry(config, retriever) as registry:
+        with (
+            open_retriever(config) as retriever,
+            corpus_registry(config, retriever, faults) as registry,
+        ):
             run = run_agent(
                 args.question,
                 client,
@@ -66,7 +76,7 @@ def main() -> None:
                 prompt,
                 limits,
                 prices,
-                header=trace_header(config, settings.model),
+                header=trace_header(config, settings.model, [f.describe() for f in faults]),
             )
     except IndexNotReady as e:
         raise SystemExit(str(e)) from e
@@ -74,6 +84,8 @@ def main() -> None:
         client.close()
     path = save_trace(run.trace)
 
+    if faults:
+        print(f"Injected faults: {', '.join(f.describe() for f in faults)}")
     print(f"Question: {args.question}\n")
     print(run.answer)
     print()
@@ -81,6 +93,7 @@ def main() -> None:
         call = step.get("call")
         tools = ", ".join(
             f"{r['name']}({r['arguments']}) -> {r['status']} {r['duration_s']} s"
+            + (f", {len(r['attempts'])} attempts" if len(r["attempts"]) > 1 else "")
             for r in step.get("tool_results", [])
         )
         if call:

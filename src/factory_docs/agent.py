@@ -31,6 +31,10 @@ started cannot be interrupted, so request_timeout_s can be overrun by one call (
 `[openrouter] timeout_s` per attempt, with retries). The trace records what was really used,
 so an overrun is visible.
 
+Tool faults (S3-05): the registry retries a safe tool on 429 / 503 / timeout. Once a tool is
+`unavailable` (no retry left), later calls to it in the same request are not run, and the model
+gets the same text again, so a model that ignores the text cannot spend more attempts on it.
+
 Every request writes a trace (results/agent/traces/<UTC time>.json, gitignored): the model,
 prompt and tool description versions, the limits, each model call (tokens, cost, timing, the
 limit check), each tool call (arguments, status, the text sent back, the traceback, duration),
@@ -40,7 +44,7 @@ the stop reason and the totals. The traces are under the stage 3 budget guard (d
 import json
 import re
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
@@ -155,6 +159,13 @@ def skipped_result(call_id: str, name: str, arguments: str) -> ToolResult:
     )
 
 
+def blocked_result(call_id: str, name: str, arguments: str, content: str) -> ToolResult:
+    """A call to a tool that was already unavailable in this request: not run, and the model
+    gets the same text again (S3-05; user's choice, 2026-11-29)."""
+    detail = "not run: the tool was unavailable earlier in this request"
+    return ToolResult(call_id, name, arguments, "unavailable", content, 0.0, detail)
+
+
 def partial_from_code(reason_text: str, steps: list[dict]) -> str:
     """A partial result without a model call: why it stopped, the tools run, the chunks seen."""
     results = [r for step in steps for r in step.get("tool_results", [])]
@@ -218,6 +229,7 @@ def run_agent(
     answer: str | None = None
     error: str | None = None
     wrap_up = False
+    unavailable: dict[str, str] = {}  # tool -> its `unavailable` text, for the rest of the request
 
     def next_estimate(extra: tuple[dict, ...] = ()) -> int:
         if history_tokens is None:
@@ -301,10 +313,14 @@ def run_agent(
         results = []
         for call in turn.tool_calls:
             left = deadline - clock()
-            if left <= 0:
+            if call.name in unavailable:
+                result = blocked_result(call.id, call.name, call.arguments, unavailable[call.name])
+            elif left <= 0:
                 result = skipped_result(call.id, call.name, call.arguments)
             else:
                 result = registry.run(call, timeout_s=left)
+                if result.status == "unavailable":
+                    unavailable[call.name] = result.content
             results.append(result)
             messages.append(result.message())
         step["tool_results"] = [asdict(r) for r in results]
@@ -344,6 +360,7 @@ def run_agent(
         "prompt": prompt_info(prompt),
         "tools": registry.versions(),
         "tool_timeout_s": registry.timeout_s,
+        "tool_retries": {"max_retries": registry.max_retries, "backoff_s": registry.backoff_s},
         "limits": asdict(limits),
         "output_reserve_tokens": OUTPUT_RESERVE,
         "steps": steps,
@@ -374,12 +391,14 @@ def run_agent(
     )
 
 
-def trace_header(config: Config, model_key: str) -> dict:
-    """What the trace says about the model: its key, slug and the parameters sent."""
+def trace_header(config: Config, model_key: str, faults: Sequence[str] = ()) -> dict:
+    """What the trace says about the model (its key, slug and the parameters sent) and which
+    tool faults were injected (S3-05; empty in a normal run)."""
     return {
         "model_key": model_key,
         "slug": config.models[model_key].slug,
         "params": run_params(config, model_key),
+        "faults": list(faults),
     }
 
 

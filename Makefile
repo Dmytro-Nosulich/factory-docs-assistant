@@ -31,17 +31,19 @@ tool-smoke:
 	uv run python scripts/tool_smoke.py --model $(or $(MODEL),haiku-5.5)
 
 # Run one agent tool through the registry on the real index, no model call (S3-03):
-# make tool NAME=search_corpus ARGS='{"query": "flash point"}' [PRETTY=1], or make tool SPECS=1
+# make tool NAME=search_corpus ARGS='{"query": "flash point"}' [PRETTY=1] [FAULTS=503,schema],
+# or make tool SPECS=1. FAULTS injects tool faults (S3-05): timeout, 429, 503, schema, each with
+# an optional :n (fail only the first n attempts).
 tool:
 	uv run python scripts/run_tool.py $(if $(filter 1,$(SPECS)),--specs,--name "$(NAME)" --args '$(ARGS)') \
-		$(if $(filter 1,$(PRETTY)),--pretty)
+		$(if $(filter 1,$(PRETTY)),--pretty) $(if $(FAULTS),--faults $(FAULTS))
 
 # Ask the agent one question with the corpus tools, request limits and a trace (S3-04); paid.
-# make agent Q="..." [MAX_STEPS=n] [MAX_TOKENS=n] [MAX_USD=x] [TIMEOUT=s]
+# make agent Q="..." [MAX_STEPS=n] [MAX_TOKENS=n] [MAX_USD=x] [TIMEOUT=s] [FAULTS=...]
 agent:
 	uv run python scripts/agent.py "$(Q)" $(if $(MAX_STEPS),--max-steps $(MAX_STEPS)) \
 		$(if $(MAX_TOKENS),--max-tokens $(MAX_TOKENS)) $(if $(MAX_USD),--max-usd $(MAX_USD)) \
-		$(if $(TIMEOUT),--timeout $(TIMEOUT))
+		$(if $(TIMEOUT),--timeout $(TIMEOUT)) $(if $(FAULTS),--faults $(FAULTS))
 
 # Answer the [run] sample_questions of config.toml like `make ask` and print them (S2-15)
 samples:
