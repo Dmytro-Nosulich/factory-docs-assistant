@@ -32,18 +32,22 @@ tool-smoke:
 
 # Run one agent tool through the registry on the real index, no model call (S3-03):
 # make tool NAME=search_corpus ARGS='{"query": "flash point"}' [PRETTY=1] [FAULTS=503,schema],
-# or make tool SPECS=1. FAULTS injects tool faults (S3-05): timeout, 429, 503, schema, each with
+# or make tool SPECS=1. FAULTS injects tool faults (S3-05): timeout, lost, 429, 503, schema, each with
 # an optional :n (fail only the first n attempts).
 tool:
 	uv run python scripts/run_tool.py $(if $(filter 1,$(SPECS)),--specs,--name "$(NAME)" --args '$(ARGS)') \
-		$(if $(filter 1,$(PRETTY)),--pretty) $(if $(FAULTS),--faults $(FAULTS))
+		$(if $(filter 1,$(PRETTY)),--pretty) $(if $(FAULTS),--faults $(FAULTS)) \
+		$(if $(CONFIRM),--confirm $(CONFIRM)) $(if $(REQUEST_ID),--request-id "$(REQUEST_ID)") \
+		$(if $(OUTBOX),--outbox "$(OUTBOX)")
 
 # Ask the agent one question with the corpus tools, request limits and a trace (S3-04); paid.
 # make agent Q="..." [MAX_STEPS=n] [MAX_TOKENS=n] [MAX_USD=x] [TIMEOUT=s] [FAULTS=...]
+# [CONFIRM=ask|yes|no] [REQUEST_ID=...]: the review ticket policy and idempotency key (S3-06)
 agent:
 	uv run python scripts/agent.py "$(Q)" $(if $(MAX_STEPS),--max-steps $(MAX_STEPS)) \
 		$(if $(MAX_TOKENS),--max-tokens $(MAX_TOKENS)) $(if $(MAX_USD),--max-usd $(MAX_USD)) \
-		$(if $(TIMEOUT),--timeout $(TIMEOUT)) $(if $(FAULTS),--faults $(FAULTS))
+		$(if $(TIMEOUT),--timeout $(TIMEOUT)) $(if $(FAULTS),--faults $(FAULTS)) \
+		$(if $(CONFIRM),--confirm $(CONFIRM)) $(if $(REQUEST_ID),--request-id "$(REQUEST_ID)")
 
 # Answer the [run] sample_questions of config.toml like `make ask` and print them (S2-15)
 samples:

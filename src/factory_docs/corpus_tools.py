@@ -26,6 +26,7 @@ from factory_docs.config import Config
 from factory_docs.faults import Fault, with_faults
 from factory_docs.index import SearchFilter, chunk_with_neighbours
 from factory_docs.retriever import Retriever
+from factory_docs.review_tickets import ReviewTickets, review_ticket_tool
 from factory_docs.tools import Tool, ToolFailed, ToolRegistry, load_tool_description
 
 DocType = Literal[
@@ -218,3 +219,12 @@ def corpus_registry(
 ) -> ToolRegistry:
     """A registry with both corpus tools, with the given faults injected (S3-05)."""
     return registry_for(config, with_faults(corpus_tools(config, retriever), faults))
+
+
+def agent_registry(
+    config: Config, retriever: Retriever, tickets: ReviewTickets, faults: Sequence[Fault] = ()
+) -> ToolRegistry:
+    """The agent's tools: both corpus tools and create_review_ticket (S3-06), with the given
+    faults injected into every one of them."""
+    tools = [*corpus_tools(config, retriever), review_ticket_tool(config, tickets)]
+    return registry_for(config, with_faults(tools, faults))

@@ -35,6 +35,12 @@ Tool faults (S3-05): the registry retries a safe tool on 429 / 503 / timeout. On
 `unavailable` (no retry left), later calls to it in the same request are not run, and the model
 gets the same text again, so a model that ignores the text cannot spend more attempts on it.
 
+Side effects (S3-06): `actions` is the side-effect tool's own list of what really happened
+(tickets created, declined, already there, input missing). The trace keeps it and counts it in
+the totals, because what the model was told can differ from what happened: after a lost
+connection the model hears `unavailable` although the ticket was written. A partial result built
+by code names every ticket created.
+
 Every request writes a trace (results/agent/traces/<UTC time>.json, gitignored): the model,
 prompt and tool description versions, the limits, each model call (tokens, cost, timing, the
 limit check), each tool call (arguments, status, the text sent back, the traceback, duration),
@@ -166,10 +172,21 @@ def blocked_result(call_id: str, name: str, arguments: str, content: str) -> Too
     return ToolResult(call_id, name, arguments, "unavailable", content, 0.0, detail)
 
 
-def partial_from_code(reason_text: str, steps: list[dict]) -> str:
-    """A partial result without a model call: why it stopped, the tools run, the chunks seen."""
+def action_counts(actions: Sequence[dict]) -> dict[str, int]:
+    counts: dict[str, int] = {}
+    for a in actions:
+        counts[a["action"]] = counts.get(a["action"], 0) + 1
+    return counts
+
+
+def partial_from_code(reason_text: str, steps: list[dict], actions: Sequence[dict] = ()) -> str:
+    """A partial result without a model call: why it stopped, the tools run, the chunks seen,
+    and every ticket created (S3-06)."""
     results = [r for step in steps for r in step.get("tool_results", [])]
     lines = [f"Stopped early: {reason_text}. The model did not write an answer."]
+    created = [a["ticket_id"] for a in actions if a["action"] == "created"]
+    if created:
+        lines.append(f"Review tickets created: {', '.join(created)}.")
     if not results:
         lines.append("No tool was run.")
         return "\n".join(lines)
@@ -214,9 +231,11 @@ def run_agent(
     prices: Prices,
     header: dict | None = None,
     clock: Callable[[], float] = time.monotonic,
+    actions: Sequence[dict] = (),
 ) -> AgentRun:
     """Answer one question with tools, within the limits; never raises for a model or tool
-    failure (the stop reason and the trace say what happened)."""
+    failure (the stop reason and the trace say what happened). actions: the side-effect tool's
+    live list of what it did (S3-06), read when the trace is written."""
     start = clock()
     deadline = start + limits.request_timeout_s
     specs = registry.specs()
@@ -346,9 +365,9 @@ def run_agent(
             step["skipped"] = f"the wrap-up call would not fit: {wrap_check['stop']}"
             steps.append(step)
         if answer is None:
-            answer = partial_from_code(limits.describe(stop_reason), steps)
+            answer = partial_from_code(limits.describe(stop_reason), steps, actions)
     elif stop_reason == "model_error":
-        answer = partial_from_code(f"the model service failed ({error})", steps)
+        answer = partial_from_code(f"the model service failed ({error})", steps, actions)
 
     elapsed = round(clock() - start, 3)
     calls = [s["call"] for s in steps if "call" in s]
@@ -369,6 +388,7 @@ def run_agent(
         "wrap_up": wrap_up,
         "error": error,
         "answer": answer,
+        "actions": list(actions),
         "totals": {
             "model_calls": len(calls),
             "tool_calls": sum(len(s.get("tool_results", [])) for s in steps),
@@ -377,6 +397,7 @@ def run_agent(
             "tokens": used_tokens,
             "cost_usd": round(used_usd, 8),
             "elapsed_s": elapsed,
+            "actions": action_counts(actions),
         },
     }
     return AgentRun(

@@ -16,8 +16,8 @@ Timeouts: each call runs on one worker thread, and the registry stops waiting af
 `timeout_s`. Python cannot stop a thread, so a timed-out call keeps running in the background,
 and the next call waits behind it (its own timeout still counts, and a call that times out
 before it starts is cancelled). That is acceptable for
-read-only tools only; a side-effect tool (S3-06) must not rely on it. For the same reason a
-real timeout is not retried: the retry would only queue behind the call still running.
+read-only tools only. For the same reason a real timeout is not retried: the retry would only
+queue behind the call still running.
 
 Responses and retries, S3-05:
 - Every response is checked against the tool's `response_model` (extra fields forbidden, every
@@ -32,6 +32,20 @@ Responses and retries, S3-05:
   happened. When no retry is left the status is `unavailable`, and the text tells the model to
   stop calling the tool and say that the service is unavailable. Each attempt is in
   `ToolResult.attempts`.
+
+Side-effect tools, S3-06:
+- A `side_effect` tool runs in the caller's thread, not on the timed worker thread. Its handler
+  may wait for a human to confirm, and a worker thread that the registry stopped waiting for
+  could still write after the agent had given up on the call. So there is no timeout around a
+  side-effect handler, and the time it takes is not counted against `timeout_s` when deciding
+  whether a retry fits. The request timeout (agent.py) can be overrun by a slow confirmation;
+  the trace records the real elapsed time.
+- `safe` means "a retry cannot do harm", not "read-only": a side-effect tool with an
+  idempotency key (create_review_ticket) is safe, because a retry finds the action already done
+  and does not do it twice (user's choice, 2026-11-29). A side-effect tool that is not safe is
+  never retried.
+- A handler raises `NeedsInput(fields)` when a required value is missing. The status is
+  `needs_input`, and the text tells the model to ask the user for the fields instead of guessing.
 """
 
 import hashlib
@@ -64,8 +78,9 @@ Status = Literal[
     "timeout",
     "unavailable",
     "bad_response",
+    "needs_input",
 ]
-ServiceFault = Literal["timeout", "429", "503"]
+ServiceFault = Literal["timeout", "lost", "429", "503"]
 
 
 class ToolFailed(Exception):
@@ -81,7 +96,23 @@ class ServiceUnavailable(Exception):
         super().__init__(message or self.describe())
 
     def describe(self) -> str:
-        return "timeout" if self.kind == "timeout" else f"HTTP {self.kind}"
+        if self.kind == "timeout":
+            return "timeout"
+        if self.kind == "lost":
+            return "connection lost after the call"
+        return f"HTTP {self.kind}"
+
+
+class NeedsInput(Exception):
+    """A required value is missing: the model must ask the user for it (S3-06)."""
+
+    def __init__(self, fields: Sequence[str]):
+        self.fields = list(fields)
+        super().__init__(f"missing: {', '.join(self.fields)}")
+
+
+class _WaitTimedOut(Exception):
+    """The registry stopped waiting for a worker-thread call."""
 
 
 @dataclass(frozen=True)
@@ -158,7 +189,8 @@ class Tool:
     handler: Callable[[Any], BaseModel | dict]  # gets a validated args_model
     description: ToolDescription
     response_model: type[BaseModel]  # what handler must return; must forbid extra fields
-    safe: bool  # read-only: a failed call may be retried (S3-05)
+    safe: bool  # a failed call may be retried without harm (S3-05; S3-06: idempotent too)
+    side_effect: bool = False  # changes something; runs in the caller's thread (S3-06)
 
     def __post_init__(self) -> None:
         if self.description.name != self.name:
@@ -243,7 +275,24 @@ def bad_response_message(error: ValidationError) -> str:
     )
 
 
-def unavailable_message(tool: str, error: ServiceUnavailable, attempts: int, safe: bool) -> str:
+def needs_input_message(tool: str, fields: Sequence[str]) -> str:
+    return (
+        f"missing required information: {', '.join(fields)}. Nothing was done. Ask the user for "
+        f"it; do not guess it, and do not call {tool} again until the user has answered."
+    )
+
+
+def unavailable_message(
+    tool: str, error: ServiceUnavailable, attempts: int, safe: bool, side_effect: bool = False
+) -> str:
+    if side_effect and safe:
+        tries = "1 attempt" if attempts == 1 else f"{attempts} attempts"
+        return (
+            f"the service failed ({error.describe()}, {tries}). This tool changes something, and "
+            "it is not known whether the action happened. Do not call it again in this request; "
+            "tell the user that it is unknown whether it was done, and that sending the same "
+            "request again is safe: it will not do it twice."
+        )
     if not safe:
         return (
             f"the service failed ({error.describe()}). This tool changes something, so the call "
@@ -359,23 +408,25 @@ class ToolRegistry:
 
         deadline = self.clock() + timeout_s
         while True:
-            future = self._executor.submit(tool.handler, args)
+            started = self.clock()
             try:
-                result = future.result(timeout=max(0.0, deadline - self.clock()))
-            except TimeoutError:
-                if not future.done():  # the wait timed out, not the tool raising TimeoutError
-                    future.cancel()  # still queued behind an earlier timed-out call: never run it
-                    attempts.append({"error": "no result in time"})
-                    message = (
-                        f"the tool did not finish within {timeout_s:g} s. Do not repeat the "
-                        "same call; try narrower arguments, or answer with what you have and "
-                        "say what is missing."
-                    )
-                    return "timeout", error_text("timeout", call.name, message), None
-                attempts.append({"error": "raised TimeoutError"})
-                return self._failed(call.name, future.exception())
+                result = self._attempt(tool, args, deadline)
+            except _WaitTimedOut:
+                attempts.append({"error": "no result in time"})
+                message = (
+                    f"the tool did not finish within {timeout_s:g} s. Do not repeat the "
+                    "same call; try narrower arguments, or answer with what you have and "
+                    "say what is missing."
+                )
+                return "timeout", error_text("timeout", call.name, message), None
+            except NeedsInput as e:
+                attempts.append({"error": "needs_input"})
+                message = needs_input_message(call.name, e.fields)
+                return "needs_input", error_text("needs_input", call.name, message), str(e)
             except ServiceUnavailable as e:
                 attempts.append({"error": e.describe()})
+                if tool.side_effect:  # a confirmation wait does not use up the call's time
+                    deadline += self.clock() - started
                 wait = self.backoff_s * 2 ** (len(attempts) - 1)
                 retry = (
                     tool.safe
@@ -383,16 +434,35 @@ class ToolRegistry:
                     and wait < deadline - self.clock()
                 )
                 if not retry:
-                    message = unavailable_message(call.name, e, len(attempts), tool.safe)
+                    message = unavailable_message(
+                        call.name, e, len(attempts), tool.safe, tool.side_effect
+                    )
                     return "unavailable", error_text("unavailable", call.name, message), None
                 attempts[-1]["wait_s"] = wait
                 self.sleep(wait)
                 continue
+            except TimeoutError as e:  # the tool itself raised TimeoutError
+                attempts.append({"error": "raised TimeoutError"})
+                return self._failed(call.name, e)
             except Exception as e:  # noqa: BLE001 - every tool failure goes back to the model
                 attempts.append({"error": type(e).__name__})
                 return self._failed(call.name, e)
             attempts.append({"error": None})
             return self._checked(tool, result)
+
+    def _attempt(self, tool: Tool, args: BaseModel, deadline: float) -> object:
+        """One try: a side-effect tool in this thread with no timeout, any other tool on the
+        worker thread until the deadline."""
+        if tool.side_effect:
+            return tool.handler(args)
+        future = self._executor.submit(tool.handler, args)
+        try:
+            return future.result(timeout=max(0.0, deadline - self.clock()))
+        except TimeoutError:
+            if future.done():  # the tool itself raised TimeoutError
+                raise
+            future.cancel()  # still queued behind an earlier timed-out call: never run it
+            raise _WaitTimedOut from None
 
     def _checked(self, tool: Tool, result: object) -> tuple[Status, str, str | None]:
         """The response, checked against the tool's response model (S3-05)."""

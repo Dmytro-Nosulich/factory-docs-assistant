@@ -272,10 +272,13 @@ class EvalGateSettings(Settings):
 class ToolSettings(Settings):
     """The agent's corpus tools, S3-03: which description file each tool is described with
     (prompts/tools/<tool>_<version>.md), how long one call may take, and how many chunks on
-    each side read_chunk adds; S3-05: how often a safe tool is retried, and the first wait."""
+    each side read_chunk adds; S3-05: how often a safe tool is retried, and the first wait;
+    S3-06: the review ticket tool's description and its outbox (a path from the repo root)."""
 
     search_corpus: str
     read_chunk: str
+    create_review_ticket: str
+    outbox: str
     timeout_s: float = Field(gt=0)
     neighbours: int = Field(ge=0, le=3)
     max_retries: int = Field(ge=0, le=5)  # S3-05: retries of a safe tool on 429 / 503 / timeout

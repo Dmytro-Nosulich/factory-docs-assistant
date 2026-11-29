@@ -1,13 +1,18 @@
 """Ask the agent one question: tools, limits and a trace (S3-04).
 
 Usage: uv run python scripts/agent.py "question" [--max-steps N] [--max-tokens N]
-       [--max-usd X] [--timeout S] [--faults timeout,429,503,schema]
-The agent (`[agent]` in config.toml) answers with the corpus tools (S3-03) within the request
+       [--max-usd X] [--timeout S] [--faults timeout,lost,429,503,schema]
+       [--confirm ask|yes|no] [--request-id ID]
+The agent (`[agent]` in config.toml) answers with the corpus tools (S3-03) and
+create_review_ticket (S3-06) within the request
 limits; the options lower or raise a limit for this request only. Prints the answer, the stop
 reason, the steps, tokens and cost, and writes the trace to results/agent/traces/<UTC time>.json
 (gitignored). Refuses to start when results/agent/ already costs `[agent] stop_at_usd` (the
 stage 3 guard, decision 29). --faults injects tool faults (S3-05, factory_docs.faults) and
-records them in the trace. Paid: one model call per step.
+records them in the trace. --confirm is the policy for a new review ticket: ask (the default)
+shows the ticket and waits for y/N, yes and no answer without asking. --request-id sets the
+request part of the idempotency key (default: a hash of the question, so the same question sent
+again finds its ticket). Paid: one model call per step.
 """
 
 import argparse
@@ -23,10 +28,11 @@ from factory_docs.agent import (
 )
 from factory_docs.clients import make_client
 from factory_docs.config import ROOT, load_config, load_env
-from factory_docs.corpus_tools import corpus_registry
+from factory_docs.corpus_tools import agent_registry
 from factory_docs.faults import parse_faults
 from factory_docs.prompts import load_prompt
 from factory_docs.retriever import IndexNotReady, open_retriever
+from factory_docs.review_tickets import POLICIES, confirm_policy, review_tickets_for
 
 
 def main() -> None:
@@ -37,6 +43,8 @@ def main() -> None:
     parser.add_argument("--max-usd", type=float, help="reported cost of all calls")
     parser.add_argument("--timeout", type=float, help="seconds for the whole request")
     parser.add_argument("--faults", help="tool faults to inject, e.g. 503 or 503:1,schema")
+    parser.add_argument("--confirm", choices=list(POLICIES), default="ask", help="ticket policy")
+    parser.add_argument("--request-id", help="request part of the idempotency key")
     args = parser.parse_args()
     if not args.question.strip():
         raise SystemExit('Give a question: make agent Q="..."')
@@ -64,10 +72,14 @@ def main() -> None:
     prompt = load_prompt(settings.prompt, settings.prompt_version)
     prices = Prices.of(config.models[settings.model])
     client = make_client(settings.model, config)
+    tickets = review_tickets_for(
+        config, confirm_policy(args.confirm), args.question, args.request_id
+    )
+    header = trace_header(config, settings.model, [f.describe() for f in faults])
     try:
         with (
             open_retriever(config) as retriever,
-            corpus_registry(config, retriever, faults) as registry,
+            agent_registry(config, retriever, tickets, faults) as registry,
         ):
             run = run_agent(
                 args.question,
@@ -76,7 +88,8 @@ def main() -> None:
                 prompt,
                 limits,
                 prices,
-                header=trace_header(config, settings.model, [f.describe() for f in faults]),
+                header=header | tickets.header(),
+                actions=tickets.actions,
             )
     except IndexNotReady as e:
         raise SystemExit(str(e)) from e
@@ -102,6 +115,9 @@ def main() -> None:
             print(f"step {step['step']} {step['kind']}: {usage}" + (f"; {tools}" if tools else ""))
         else:
             print(f"step {step['step']} {step['kind']}: {step.get('error') or step.get('skipped')}")
+    for action in tickets.actions:
+        what = action.get("ticket_id") or ", ".join(action.get("fields", []))
+        print(f"review ticket: {action['action']} {what}")
     t = run.trace["totals"]
     print(
         f"\nStop reason: {run.stop_reason}{' (partial)' if run.partial else ''}; "

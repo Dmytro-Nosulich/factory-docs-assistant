@@ -238,7 +238,46 @@ Decisions 21-30 are in `docs/PROJECT.md`:
     - After the limit, the agent answers that the service is unavailable.
     - Every tool response is checked against its response schema. A renamed or missing field becomes a visible error in the trace, never a silent None.
   - Done when: unit tests cover each fault, a live run with each flag behaves as described, and the first-run outcomes are recorded (fault log rule).
-- [ ] **S3-06 Side-effect action with confirmation** (Claude).
+- [x] **S3-06 Side-effect action with confirmation** (Claude). DONE 2026-11-29:
+  - `factory_docs.review_tickets`: `create_review_ticket` appends a ticket to the JSONL outbox `[tools] outbox` = `results/agent/outbox/review_tickets.jsonl` (gitignored; the stage 3 guard counts `*.json` only). The checks, in code:
+    1. A null or blank `product_name` or `reason` raises `NeedsInput`. The new status is `needs_input`, with no confirmation and no write, and the text says to ask the user and not guess. Both fields may be null in the schema (user's choice).
+    2. A ticket with the same idempotency key is returned as `already_exists`, with no confirmation and no write.
+    3. The confirm policy is asked once per key and request, so a decline stands. The arguments model forbids extra fields, so the model cannot send `confirmed: true`.
+    4. Only on yes is the ticket appended (flush and fsync), and `created` is returned.
+  - Idempotency key (user's choice): sha256 of the request ID and the normalized product name (decision 12 normalization); the reason is not in it. The request ID is `REQUEST_ID=` or a hash of the question text.
+  - Policies: `CONFIRM=ask` (default for `make agent`) shows the ticket and reads y/N, where only y or yes is a yes and EOF is a no. `yes` and `no` are for evals. `make tool` defaults to `no`.
+  - `ToolRegistry`:
+    - New `Tool.side_effect`. A side-effect tool runs in the caller's thread with no timeout around it, so a slow confirmation cannot leave a worker thread that writes after the agent gave up. Its time does not count against the retry deadline.
+    - `safe` now means "a retry does no harm". The ticket tool is `side_effect` and `safe`, because of its key (user's choice), and gets its own `unavailable` text: it is unknown whether the action happened, and sending the request again will not do it twice.
+  - New fault `lost` (`FAULTS=lost[:n]`): the real handler runs, then the response is lost.
+  - `run_agent(actions=...)`: the trace has `actions` (what really happened) and `totals.actions` counts. A partial result built by code names every ticket created.
+  - `prompts/tools/create_review_ticket_v1.md` is in `prompts/CHANGELOG.md`. Agent prompt unchanged (v1).
+  - Verified 2026-11-29:
+    - 1777 tests pass (33 new in `tests/test_review_tickets.py`), and `make lint` passes.
+    - The Done-when tests:
+      - `test_no_ticket_is_written_without_confirmation`;
+      - `test_the_agent_gets_the_missing_parameter_text_and_asks_the_user`;
+      - `test_a_duplicate_call_in_one_request_writes_one_ticket`;
+      - plus the same question sent again, a lost connection, 503 and a slow confirmation.
+    - Two deliberate breaks were caught: running side-effect tools on the worker thread failed 1 test, and skipping the confirmation failed 7.
+    - `make tool` (free, scratchpad outbox): `CONFIRM=no` wrote 0 lines; `yes` twice gave 1 line (`created`, then `already_exists`); `lost:1` gave 1 line with 2 attempts; a missing reason gave `needs_input`; `ask` with `n` piped in wrote nothing.
+  - First-run outcomes (fault log rule), live, Haiku 5.5, agent v1, 2026-11-29. Nothing was changed after these runs:
+    - "Open a safety review ticket for Kärcher PressurePro Systempflege RM 110: its SDS gives the flash point as not applicable, please have the safety team check it.", `CONFIRM=no`:
+      - 2 searches, then `create_review_ticket` → `declined`.
+      - Answer: "The ticket was not created. The confirmation step was declined", with the D033 value cited. 0 lines in the outbox. $0.0048. As expected.
+    - The same question with `CONFIRM=ask` and `y` piped in: the preview was shown, then `created` RT-20ea31398a with chunks D033-s-0012 and D033-s-0013. The answer gives the ticket ID. 1 line, $0.0047. As expected.
+    - The same question again, `CONFIRM=yes`: the model reworded the reason, and the result was `already_exists` RT-20ea31398a. Still 1 line, $0.0049. As expected.
+    - "Please open a review ticket.": no tool call. The model asked for the product name and the reason. $0.0003. A clarifying question as expected, but the code check (`needs_input`) was not reached.
+    - Extra run, "Open a review ticket for Kärcher PressurePro Systempflege RM 110." (no reason): no tool call; the model asked for the reason and did not invent one. $0.0003. The answer says "the safety team will be asked to confirm it", but the person asking confirms.
+    - `FAULTS=lost`, "Request a high-priority safety review of Kärcher PressurePro Systempflege RM 110: the SDS states no test method for its flash point.":
+      - The fault hit `search_corpus` too, because FAULTS wraps every tool: 3 attempts, then `unavailable`, and the second search was blocked.
+      - The model never called the ticket tool. It said it could not check the SDS, that no ticket was created, and asked whether to open it anyway.
+      - 1 line, $0.0008. Not the intended test: a fault cannot target one tool.
+    - Extra run, the same question with `FAULTS=lost:1`:
+      - Both searches recovered on attempt 2. `create_review_ticket` (priority high): attempt 1 wrote RT-e2238c48d1 and lost the response, and attempt 2 returned `already_exists`.
+      - 2 lines in total, so one new ticket. $0.0035.
+      - The answer gives the right ticket ID but says "already exists... No new ticket was written", although from the user's side it was just created.
+    - Stage 3 spending so far: $0.0409 (this task $0.0195).
   - Work: `create_review_ticket` asks for a safety review of a product (decision 24).
     - It writes to a gitignored local JSONL outbox only after a confirm policy in code returns yes. It is interactive in the CLI and injected in evals.
     - The agent asks the user when a required parameter is missing.

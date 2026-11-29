@@ -1,10 +1,14 @@
-"""Fault injection for the agent's tools, S3-05: `FAULTS=timeout,429,503,schema`.
+"""Fault injection for the agent's tools, S3-05: `FAULTS=timeout,429,503,schema` (S3-06: `lost`).
 
 A fault wraps a tool's handler and replaces what the service behind it returns, so the
 registry's retries (tools.py) and response check can be tried without a broken service:
 - `timeout`, `429`, `503`: the handler raises `ServiceUnavailable` at once. The timeout is
   simulated (no sleep; user's choice, 2026-11-29): a real sleep past `[tools] timeout_s` would
   hold the registry's single worker thread, so a retry could not run at all.
+- `lost` (S3-06): the real handler runs, so a side effect really happens, and then the
+  connection is lost: `ServiceUnavailable("lost")` is raised instead of the result. This is the
+  "lost connection after the call" case that an idempotency key must survive without a second
+  ticket.
 - `schema`: the real handler runs, and its response changes format: `doc_id` is renamed to
   `document_id` and `text` is removed, at any depth (every search hit and every chunk). A
   response without those fields is unchanged.
@@ -25,8 +29,8 @@ from pydantic import BaseModel
 
 from factory_docs.tools import ServiceFault, ServiceUnavailable, Tool
 
-SERVICE_FAULTS: tuple[str, ...] = get_args(ServiceFault)
-KINDS = (*SERVICE_FAULTS, "schema")
+BEFORE_FAULTS = tuple(k for k in get_args(ServiceFault) if k != "lost")  # fail before the call
+KINDS = (*BEFORE_FAULTS, "lost", "schema")
 RENAMED = {"doc_id": "document_id"}
 REMOVED = frozenset({"text"})
 
@@ -86,6 +90,11 @@ def wrap(handler: Callable[[Any], Any], fault: Fault, name: str) -> Callable[[An
             if isinstance(result, BaseModel):
                 result = result.model_dump(mode="json")
             return change_format(result)
+        if fault.kind == "lost":
+            result = handler(args)
+            if strikes(args):
+                raise ServiceUnavailable("lost", f"injected fault {fault.describe()} in {name}")
+            return result
         if strikes(args):
             raise ServiceUnavailable(fault.kind, f"injected fault {fault.describe()} in {name}")
         return handler(args)
