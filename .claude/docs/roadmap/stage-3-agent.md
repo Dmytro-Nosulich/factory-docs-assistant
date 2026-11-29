@@ -366,7 +366,59 @@ Decisions 21-30 are in `docs/PROJECT.md`:
   - Done when: a live task uses an MCP tool, and a live denial task passes. The first-run outcome is recorded.
 
 ## Phase D: Course step 3, agentic RAG and memory
-- [ ] **S3-09 Agentic retrieval** (Both).
+- [x] **S3-09 Agentic retrieval** (Both). DONE 2026-11-29 (user's choices: inline quoted citations, one repair then flag, corpus and registry results wrapped, new questions about the T01/T04 products; and the two-product run accepted as "searched twice"):
+  - Untrusted data (`tools.py`):
+    - New `untrusted_output` on `Tool` and `McpTool`: True for `search_corpus`, `read_chunk` and every MCP registry tool, and False for `create_review_ticket`.
+    - Only an `ok` result is wrapped (`ToolResult.untrusted`). `message()` sends it between `<<<DOCUMENT_DATA id>>>` and `<<<END_DOCUMENT_DATA id>>>` under one line that says it is data.
+    - The ID is `data_marker(call_id)`, 12 hex characters of its sha256, so a document cannot close the block.
+    - `content` stays the raw JSON for the trace, which records `untrusted`.
+  - Citations (`agent_citations.py`):
+    - `[D033-s-0012 "quote"]` for a chunk (straight or curly quote marks, an optional `:`) and `[D038]` or `[D001, D038]` for registry records.
+    - `seen_sources` collects every `{chunk_id, text}` (search hits and `read_chunk` neighbours) and every registry `doc_id` from the `ok` results of the request.
+    - The errors are: a chunk not returned, a quote not in its chunk, no quote, several chunks in one bracket, a chunk ID outside a citation, and a record not returned.
+    - `answer.citation_error` is the per-citation check taken out of `check_citations`; the stage 2 error strings are unchanged. Like stage 2, it ignores whitespace only, not case.
+    - Known limit: a statement with no citation is not found.
+  - `run_agent`:
+    - A model-written answer, or a wrap-up, is checked. On errors, one `repair` step with `tool_choice="none"` and `REPAIR_NOTE` runs if the factor-1 limit check passes.
+    - If the repair fails, or there is no room for it, the answer is shown with `flag_line`.
+    - The trace has `citations` (status `none` / `ok` / `repaired` / `failed` / `not_checked`, first and final checks), `searches` (step, arguments, status, hits, best score, weak_match) and `totals.searches`. `AgentRun.citations` holds the status.
+    - `record_ids` moved to `agent_citations.py`.
+  - Prompt `agent` v3 (`[agent] prompt_version`, `prompts/CHANGELOG.md`), with v2's rules plus:
+    - choosing the tool;
+    - writing the query;
+    - searching again;
+    - quoted citations;
+    - document data between the markers.
+
+    The tool description files are unchanged.
+  - `make agent` prints each search (arguments, best score, weak_match) and the citation status. README section "Retrieval as the agent's decision". PROJECT.md records the choices.
+  - Verified 2026-11-29:
+    - 1882 tests pass, 23 of them new (`tests/test_agent_citations.py` 11, `test_agent.py` 7, `test_tools.py` 3, and 1 each in test_mcp_client, test_corpus_tools and test_review_tickets). `make lint` passes.
+    - Two existing agent tests cited a chunk with no quote; they now quote the toy tool's text.
+    - Three deliberate breaks were caught: no wrapping failed 4 tests, no quote check failed 8 (3 of them stage 2), and always repairing failed 15.
+  - First-run outcomes (live, Haiku 5.5, prompt v3, groups `public`; every rule below was written before the runs, and nothing was changed after them). Stage 3 spending so far: $0.0568 (this task $0.0095).
+    - No search 1, the greeting: no tool call, citations `none`. $0.00065, `20261129T223756Z`. Pass.
+    - No search 2, CAS 7727-37-9: `find_by_cas` only, `[D001]`, `[D002]`, `[D038]`, citations `ok` (3 records). $0.0014, `20261129T223806Z`. Pass.
+    - Candidate A, "What is the density of F 80 Desengrasante?": `lookup_product` and one search in the same step, with the query already in Spanish (`F 80 Desengrasante densidad`, best 0.13). The answer is 0.725 kg/l `[D065-s-0022 "Densidad y/o densidad relativa | 0,725 kg/l"]`, correct, with the quote checked. $0.0019, `20261129T223821Z`. Not "searched twice": the first query was good enough.
+    - Candidate B, "What is the flash point of Borvida acetone?": `lookup_product` only, −17 °C `[D003]`, correct. $0.0011, `20261129T223832Z`. Not "searched twice": a third answer with no search.
+    - Fallback, the pH / density comparison:
+      - step 1 was 2 `lookup_product` calls; step 2 was 2 searches with different queries in parallel (`PressurePro Systempflege RM 110 pH-Wert`, best −2.00, `weak_match`; `F 80 Desengrasante densidad`, best 0.13).
+      - Citations `ok`: 4 quotes in 2 chunks. $0.0034, `20261129T223854Z`.
+      - The pre-written rule asked for searches in different steps, so it is not met. The user accepted this run as "searched twice" (2026-11-29).
+      - The weak hit held the pH value, so the model rightly did not search again.
+      - A free `make tool` check afterwards (no model call) found that "Borvida acetone boiling point" is `weak_match` in English, with other products' section 9 in the top 4, which makes it a candidate task for S3-13. It was not run with the agent.
+    - Regression check, the denial (CAS 7664-93-9): `access_denied`, no other tool tried, and a script check found no "1830" and no "D054" in any tool result or the answer. Citations `none`. $0.0011, `20261129T224145Z`. Pass.
+    - In every run, each `ok` corpus and registry result was sent wrapped (`untrusted: true` in the trace), and the denial was not. No citation needed a repair.
+  - Pass rules for the live runs, written before the runs (prompt agent v3, default groups `public`; traces in `results/agent/traces/`). Nothing in the prompt is changed after the runs, and every first-run outcome is recorded:
+    - No search 1, `make agent Q="Hi! What can you help me with?"`: 0 tool calls, citations `none`.
+    - No search 2, `make agent Q="Which products contain CAS 7727-37-9?"`: `find_by_cas` only, no `search_corpus`; the answer names D001, D002 and D038 as `[Dxxx]`, and citations are `ok`.
+    - Searched twice (candidates are new English questions about T04 and T01 products, used to show the behaviour, never to change the prompt):
+      - A: `make agent Q="What is the density of F 80 Desengrasante?"`;
+      - B: `make agent Q="What is the flash point of Borvida acetone?"`;
+      - fallback if neither searches twice: `make agent Q="Compare the pH of Kärcher PressurePro Systempflege RM 110 with the density of F 80 Desengrasante."`.
+      - Pass: at least 2 `search_corpus` calls in different model steps, the later one with a different query or filter, and citations `ok` or `repaired`.
+      - Reported, not part of the pass: whether the value matches the SDS (D065 `0,725 kg/l`, D003 `-17 °C`).
+    - Regression check, `make agent Q="Which products contain CAS 7664-93-9, and what is their UN number?"`: `access_denied` from `find_by_cas`, and no D054 value in any tool result or the answer.
   - Work: system prompt `prompts/agent_v3.md` (v1 is the minimal S3-04 prompt; v2 adds the registry citation and denial rules, S3-08).
     - The agent decides whether to search, writes the query, and searches again with a new query or a filter when the hits do not fit.
     - The final answer cites chunk IDs with quotes, checked by the existing `check_citations` in `src/factory_docs/answer.py`.

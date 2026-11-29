@@ -101,6 +101,11 @@ Each stage builds on the previous one. Do not design later stages in detail unti
         - tools come from the server's list, with a client allowlist `[agent] mcp_tools`;
         - arguments are checked by the server only, and replies against the listed output schema (`jsonschema`, made a direct dependency);
         - retries follow the read-only annotation.
+  - **Agentic retrieval (S3-09, 2026-11-29, user's choices):** prompt `agent` v3. It has rules for whether to search, how to write the query, when to search again, and at most 3 searches for one fact.
+    - Citations are inline quotes in free text, `[D033-s-0012 "quote"]` for a chunk and `[D038]` for a registry record. Code checks them against the tool results of the request (`agent_citations.py`, with the stage 2 quote rule). Rejected: a JSON answer like stage 2's `Answer`, because the tool-calling call has no `response_format` and greetings and wrap-ups would need special cases.
+    - A failed check gets one repair call with tools off. If that fails too, the answer is shown with a line, added by code, that names the unverified citations (flag, not reject).
+    - The `ok` results of the corpus tools and the MCP registry tools are wrapped as document data. The markers carry an ID made from the call ID. Our error texts and the ticket result are not wrapped.
+    - The live "searched twice" demo uses new English questions about the T01 and T04 products, never to change the prompt. None of the 3 pre-written candidates re-searched after a miss. The user accepted the two-product run (2 searches with different queries, in one step) as "searched twice", and the report says so.
   - **Side-effect tool (decision 24):** `create_review_ticket` writes a review request to a gitignored local JSONL outbox.
     - It runs only after a confirm policy in code says yes.
     - It uses an idempotency key.

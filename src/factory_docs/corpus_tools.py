@@ -20,6 +20,9 @@ for the groups the caller lacks), search_corpus leaves those documents out insid
 retriever, before ranking, and does not say so (the IDs never reach the model); read_chunk of
 such a chunk is `access_denied`. `make ask` and the stage 2 evals do not use these tools, so
 they are unchanged.
+
+Both tools return document text, so they are `untrusted_output` (S3-09): their results reach the
+model between data markers (tools.py).
 """
 
 from collections.abc import Mapping, Sequence
@@ -231,6 +234,7 @@ def corpus_tools(
             load_tool_description("search_corpus", versions.search_corpus),
             SearchResult,
             safe=True,
+            untrusted_output=True,
         ),
         Tool(
             "read_chunk",
@@ -239,6 +243,7 @@ def corpus_tools(
             load_tool_description("read_chunk", versions.read_chunk),
             ReadChunkResult,
             safe=True,
+            untrusted_output=True,
         ),
     ]
 

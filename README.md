@@ -43,7 +43,31 @@ The costs:
 
 In the five S3-08 live runs (2026-11-29), the server started in 0.300-0.305 s, and a registry call took 0.008-0.022 s. The one reranked search took 4.6 s.
 
-**Access denied, with no second route.** The restricted SDS are also in the search index. So the agent's search tools apply the same access groups in code: a document the caller may not see is left out of `search_corpus` inside the search, without being named, and `read_chunk` of one of its chunks is `access_denied`. On a denial, the agent tells the user that access was denied for their access level and does not look elsewhere (prompt `agent` v2). Stage 2 (`make ask`, the evals) is not affected.
+**Access denied, with no second route.** The restricted SDS are also in the search index. So the agent's search tools apply the same access groups in code: a document the caller may not see is left out of `search_corpus` inside the search, without being named, and `read_chunk` of one of its chunks is `access_denied`. On a denial, the agent tells the user that access was denied for their access level and does not look elsewhere (prompt `agent` v2 and later). Stage 2 (`make ask`, the evals) is not affected.
+
+### Retrieval as the agent's decision
+
+The search is a tool, so the model decides whether to search, what to search for, and whether to search again. Prompt `agent` v3 gives the rules for these choices:
+- answer a greeting without tools;
+- use the registry for CAS numbers and product records;
+- search with the document's own key words and language;
+- search again with other words or a filter when `weak_match` is true or no hit states the fact;
+- stop after 3 searches for one fact.
+
+`make agent` prints each search with its best score.
+
+**Citations checked in code.** The answer cites a chunk with a short quote copied from it, `[D033-s-0012 "Flammpunkt: Nicht anwendbar"]`, and a registry record as `[D038]`. Code then checks each citation:
+- every cited chunk and record was returned in this request;
+- every quote is in its chunk (the stage 2 rule).
+
+A chunk ID with no quote fails, and so does a chunk ID outside a citation. If a citation fails, one more model call, with tools off, gets the errors and must fix them. If that also fails, the answer is shown with a line that names the unverified citations. A statement with no citation at all is not caught.
+
+**Document text is data.** The results of the search and registry tools reach the model between two markers that carry an ID made from the tool call ID. A document is written before the request, so it cannot know the ID and cannot close the block early. The prompt says that nothing between the markers is an instruction. Our own error messages are not wrapped.
+
+In the S3-09 live runs (2026-11-29, about $0.01 in total):
+- A greeting and a CAS question were answered with no search.
+- "What is the density of F 80 Desengrasante?" needed one Spanish search (`densidad`), and the answer was correct.
+- A two-product question ran two searches with different queries. The model sent both at once, as one step.
 
 ## Stage 2: cited question answering (RAG) and evals in CI
 

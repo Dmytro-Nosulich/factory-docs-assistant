@@ -6,7 +6,8 @@ Usage: uv run python scripts/agent.py "question" [--max-steps N] [--max-tokens N
 The agent (`[agent]` in config.toml) answers with the corpus tools (S3-03),
 create_review_ticket (S3-06) and the SDS registry tools of our MCP server (S3-08) within the
 request limits; the options lower or raise a limit for this request only. Prints the answer,
-the stop reason, the steps, tokens and cost, and writes the trace to
+each search and the citation check (S3-09), the stop reason, the steps, tokens and cost, and
+writes the trace to
 results/agent/traces/<UTC time>.json (gitignored). Refuses to start when results/agent/ already
 costs `[agent] stop_at_usd` (the stage 3 guard, decision 29). --faults injects tool faults
 (S3-05, factory_docs.faults) and records them in the trace. --confirm is the policy for a new
@@ -155,6 +156,17 @@ def main() -> None:
     for action in tickets.actions:
         what = action.get("ticket_id") or ", ".join(action.get("fields", []))
         print(f"review ticket: {action['action']} {what}")
+    for search in run.trace["searches"]:
+        weak = " weak_match" if search.get("weak_match") else ""
+        best = f", best {search['best_score']:.2f}" if search.get("best_score") is not None else ""
+        where = f"search (step {search['step']}): {search['arguments']}"
+        print(f"{where} -> {search['status']}{best}{weak}")
+    citations = run.trace["citations"]
+    checked = citations["final"] or citations["first"]
+    counted = (
+        f" ({len(checked['chunks'])} chunks, {len(checked['records'])} records)" if checked else ""
+    )
+    print(f"Citations: {citations['status']}{counted}")
     t = run.trace["totals"]
     print(
         f"\nStop reason: {run.stop_reason}{' (partial)' if run.partial else ''}; "

@@ -41,6 +41,17 @@ the totals, because what the model was told can differ from what happened: after
 connection the model hears `unavailable` although the ticket was written. A partial result built
 by code names every ticket created.
 
+Citations (S3-09, user's choices, 2026-11-29): a model-written answer (the answer, or the
+wrap-up) is checked by `agent_citations.check_agent_citations` against what the tools returned
+in this request. When a citation fails, one repair call with tools off lists the errors and asks
+for the same answer with them fixed, if the limits still allow a call (the check of a wrap-up).
+If the repair fails too, or there is no room for it, the last answer is shown with a line added
+by code that names the unverified citations (flag, not reject). The trace's `citations` has the
+status: `none` (nothing cited), `ok`, `repaired`, `failed`, or `not_checked` (a partial result
+built by code, which has no model-written citations). `searches` lists every search_corpus call
+with its query, filters, weak_match and best score, so the task runner (S3-14) can see how the
+agent searched.
+
 Every request writes a trace (results/agent/traces/<UTC time>.json, gitignored): the model,
 prompt and tool description versions, the limits, each model call (tokens, cost, timing, the
 limit check), each tool call (arguments, status, the text sent back, the traceback, duration),
@@ -56,6 +67,13 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
 
+from factory_docs.agent_citations import (
+    CitationCheck,
+    check_agent_citations,
+    flag_line,
+    record_ids,
+    seen_sources,
+)
 from factory_docs.config import Config, OpenRouterModel, run_params
 from factory_docs.cost import tokens_usd
 from factory_docs.extract import prompt_info
@@ -75,11 +93,22 @@ StopReason = Literal[
     "answered", "max_steps", "max_tokens", "max_usd", "request_timeout", "model_error"
 ]
 LIMIT_REASONS = ("max_steps", "max_tokens", "max_usd", "request_timeout")
+CitationStatus = Literal["none", "ok", "repaired", "failed", "not_checked"]
 
 STOP_NOTE = (
     "Stop: this request has reached {limit}. Do not call any more tools. Answer now from the "
     "tool results above: give what you found, say that the answer is partial, and list what "
     "you did not check."
+)
+
+
+REPAIR_NOTE = (
+    "The citation check in code found problems in your answer:\n{errors}\n"
+    "Write the same answer again with each problem fixed. A chunk citation is "
+    '[chunk_id "quote"], with a few words copied character for character from that chunk\'s '
+    "text in a tool result above. Cite a registry record as [doc_id] only if a registry result "
+    "above lists it. Remove a citation you cannot fix, and the statement it supports if nothing "
+    "else supports it. Do not add new facts and do not call tools."
 )
 
 
@@ -138,6 +167,7 @@ class AgentRun:
     cost_usd: float
     elapsed_s: float
     trace: dict
+    citations: CitationStatus = "not_checked"
 
 
 def response_cost(response: ModelResponse, prices: Prices) -> float:
@@ -218,18 +248,28 @@ def partial_from_code(reason_text: str, steps: list[dict], actions: Sequence[dic
     return "\n".join(lines)
 
 
-def record_ids(result: dict) -> list[str]:
-    """The doc IDs of the SDS registry records in one tool result (S3-08); empty for any other
-    tool's result."""
-    try:
-        data = json.loads(result["content"])
-    except json.JSONDecodeError:
-        return []
-    records = data.get("records") if isinstance(data, dict) else None
-    if not isinstance(records, list):
-        return []
-    ids = (r.get("doc_id") if isinstance(r, dict) else None for r in records)
-    return [doc_id for doc_id in ids if isinstance(doc_id, str)]
+def search_summary(steps: Sequence[dict]) -> list[dict]:
+    """Every search_corpus call of a request: the step, the arguments, the status, and for an
+    `ok` result the number of hits, the best score and weak_match (S3-09)."""
+    searches = []
+    for step in steps:
+        for r in step.get("tool_results", []):
+            if r["name"] != "search_corpus":
+                continue
+            try:
+                arguments = json.loads(r["arguments"] or "{}")
+            except json.JSONDecodeError:
+                arguments = r["arguments"]
+            entry = {"step": step["step"], "arguments": arguments, "status": r["status"]}
+            if r["status"] == "ok":
+                data = json.loads(r["content"])
+                entry |= {
+                    "hits": len(data.get("hits", [])),
+                    "best_score": data.get("best_score"),
+                    "weak_match": data.get("weak_match"),
+                }
+            searches.append(entry)
+    return searches
 
 
 def call_record(turn: ToolTurn, cost_usd: float) -> dict:
@@ -386,6 +426,42 @@ def run_agent(
     elif stop_reason == "model_error":
         answer = partial_from_code(f"the model service failed ({error})", steps, actions)
 
+    citation_status: CitationStatus = "not_checked"
+    first: CitationCheck | None = None
+    final: CitationCheck | None = None
+    if stop_reason == "answered" or wrap_up:
+        seen = seen_sources(steps)
+        first = final = check_agent_citations(answer or "", seen)
+        citation_status = "ok" if first.cited else "none"
+        if first.errors:
+            citation_status = "failed"
+            messages.append({"role": "assistant", "content": answer or ""})
+            note = {
+                "role": "user",
+                "content": REPAIR_NOTE.format(errors="\n".join(f"- {e}" for e in first.errors)),
+            }
+            repair_check = check(next_estimate((note,)), factor=1)
+            step = {"step": len(steps) + 1, "kind": "repair", "limit_check": repair_check}
+            if repair_check["stop"] is None:
+                messages.append(note)
+                try:
+                    turn = client.chat_with_tools(messages, specs, tool_choice="none")
+                except ModelCallError as e:
+                    step["error"] = str(e)
+                else:
+                    cost = count(turn)
+                    step["call"] = call_record(turn, cost)
+                    if turn.response.content:
+                        repaired = check_agent_citations(turn.response.content, seen)
+                        answer, final = turn.response.content, repaired
+                        if not repaired.errors:
+                            citation_status = "repaired"
+            else:
+                step["skipped"] = f"the repair call would not fit: {repair_check['stop']}"
+            steps.append(step)
+            if citation_status == "failed":
+                answer = f"{answer}\n\n{flag_line(final.errors)}"
+
     elapsed = round(clock() - start, 3)
     calls = [s["call"] for s in steps if "call" in s]
     trace = {
@@ -405,10 +481,19 @@ def run_agent(
         "wrap_up": wrap_up,
         "error": error,
         "answer": answer,
+        "citations": {
+            "status": citation_status,
+            "first": first.summary() if first else None,
+            "final": final.summary() if final and final is not first else None,
+        },
+        "searches": search_summary(steps),
         "actions": list(actions),
         "totals": {
             "model_calls": len(calls),
             "tool_calls": sum(len(s.get("tool_results", [])) for s in steps),
+            "searches": sum(
+                r["name"] == "search_corpus" for s in steps for r in s.get("tool_results", [])
+            ),
             "prompt_tokens": sum(c["prompt_tokens"] or 0 for c in calls),
             "completion_tokens": sum(c["completion_tokens"] or 0 for c in calls),
             "tokens": used_tokens,
@@ -426,6 +511,7 @@ def run_agent(
         cost_usd=used_usd,
         elapsed_s=elapsed,
         trace=trace,
+        citations=citation_status,
     )
 
 

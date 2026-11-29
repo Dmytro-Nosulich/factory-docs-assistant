@@ -391,3 +391,10 @@ def test_a_partial_result_built_by_code_names_the_tickets_created():
 
 def test_the_lost_fault_parses_like_the_others():
     assert [f.describe() for f in parse_faults("lost:1,503")] == ["lost:1", "503"]
+
+
+def test_a_ticket_result_is_ours_and_not_wrapped_as_document_data(tmp_path):
+    _, registry = make(tmp_path, Policy(True))
+    result, _ = run(registry)
+    assert result.status == "ok" and not result.untrusted
+    assert result.message()["content"] == result.content

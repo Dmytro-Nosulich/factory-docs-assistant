@@ -335,3 +335,18 @@ def test_the_agent_hides_the_restricted_documents_of_groups_the_caller_lacks():
     registry = load_config().registry.model_copy(update={"restricted": {"ehs": ["D054", "D064"]}})
     assert registry.hidden_docs(["public"]) == {"D054": "ehs", "D064": "ehs"}
     assert registry.hidden_docs(["public", "ehs"]) == {}
+
+
+# --- untrusted data (S3-09) ---
+
+
+def test_corpus_results_are_document_data_and_go_to_the_model_wrapped(client):
+    with registry_for(client, reranker=FakeReranker({"flash point": 3.0})) as registry:
+        hit = registry.run(ToolCall(id="c1", name="search_corpus", arguments='{"query": "x"}'))
+        read = registry.run(
+            ToolCall(id="c2", name="read_chunk", arguments='{"chunk_id": "D901-s-0001"}')
+        )
+    for result in (hit, read):
+        assert result.status == "ok" and result.untrusted
+        assert result.message()["content"].startswith(f"Document data from {result.name}.")
+        assert json.loads(result.content)  # the raw JSON stays in the result for the trace

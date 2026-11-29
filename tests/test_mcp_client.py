@@ -275,3 +275,17 @@ def test_a_denied_record_has_no_second_route_through_the_search(connection, retr
     assert "UN1830" not in results[0]["content"] + results[2]["content"]
     assert run.trace["tools"]["find_by_cas"]["version"] == "mcp:sds-registry/1"
     assert run.stop_reason == "answered"
+
+
+# --- untrusted data (S3-09) ---
+
+
+def test_a_registry_record_is_document_data_and_goes_to_the_model_wrapped(connection):
+    registry = registry_of(mcp_agent_tools(connection, TOOLS))
+    ok = call(registry, "find_by_cas", cas="7727-37-9")
+    assert ok.status == "ok" and ok.untrusted
+    assert ok.message()["content"].startswith("Document data from find_by_cas.")
+    assert "<<<DOCUMENT_DATA " in ok.message()["content"]
+    denied = call(registry, "find_by_cas", cas="7664-93-9")
+    assert denied.status == "access_denied" and not denied.untrusted  # the server's own text
+    assert denied.message()["content"] == denied.content

@@ -236,6 +236,9 @@ class McpTool:
     output_schema: dict | None
     safe: bool  # the server says read-only: a retry cannot do harm
     side_effect: bool = False
+    # S3-09: the SDS registry holds what a model extracted from the documents, so its replies
+    # are document text and go to the model wrapped as data
+    untrusted_output: bool = True
 
     def spec(self) -> dict:
         return {

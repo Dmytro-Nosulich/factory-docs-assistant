@@ -29,7 +29,7 @@ dropped, and the cost. Records go to results/answers/, which has its own budget 
 """
 
 import json
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import asdict
 from datetime import UTC, datetime
 from pathlib import Path
@@ -78,20 +78,30 @@ def fit_context(hits: Sequence[Hit], max_tokens: int) -> tuple[list[Hit], list[H
     return sent, []
 
 
+def citation_error(
+    where: str, chunk_id: str, quote: str, texts: Mapping[str, str], missing: str = "context"
+) -> str | None:
+    """The error of one citation, or None: the chunk must be in `texts` (chunk ID -> text) and
+    the quote in its text, whitespace ignored. Shared by the stage 2 answer check and the agent's
+    citation check (S3-09); missing names where the chunk should have been."""
+    text = texts.get(chunk_id)
+    if text is None:
+        return f"{where}: chunk {chunk_id} is not in the {missing}"
+    if not contains_quote(text, quote):
+        return f"{where}: the quote is not in chunk {chunk_id}: {quote!r}"
+    return None
+
+
 def check_citations(answer: Answer, chunks: Sequence[Chunk]) -> list[str]:
     """One error per citation whose chunk was not sent, or whose quote is not in its chunk."""
-    sent = {chunk.chunk_id: chunk for chunk in chunks}
+    sent = {chunk.chunk_id: chunk.text for chunk in chunks}
     errors = []
     for i, claim in enumerate(answer.claims):
         for j, citation in enumerate(claim.citations):
             where = f"claims[{i}].citations[{j}]"
-            chunk = sent.get(citation.chunk_id)
-            if chunk is None:
-                errors.append(f"{where}: chunk {citation.chunk_id} is not in the context")
-            elif not contains_quote(chunk.text, citation.quote):
-                errors.append(
-                    f"{where}: the quote is not in chunk {citation.chunk_id}: {citation.quote!r}"
-                )
+            error = citation_error(where, citation.chunk_id, citation.quote, sent)
+            if error:
+                errors.append(error)
     return errors
 
 

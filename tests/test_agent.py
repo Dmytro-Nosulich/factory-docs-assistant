@@ -132,10 +132,14 @@ def test_a_question_that_needs_no_tool_is_answered_in_one_call(registry):
 
 def test_tool_results_go_back_to_the_model_in_order(registry):
     client = ScriptedClient(
-        [tool_turn(search_call(1)), text_turn("Flash point 23 °C [D001-s-0001].")]
+        [
+            tool_turn(search_call(1)),
+            text_turn('Flash point 23 °C [D001-s-0001 "about flash point"].'),
+        ]
     )
     run = run_agent("Flash point?", client, registry, PROMPT, WIDE, PRICES)
     assert run.stop_reason == "answered" and run.model_calls == 2
+    assert run.citations == "ok"
     second = client.seen[1]
     assert second[-2]["tool_calls"][0]["id"] == "c1"
     assert second[-1]["role"] == "tool" and second[-1]["tool_call_id"] == "c1"
@@ -299,7 +303,7 @@ def test_the_trace_records_every_call_tool_result_and_the_totals(registry, tmp_p
         [
             tool_turn(search_call(1, arguments='{"query": ""}'), prompt_tokens=100, cost_usd=0.001),
             tool_turn(search_call(2), prompt_tokens=200, cost_usd=0.002),
-            text_turn("Done [D001-s-0001].", prompt_tokens=300, cost_usd=0.003),
+            text_turn('Done [D001-s-0001 "about flash point"].', prompt_tokens=300, cost_usd=0.003),
         ]
     )
     header = {"model_key": "haiku-5.5", "slug": "anthropic/claude-haiku-5.5"}
@@ -321,6 +325,7 @@ def test_the_trace_records_every_call_tool_result_and_the_totals(registry, tmp_p
     assert trace["totals"] == {
         "model_calls": 3,
         "tool_calls": 2,
+        "searches": 0,  # no search_corpus in this registry
         "prompt_tokens": 600,
         "completion_tokens": 15,
         "tokens": 615,
@@ -434,3 +439,128 @@ def test_bad_agent_settings_are_rejected(tmp_path, old, new, error):
     path.write_text(text[:agent] + text[agent:].replace(old, new, 1), encoding="utf-8")
     with pytest.raises(ValidationError, match=error):
         load_config(path)
+
+
+# --- citations checked in code, with one repair (S3-09) ---
+
+GOOD = 'Flash point 23 °C [D001-s-0001 "about flash point"].'
+BAD = 'Flash point 23 °C [D001-s-0001 "flash point 23 °C"].'  # not in the chunk's text
+
+
+def test_a_failed_citation_gets_one_repair_with_tools_off_and_the_fix_is_shown(registry):
+    client = ScriptedClient([tool_turn(search_call(1)), text_turn(BAD), text_turn(GOOD)])
+    run = run_agent("Flash point?", client, registry, PROMPT, WIDE, PRICES)
+    assert run.answer == GOOD and run.citations == "repaired"
+    assert client.tool_choices == ["auto", "auto", "none"]
+    history = client.seen[-1]
+    assert history[-2] == {"role": "assistant", "content": BAD}
+    note = history[-1]["content"]
+    assert note.startswith("The citation check in code found problems in your answer:")
+    assert "the quote is not in chunk D001-s-0001" in note
+    citations = run.trace["citations"]
+    assert citations["status"] == "repaired"
+    assert citations["first"]["errors"] and citations["final"]["errors"] == []
+    assert [s["kind"] for s in run.trace["steps"]] == ["tool_step", "tool_step", "repair"]
+    assert run.model_calls == 3
+
+
+def test_a_repair_that_fails_too_is_shown_with_a_flag_line_added_by_code(registry):
+    client = ScriptedClient([tool_turn(search_call(1)), text_turn(BAD), text_turn(BAD + " Sure.")])
+    run = run_agent("Flash point?", client, registry, PROMPT, WIDE, PRICES)
+    assert run.citations == "failed" and run.stop_reason == "answered"
+    assert run.answer.startswith(BAD + " Sure.\n\nUnverified citations (the check in code failed)")
+    assert "the quote is not in chunk D001-s-0001" in run.answer
+    assert client.tool_choices.count("none") == 1  # one repair, never more
+
+
+def test_no_repair_when_the_limits_leave_no_room_for_it(registry):
+    client = ScriptedClient([tool_turn(search_call(1)), text_turn(BAD)])
+    limits = Limits(max_steps=2, max_tokens=1_000_000, max_usd=1.0, request_timeout_s=600)
+    run = run_agent("Flash point?", client, registry, PROMPT, limits, PRICES)
+    assert run.citations == "failed" and run.model_calls == 2
+    assert run.answer.startswith(BAD + "\n\nUnverified citations")
+    repair = run.trace["steps"][-1]
+    assert repair["kind"] == "repair" and "call" not in repair
+    assert repair["skipped"] == "the repair call would not fit: max_steps"
+
+
+def test_an_answer_with_no_citations_needs_no_repair(registry):
+    client = ScriptedClient([text_turn("Hello! Ask me about the documents.")])
+    run = run_agent("Hi", client, registry, PROMPT, WIDE, PRICES)
+    assert run.citations == "none" and run.model_calls == 1
+    assert run.trace["citations"] == {
+        "status": "none",
+        "first": {"chunks": [], "records": [], "errors": []},
+        "final": None,
+    }
+
+
+def test_a_partial_result_built_by_code_is_not_checked(registry):
+    client = SearchesForever(prompt_tokens=9000, completion_tokens=100)
+    limits = Limits(max_steps=10, max_tokens=10_000, max_usd=1.0, request_timeout_s=600)
+    run = run_agent("Check every SDS.", client, registry, PROMPT, limits, PRICES)
+    assert run.citations == "not_checked" and run.trace["citations"]["first"] is None
+
+
+def test_a_wrap_up_answer_is_checked_too(registry):
+    client = SearchesForever(wrap_up_text="Partial: D001 [D001-s-0001].")
+    limits = Limits(max_steps=3, max_tokens=1_000_000, max_usd=1.0, request_timeout_s=600)
+    run = run_agent("Check every SDS.", client, registry, PROMPT, limits, PRICES)
+    # the wrap-up used the last step, so there is no room for a repair: flagged
+    assert run.trace["wrap_up"] and run.citations == "failed"
+    assert "no quote" in run.answer
+
+
+def test_every_search_is_listed_in_the_trace(tmp_path):
+    class SearchArgs(BaseModel):
+        model_config = ConfigDict(extra="forbid")
+
+        query: str = Field(min_length=1)
+        languages: list[str] = []
+
+    class Result(BaseModel):
+        model_config = ConfigDict(extra="forbid")
+
+        hits: list[dict]
+        best_score: float | None
+        weak_match: bool
+
+    (tmp_path / "search_corpus_v1.md").write_text(
+        "## description\nSearch.\n\n## arguments\n- query: Q.\n- languages: L.\n", encoding="utf-8"
+    )
+
+    def search(args: SearchArgs) -> Result:
+        weak = not args.languages
+        hit = {"chunk_id": "D033-s-0012", "text": "Flammpunkt: Nicht anwendbar"}
+        return Result(hits=[hit], best_score=-2.0 if weak else 3.0, weak_match=weak)
+
+    description = load_tool_description("search_corpus", "v1", tmp_path)
+    tool = Tool("search_corpus", SearchArgs, search, description, Result, safe=True)
+    first = ToolCall(id="c1", name="search_corpus", arguments='{"query": "flash point RM 110"}')
+    second = ToolCall(
+        id="c2", name="search_corpus", arguments='{"query": "Flammpunkt", "languages": ["de"]}'
+    )
+    answer = 'Not applicable [D033-s-0012 "Flammpunkt: Nicht anwendbar"].'
+    client = ScriptedClient([tool_turn(first), tool_turn(second), text_turn(answer)])
+    with ToolRegistry([tool], 5) as registry:
+        run = run_agent("Flash point of RM 110?", client, registry, PROMPT, WIDE, PRICES)
+    assert run.citations == "ok"
+    assert run.trace["totals"]["searches"] == 2
+    assert run.trace["searches"] == [
+        {
+            "step": 1,
+            "arguments": {"query": "flash point RM 110"},
+            "status": "ok",
+            "hits": 1,
+            "best_score": -2.0,
+            "weak_match": True,
+        },
+        {
+            "step": 2,
+            "arguments": {"query": "Flammpunkt", "languages": ["de"]},
+            "status": "ok",
+            "hits": 1,
+            "best_score": 3.0,
+            "weak_match": False,
+        },
+    ]

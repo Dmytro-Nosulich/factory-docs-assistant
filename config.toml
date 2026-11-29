@@ -275,7 +275,7 @@ outbox = "results/agent/outbox/review_tickets.jsonl"
 [agent]
 model = "haiku-5.5"          # decision 22
 prompt = "agent"
-prompt_version = "v2"        # S3-08: registry citations and denials; S3-09 adds retrieval as v3
+prompt_version = "v3"        # S3-09: retrieval rules, quoted citations checked in code, document data
 max_steps = 10
 max_tokens = 100000
 max_usd = 0.02
