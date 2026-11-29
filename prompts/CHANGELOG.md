@@ -327,6 +327,19 @@ never edited after it has been measured: a change is a new version.
   step and then answered on its own with an incomplete list it called incomplete; with a lowered
   limit every wrap-up answer began "This answer is partial" and listed what was not checked.
 
+## agent v2 (2026-11-29)
+- What: v1 plus two rules (S3-08), for the SDS registry tools of our MCP server. A registry record
+  is cited by its `doc_id`, for example `[D038]`, next to `[chunk_id]` for chunks. When a tool says
+  access is denied or records were withheld, the model tells the user that access to that data was
+  denied for their access level, and does not look for it in another way (another tool, the
+  document search, its own knowledge).
+- Why: v1 asks for `[chunk_id]` citations only, but a registry record has no chunk ID, so the two
+  rules disagreed (user's choice: a new version now). The denial rule repeats the tool
+  descriptions at system level, because the course asks for a denial the agent does not work
+  around. The corpus tools also leave restricted documents out in code (S3-08), so the rule is not
+  the only guard. The retrieval rules move to v3 (S3-09).
+- Measured effect: none yet (S3-13). First live runs: the S3-08 DONE note in the roadmap.
+
 ## create_review_ticket v1 (2026-11-29)
 - What: a new tool description (S3-06, decision 24). The tool asks the safety team to review a
   product by writing a ticket to a local outbox. Call it only when the user asks for a ticket or a

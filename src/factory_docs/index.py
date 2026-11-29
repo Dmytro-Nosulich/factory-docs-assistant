@@ -150,6 +150,9 @@ class SearchFilter:
     date_from: date | None = None  # document date on or after; undated documents drop out
     date_to: date | None = None  # document date on or before; undated documents drop out
     latest_only: bool = False  # leave out documents that a newer version supersedes
+    # S3-08: documents the caller may not see (the agent's access groups). Not in describe(), so
+    # the IDs never reach the model.
+    exclude_doc_ids: tuple[str, ...] = ()
 
     def to_qdrant(self) -> models.Filter | None:
         must: list[models.Condition] = []
@@ -174,7 +177,16 @@ class SearchFilter:
             )
         if self.latest_only:
             must.append(models.FieldCondition(key="is_latest", match=models.MatchValue(value=True)))
-        return models.Filter(must=must) if must else None
+        must_not: list[models.Condition] = []
+        if self.exclude_doc_ids:
+            must_not.append(
+                models.FieldCondition(
+                    key="doc_id", match=models.MatchAny(any=list(self.exclude_doc_ids))
+                )
+            )
+        if not must and not must_not:
+            return None
+        return models.Filter(must=must or None, must_not=must_not or None)
 
     def describe(self) -> str:
         parts = []

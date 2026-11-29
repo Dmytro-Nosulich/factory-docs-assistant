@@ -46,6 +46,17 @@ Side-effect tools, S3-06:
   never retried.
 - A handler raises `NeedsInput(fields)` when a required value is missing. The status is
   `needs_input`, and the text tells the model to ask the user for the fields instead of guessing.
+
+Tools described by an MCP server, S3-08:
+- The registry runs any `AgentTool`: our own `Tool` (an argument model and a description file)
+  or an `McpTool` (mcp_client.py), whose name, description and schemas come from the server's
+  tool list. The registry only needs `spec()`, `parse()` (the arguments as the handler gets
+  them) and `check()` (the response as the model gets it).
+- A handler raises `ToolRefused(status, content)` to pass on a reply the tool already wrote for
+  the model, e.g. the server's `access_denied`: the content goes to the model as it is, the
+  status goes to the trace, and it is never retried. `BadResponse` is the same for a response
+  that fails its schema, whether the handler or `check()` finds it.
+- `closed`: the service closed the connection (a dead MCP server); retried like a 503.
 """
 
 import hashlib
@@ -53,11 +64,11 @@ import json
 import re
 import time
 import traceback
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, Protocol
 
 from pydantic import BaseModel, ValidationError
 
@@ -79,8 +90,9 @@ Status = Literal[
     "unavailable",
     "bad_response",
     "needs_input",
+    "access_denied",
 ]
-ServiceFault = Literal["timeout", "lost", "429", "503"]
+ServiceFault = Literal["timeout", "lost", "closed", "429", "503"]
 
 
 class ToolFailed(Exception):
@@ -100,6 +112,8 @@ class ServiceUnavailable(Exception):
             return "timeout"
         if self.kind == "lost":
             return "connection lost after the call"
+        if self.kind == "closed":
+            return "the service closed the connection"
         return f"HTTP {self.kind}"
 
 
@@ -109,6 +123,26 @@ class NeedsInput(Exception):
     def __init__(self, fields: Sequence[str]):
         self.fields = list(fields)
         super().__init__(f"missing: {', '.join(self.fields)}")
+
+
+class ToolRefused(Exception):
+    """A reply the tool wrote for the model itself, with its status (S3-08), e.g. an MCP
+    server's access_denied; the content is sent as it is and never retried."""
+
+    def __init__(self, status: Status, content: str):
+        self.status = status
+        self.content = content
+        super().__init__(status)
+
+
+class BadResponse(Exception):
+    """A response that does not match its schema; `lines` are `field: problem` without values,
+    `detail` the full errors for the trace."""
+
+    def __init__(self, lines: str, detail: str):
+        self.lines = lines
+        self.detail = detail
+        super().__init__(lines)
 
 
 class _WaitTimedOut(Exception):
@@ -224,6 +258,34 @@ class Tool:
             },
         }
 
+    def parse(self, data: dict) -> BaseModel:
+        """The arguments as the handler gets them; raises ValidationError."""
+        return self.args_model.model_validate(data)
+
+    def check(self, result: dict) -> str:
+        """The response as the model gets it; raises BadResponse (S3-05)."""
+        try:
+            checked = self.response_model.model_validate(result)
+        except ValidationError as e:
+            raise BadResponse(error_lines(e, "response"), str(e)) from e
+        return checked.model_dump_json()
+
+
+class AgentTool(Protocol):
+    """What the registry needs from a tool: our `Tool`, or an `McpTool` (S3-08)."""
+
+    name: str
+    handler: Callable[[Any], BaseModel | dict]
+    description: ToolDescription
+    safe: bool
+    side_effect: bool
+
+    def spec(self) -> dict: ...
+
+    def parse(self, data: dict) -> Any: ...
+
+    def check(self, result: dict) -> str: ...
+
 
 @dataclass(frozen=True)
 class ToolResult:
@@ -265,10 +327,10 @@ def validation_message(error: ValidationError) -> str:
     )
 
 
-def bad_response_message(error: ValidationError) -> str:
+def bad_response_message(lines: str) -> str:
     return (
         "the tool's response did not match its schema ("
-        + error_lines(error, "response")
+        + lines
         + "). The service may have changed its format, so this result cannot be used. Do not "
         "guess the missing values; tell the user that the tool returned data in an unexpected "
         "format."
@@ -314,7 +376,7 @@ def cut(text: str, limit: int = MAX_MESSAGE) -> str:
 class ToolRegistry:
     def __init__(
         self,
-        tools: Sequence[Tool],
+        tools: Sequence[AgentTool],
         timeout_s: float,
         max_retries: int = 0,
         backoff_s: float = 1.0,
@@ -332,7 +394,7 @@ class ToolRegistry:
         names = [tool.name for tool in tools]
         if len(set(names)) != len(names):
             raise ValueError(f"duplicate tool names: {names}")
-        self.tools = {tool.name: tool for tool in tools}
+        self.tools: Mapping[str, AgentTool] = {tool.name: tool for tool in tools}
         self.timeout_s = timeout_s
         self._executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="tool")
 
@@ -397,7 +459,7 @@ class ToolRegistry:
             message = "the arguments must be one JSON object."
             return "invalid_arguments", error_text("invalid_arguments", call.name, message), None
         try:
-            args = tool.args_model.model_validate(data)
+            args = tool.parse(data)
         except ValidationError as e:
             detail = str(e)
             return (
@@ -419,6 +481,13 @@ class ToolRegistry:
                     "say what is missing."
                 )
                 return "timeout", error_text("timeout", call.name, message), None
+            except ToolRefused as e:
+                attempts.append({"error": e.status})
+                return e.status, e.content, None
+            except BadResponse as e:
+                attempts.append({"error": "bad_response"})
+                message = bad_response_message(e.lines)
+                return "bad_response", error_text("bad_response", call.name, message), e.detail
             except NeedsInput as e:
                 attempts.append({"error": "needs_input"})
                 message = needs_input_message(call.name, e.fields)
@@ -450,7 +519,7 @@ class ToolRegistry:
             attempts.append({"error": None})
             return self._checked(tool, result)
 
-    def _attempt(self, tool: Tool, args: BaseModel, deadline: float) -> object:
+    def _attempt(self, tool: AgentTool, args: object, deadline: float) -> object:
         """One try: a side-effect tool in this thread with no timeout, any other tool on the
         worker thread until the deadline."""
         if tool.side_effect:
@@ -464,19 +533,19 @@ class ToolRegistry:
             future.cancel()  # still queued behind an earlier timed-out call: never run it
             raise _WaitTimedOut from None
 
-    def _checked(self, tool: Tool, result: object) -> tuple[Status, str, str | None]:
-        """The response, checked against the tool's response model (S3-05)."""
+    def _checked(self, tool: AgentTool, result: object) -> tuple[Status, str, str | None]:
+        """The response, checked against the tool's schema (S3-05)."""
         if isinstance(result, BaseModel):
             result = result.model_dump(mode="json")
         if not isinstance(result, dict):
             error = TypeError(f"{tool.name} returned {type(result).__name__}, not a response")
             return self._failed(tool.name, error)
         try:
-            checked = tool.response_model.model_validate(result)
-        except ValidationError as e:
-            message = bad_response_message(e)
-            return "bad_response", error_text("bad_response", tool.name, message), str(e)
-        return "ok", checked.model_dump_json(), None
+            content = tool.check(result)
+        except BadResponse as e:
+            message = bad_response_message(e.lines)
+            return "bad_response", error_text("bad_response", tool.name, message), e.detail
+        return "ok", content, None
 
     def _failed(self, name: str, error: BaseException | None) -> tuple[Status, str, str | None]:
         if error is None:  # cannot happen for a done future that raised; kept for the type

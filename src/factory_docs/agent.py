@@ -180,8 +180,8 @@ def action_counts(actions: Sequence[dict]) -> dict[str, int]:
 
 
 def partial_from_code(reason_text: str, steps: list[dict], actions: Sequence[dict] = ()) -> str:
-    """A partial result without a model call: why it stopped, the tools run, the chunks seen,
-    and every ticket created (S3-06)."""
+    """A partial result without a model call: why it stopped, the tools run, the SDS registry
+    records (S3-08) and chunks seen, and every ticket created (S3-06)."""
     results = [r for step in steps for r in step.get("tool_results", [])]
     lines = [f"Stopped early: {reason_text}. The model did not write an answer."]
     created = [a["ticket_id"] for a in actions if a["action"] == "created"]
@@ -204,15 +204,32 @@ def partial_from_code(reason_text: str, steps: list[dict], actions: Sequence[dic
             cid for r in results if r["status"] == "ok" for cid in CHUNK_ID.findall(r["content"])
         )
     )
+    records = list(dict.fromkeys(d for r in results if r["status"] == "ok" for d in record_ids(r)))
+    if records:
+        lines.append(f"SDS registry records seen: {', '.join(records)}.")
     if chunks:
         docs = list(dict.fromkeys(cid.split("-")[0] for cid in chunks))
         shown = ", ".join(chunks[:MAX_LISTED])
         more = f" and {len(chunks) - MAX_LISTED} more" if len(chunks) > MAX_LISTED else ""
         lines.append(f"Documents seen: {', '.join(docs)}.")
         lines.append(f"Chunks seen: {shown}{more}.")
-    else:
+    elif not records:
         lines.append("No chunk was found.")
     return "\n".join(lines)
+
+
+def record_ids(result: dict) -> list[str]:
+    """The doc IDs of the SDS registry records in one tool result (S3-08); empty for any other
+    tool's result."""
+    try:
+        data = json.loads(result["content"])
+    except json.JSONDecodeError:
+        return []
+    records = data.get("records") if isinstance(data, dict) else None
+    if not isinstance(records, list):
+        return []
+    ids = (r.get("doc_id") if isinstance(r, dict) else None for r in records)
+    return [doc_id for doc_id in ids if isinstance(doc_id, str)]
 
 
 def call_record(turn: ToolTurn, cost_usd: float) -> dict:

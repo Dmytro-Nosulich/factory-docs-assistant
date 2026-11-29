@@ -25,6 +25,7 @@ from factory_docs.corpus_tools import (
 from factory_docs.faults import parse_faults
 from factory_docs.models import ToolCall
 from factory_docs.retriever import Retriever
+from factory_docs.tools import ToolRegistry
 
 # (chunk ID, text, fields); D901 has three chunks in order, D903 supersedes D902
 CHUNKS = [
@@ -297,3 +298,40 @@ def test_a_changed_format_of_a_corpus_tool_is_a_bad_response(client, name, argum
     assert f"{where}.doc_id: Field required" in result["message"]
     assert f"{where}.text: Field required" in result["message"]
     assert f"{where}.document_id: Extra inputs are not permitted" in result["message"]
+
+
+# --- access groups (S3-08) ---
+
+
+def hidden_registry(client, hidden):
+    config = load_config()
+    retriever = Retriever(config, client, "structure", HashEmbedder(), None)
+    tools = corpus_tools(config, retriever, hidden)
+    return ToolRegistry(tools, timeout_s=10)
+
+
+def test_a_hidden_document_is_left_out_of_the_search_without_being_named(client):
+    with hidden_registry(client, {"D901": "ehs"}) as registry:
+        status, result = run(registry, "search_corpus", query="Solvent A flash point")
+    assert status == "ok"
+    assert result["hits"] and all(hit["doc_id"] != "D901" for hit in result["hits"])
+    assert "D901" not in json.dumps(result) and result["filter"] == "none"
+    with hidden_registry(client, {}) as registry:
+        _, visible = run(registry, "search_corpus", query="Solvent A flash point")
+    assert "D901" in {hit["doc_id"] for hit in visible["hits"]}
+
+
+def test_read_chunk_of_a_hidden_document_is_denied_with_no_text(client):
+    with hidden_registry(client, {"D901": "ehs"}) as registry:
+        result = registry.run(ToolCall("c1", "read_chunk", '{"chunk_id": "D901-s-0001"}'))
+        status, other = run(registry, "read_chunk", chunk_id="D904-s-0000")
+    message = json.loads(result.content)["message"]
+    assert result.status == "access_denied" and "'ehs'" in message
+    assert "flash point" not in result.content and len(result.attempts) == 1
+    assert status == "ok" and other["chunks"][0]["doc_id"] == "D904"
+
+
+def test_the_agent_hides_the_restricted_documents_of_groups_the_caller_lacks():
+    registry = load_config().registry.model_copy(update={"restricted": {"ehs": ["D054", "D064"]}})
+    assert registry.hidden_docs(["public"]) == {"D054": "ehs", "D064": "ehs"}
+    assert registry.hidden_docs(["public", "ehs"]) == {}

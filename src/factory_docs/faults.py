@@ -1,10 +1,12 @@
-"""Fault injection for the agent's tools, S3-05: `FAULTS=timeout,429,503,schema` (S3-06: `lost`).
+"""Fault injection for the agent's tools, S3-05: `FAULTS=timeout,429,503,schema` (S3-06: `lost`;
+S3-08: `closed`).
 
 A fault wraps a tool's handler and replaces what the service behind it returns, so the
 registry's retries (tools.py) and response check can be tried without a broken service:
 - `timeout`, `429`, `503`: the handler raises `ServiceUnavailable` at once. The timeout is
   simulated (no sleep; user's choice, 2026-11-29): a real sleep past `[tools] timeout_s` would
   hold the registry's single worker thread, so a retry could not run at all.
+- `closed` (S3-08): the same, as a service that closed the connection (a dead MCP server).
 - `lost` (S3-06): the real handler runs, so a side effect really happens, and then the
   connection is lost: `ServiceUnavailable("lost")` is raised instead of the result. This is the
   "lost connection after the call" case that an idempotency key must survive without a second
@@ -20,6 +22,7 @@ faults apply in the order written: in `503:1,schema` the first attempt gets a 50
 a changed format.
 """
 
+import json
 import threading
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
@@ -69,20 +72,28 @@ def change_format(data: Any) -> Any:
     return data
 
 
+def arguments_key(args: Any) -> str:
+    """The argument values as one string: a model for our tools, a plain dict for an MCP
+    tool (S3-08)."""
+    if isinstance(args, BaseModel):
+        return args.model_dump_json()
+    return json.dumps(args, sort_keys=True, ensure_ascii=False)
+
+
 def wrap(handler: Callable[[Any], Any], fault: Fault, name: str) -> Callable[[Any], Any]:
     counts: dict[str, int] = {}
     lock = threading.Lock()
 
-    def strikes(args: BaseModel) -> bool:
+    def strikes(args: Any) -> bool:
         """Whether this attempt fails; counts attempts per argument values."""
         if fault.first_attempts is None:
             return True
-        key = args.model_dump_json()
+        key = arguments_key(args)
         with lock:
             counts[key] = counts.get(key, 0) + 1
             return counts[key] <= fault.first_attempts
 
-    def faulty(args: BaseModel) -> Any:
+    def faulty(args: Any) -> Any:
         if fault.kind == "schema":
             result = handler(args)
             if not strikes(args):

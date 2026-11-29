@@ -354,6 +354,24 @@ def test_saved_traces_are_never_overwritten(tmp_path):
     assert first != second and json.loads(first.read_text())["a"] == 1
 
 
+def test_partial_from_code_lists_the_registry_records_seen():
+    # S3-08: an MCP registry result has records with doc IDs, not chunk IDs
+    found = json.dumps({"records": [{"doc_id": "D901"}, {"doc_id": "D902"}], "withheld": 0})
+    denied = json.dumps({"error": "access_denied", "tool": "find_by_cas", "message": "no"})
+    steps = [
+        {
+            "tool_results": [
+                {"name": "find_by_cas", "status": "ok", "content": found},
+                {"name": "find_by_cas", "status": "access_denied", "content": denied},
+            ]
+        }
+    ]
+    text = partial_from_code("the step limit", steps)
+    assert "find_by_cas x2 (1 ok, 1 access_denied)" in text
+    assert "SDS registry records seen: D901, D902." in text
+    assert "No chunk was found" not in text
+
+
 def test_partial_from_code_without_tools():
     assert partial_from_code("the time limit of 5 s", []) == (
         "Stopped early: the time limit of 5 s. The model did not write an answer.\nNo tool was run."

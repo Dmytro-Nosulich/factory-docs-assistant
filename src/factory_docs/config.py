@@ -6,6 +6,7 @@ timeouts and retries. Keys are never in it; they come from the environment or fr
 
 import os
 import tomllib
+from collections.abc import Sequence
 from datetime import date
 from pathlib import Path
 from typing import Annotated, Literal
@@ -288,7 +289,9 @@ class ToolSettings(Settings):
 class AgentSettings(Settings):
     """The agent loop, S3-04: the model, the system prompt, and the limits of one request
     (model calls, tokens, $, seconds); stop_at_usd is the stage 3 guard over results/agent/
-    (decision 29)."""
+    (decision 29). S3-08: mcp_tools is the client-side allowlist of the registry server's tools
+    the agent may use; a listed tool not in it is ignored, and one missing from the list stops
+    the start."""
 
     model: str  # key in [models]; must be an OpenRouter model (tool calling)
     prompt: str
@@ -298,6 +301,7 @@ class AgentSettings(Settings):
     max_usd: float = Field(gt=0)
     request_timeout_s: float = Field(gt=0)
     stop_at_usd: float = Field(gt=0)
+    mcp_tools: list[Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]{0,63}$")]] = Field(min_length=1)
 
 
 GROUP = r"^[a-z][a-z0-9_]{0,31}$"
@@ -336,6 +340,18 @@ class RegistrySettings(Settings):
 
     def groups(self) -> set[str]:
         return {self.default_group, *self.restricted}
+
+    def hidden_docs(self, caller_groups: Sequence[str]) -> dict[str, str]:
+        """The restricted documents a caller with these groups may not see, each with the group
+        it needs, sorted by ID (S3-08: the agent's corpus tools leave them out too)."""
+        return dict(
+            sorted(
+                (doc_id, group)
+                for group, doc_ids in self.restricted.items()
+                if group not in caller_groups
+                for doc_id in doc_ids
+            )
+        )
 
 
 class Config(Settings):

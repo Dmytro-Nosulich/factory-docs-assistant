@@ -94,6 +94,13 @@ Each stage builds on the previous one. Do not design later stages in detail unti
       - SDK: the official `mcp` 2.3.0 with its low-level `Server` API, so schemas come from our Pydantic models and the versioned `prompts/tools/` files, and the validation is ours. Rejected: the decorator API, because argument descriptions would live in code.
       - Access groups: a short list in config, `[registry] restricted = { ehs = ["D054", "D064"] }`, with every other record `public`. The caller's groups are a server start argument.
       - Source: the S1-19 production run (Haiku 5.5, prompt v2).
+    - **Agent as client (S3-08, 2026-11-29, user's choices):**
+      - The denial is enforced in code on the second route too. The restricted SDS are also in the search index, so the agent's `search_corpus` leaves out documents of groups the caller lacks (inside Qdrant, unnamed), and `read_chunk` of one is `access_denied`. One `GROUPS` value sets the server start and the corpus tools. Stage 2 is unchanged.
+      - Prompt `agent` v2 now (registry citations `[D038]`, the denial rule); the S3-09 retrieval prompt becomes v3.
+      - Proposed defaults approved with the plan:
+        - tools come from the server's list, with a client allowlist `[agent] mcp_tools`;
+        - arguments are checked by the server only, and replies against the listed output schema (`jsonschema`, made a direct dependency);
+        - retries follow the read-only annotation.
   - **Side-effect tool (decision 24):** `create_review_ticket` writes a review request to a gitignored local JSONL outbox.
     - It runs only after a confirm policy in code says yes.
     - It uses an idempotency key.

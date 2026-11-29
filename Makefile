@@ -43,11 +43,14 @@ tool:
 # Ask the agent one question with the corpus tools, request limits and a trace (S3-04); paid.
 # make agent Q="..." [MAX_STEPS=n] [MAX_TOKENS=n] [MAX_USD=x] [TIMEOUT=s] [FAULTS=...]
 # [CONFIRM=ask|yes|no] [REQUEST_ID=...]: the review ticket policy and idempotency key (S3-06)
+# [GROUPS=public,ehs]: the caller's access groups (S3-08); the agent starts our MCP server (the
+# SDS registry, `make registry` first) with them, and the corpus tools hide the other groups' SDS
 agent:
 	uv run python scripts/agent.py "$(Q)" $(if $(MAX_STEPS),--max-steps $(MAX_STEPS)) \
 		$(if $(MAX_TOKENS),--max-tokens $(MAX_TOKENS)) $(if $(MAX_USD),--max-usd $(MAX_USD)) \
 		$(if $(TIMEOUT),--timeout $(TIMEOUT)) $(if $(FAULTS),--faults $(FAULTS)) \
-		$(if $(CONFIRM),--confirm $(CONFIRM)) $(if $(REQUEST_ID),--request-id "$(REQUEST_ID)")
+		$(if $(CONFIRM),--confirm $(CONFIRM)) $(if $(REQUEST_ID),--request-id "$(REQUEST_ID)") \
+		$(if $(GROUPS),--groups $(GROUPS))
 
 # Our MCP server, the SDS registry (S3-07, decision 23); all free, no model calls.
 # make registry: build the read-only SQLite file from the stage 1 production run ([registry]).

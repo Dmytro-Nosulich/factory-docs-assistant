@@ -11,7 +11,39 @@ The project is built in stages over an AI engineering course. Each stage is one 
 | 1. Structured extraction | Safety data sheets to validated JSON; cloud vs local model, prompt versions and sampling compared | `make run-extraction` | [docs/reports/stage-1.md](docs/reports/stage-1.md) | Submitted 2026-10-28; the exact submitted state is the tag [`stage-1-submitted`](https://github.com/Dmytro-Nosulich/factory-docs-assistant/tree/stage-1-submitted) |
 | 2. Cited question answering (RAG) and evals in CI | Search over 69 documents, answers with a citation for every claim, "not in the documents" when they do not answer, evals that fail CI below a threshold | `make run-rag` | [docs/reports/stage-2.md](docs/reports/stage-2.md) | Submitted 2026-11-25; the exact submitted state is the tag [`stage-2-submitted`](https://github.com/Dmytro-Nosulich/factory-docs-assistant/tree/stage-2-submitted) |
 
-Stage 3 (an agent with tools) is in progress: plain `make run` and `REPORT.md` are reserved for it, and this README is rewritten when it is done. Stage 4 (a production-style service) comes later. The [Stage 2](#stage-2-cited-question-answering-rag-and-evals-in-ci) and [Stage 1](#stage-1-structured-extraction) parts below are separate, and [Both stages](#both-stages) covers configuration, data and the repository layout they share.
+Stage 3 (an agent with tools) is in progress: plain `make run` and `REPORT.md` are reserved for it, and this README is rewritten when it is done; [Stage 3 so far](#stage-3-so-far-an-agent-with-tools) shows what already runs. Stage 4 (a production-style service) comes later. The [Stage 2](#stage-2-cited-question-answering-rag-and-evals-in-ci) and [Stage 1](#stage-1-structured-extraction) parts below are separate, and [Both stages](#both-stages) covers configuration, data and the repository layout they share.
+
+## Stage 3 so far: an agent with tools
+
+### Ask the agent
+
+```bash
+make registry                      # once: builds the SDS registry (free, no model calls)
+make agent Q="Which products contain CAS 7727-37-9?"
+make agent Q="Which products contain CAS 7664-93-9?" GROUPS=public,ehs
+```
+
+The agent (Haiku 5.5, our own loop) decides which tools to call. Its tools are the stage 2 document search (`search_corpus`, `read_chunk`), a review ticket that a person must confirm (`create_review_ticket`), and two tools of our own MCP server (`lookup_product`, `find_by_cas`). Every request has a step, token, cost and time limit, and every request writes a trace to `results/agent/traces/` (not committed). `GROUPS` sets the caller's access groups (default `public`).
+
+### Our MCP server, and why MCP and not plain function calling
+
+The MCP server (`python -m factory_docs.registry_server`, also `make mcp-server`) serves a read-only registry of the 35 safety data sheets, built from the stage 1 extractions: product name, signal word, flash point, UN number, hazard statements and components. Two SDS (D054, D064) need the access group `ehs`. The agent starts the server as a subprocess, speaks MCP over its stdin and stdout, lists its tools and calls them.
+
+The model sees MCP tools as ordinary function calls, the same as the search tools. MCP is the boundary between the agent and the program that owns the data. That boundary gives us the following:
+- **The server decides, not the model or the agent.** The caller's access groups are a start argument of the server, never a tool argument. The database is opened read-only, and the server checks every argument itself (name length, CAS format and check digit, no extra fields). A prompt cannot change any of this.
+- **A separate process with less access.** The SDK passes the server only basic environment variables (HOME, PATH, ...), so the server never sees the OpenRouter key. A test checks this.
+- **Tools found at runtime.** The tool names, descriptions and schemas come from the server's tool list, and the trace records a hash of each one. The agent also keeps its own allowlist (`[agent] mcp_tools`): a new tool on the server is ignored until we add it there.
+- **Other clients can use the same server.** `make mcp-call` and the tests use the same start command, and any MCP host could too.
+
+The costs:
+- a subprocess per request: about 0.3 s to start in the live runs;
+- an async SDK called from our sync loop, through an event loop on a background thread;
+- a large dependency (`mcp`);
+- one more failure mode, a dead server. It is handled like a 503 (retried, then "unavailable").
+
+In the five S3-08 live runs (2026-11-29), the server started in 0.300-0.305 s, and a registry call took 0.008-0.022 s. The one reranked search took 4.6 s.
+
+**Access denied, with no second route.** The restricted SDS are also in the search index. So the agent's search tools apply the same access groups in code: a document the caller may not see is left out of `search_corpus` inside the search, without being named, and `read_chunk` of one of its chunks is `access_denied`. On a denial, the agent tells the user that access was denied for their access level and does not look elsewhere (prompt `agent` v2). Stage 2 (`make ask`, the evals) is not affected.
 
 ## Stage 2: cited question answering (RAG) and evals in CI
 
@@ -292,7 +324,7 @@ The only secret is `OPENROUTER_API_KEY`, which is read from `.env`. Only `.env.e
 
 ### Repository layout
 
-- `src/factory_docs/`: the application code for both stages (parsing, cleaning, chunking, index and search, answers, extraction)
+- `src/factory_docs/`: the application code for all stages (parsing, cleaning, chunking, index and search, answers, extraction; stage 3: the agent loop, its tools, the MCP server `registry_server.py` and client `mcp_client.py`)
 - `scripts/`: the command-line entry points that the `Makefile` calls
 - `evals/`: question sets, scorers, judges, calibration and the CI gate; `evals/results/`: committed eval results
 - `prompts/`: versioned prompts and their changelog

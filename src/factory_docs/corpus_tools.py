@@ -12,9 +12,18 @@ collection. Only structure chunk IDs are accepted (decision 19).
 The argument models hold types and limits only; what the model reads about each argument is in
 prompts/tools/<tool>_<version>.md. The allowed document types and languages are the values of
 the indexed documents in data/manifest.csv (a test keeps them equal).
+
+Access groups, S3-08 (user's choice, 2026-11-29: enforced in code): the restricted SDS of the
+MCP registry (`[registry] restricted`) are in the search index too, so the registry's denial
+alone would leave a second route to their text. With `hidden` (document -> the group it needs,
+for the groups the caller lacks), search_corpus leaves those documents out inside each
+retriever, before ranking, and does not say so (the IDs never reach the model); read_chunk of
+such a chunk is `access_denied`. `make ask` and the stage 2 evals do not use these tools, so
+they are unchanged.
 """
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+from dataclasses import replace
 from datetime import date
 from typing import Annotated, Literal
 
@@ -27,7 +36,15 @@ from factory_docs.faults import Fault, with_faults
 from factory_docs.index import SearchFilter, chunk_with_neighbours
 from factory_docs.retriever import Retriever
 from factory_docs.review_tickets import ReviewTickets, review_ticket_tool
-from factory_docs.tools import Tool, ToolFailed, ToolRegistry, load_tool_description
+from factory_docs.tools import (
+    AgentTool,
+    Tool,
+    ToolFailed,
+    ToolRefused,
+    ToolRegistry,
+    error_text,
+    load_tool_description,
+)
 
 DocType = Literal[
     "certificate",
@@ -137,12 +154,28 @@ class ReadChunkResult(BaseModel):
     chunks: list[ChunkView]
 
 
-class CorpusTools:
-    """The handlers, over one open retriever (models loaded once, `open_retriever`)."""
+def denied_chunk_text(chunk_id: str, group: str) -> str:
+    """read_chunk's reply for a chunk of a document the caller may not see (S3-08)."""
+    return error_text(
+        "access_denied",
+        "read_chunk",
+        f"chunk {chunk_id} is from a document that needs access group {group!r}, which this "
+        "caller does not have, so it is not shown. Do not try to get this data another way "
+        "(another tool, the document search or memory); tell the user that access to it was "
+        "denied.",
+    )
 
-    def __init__(self, config: Config, retriever: Retriever):
+
+class CorpusTools:
+    """The handlers, over one open retriever (models loaded once, `open_retriever`). hidden:
+    the documents this caller may not see, each with the group it needs (S3-08)."""
+
+    def __init__(
+        self, config: Config, retriever: Retriever, hidden: Mapping[str, str] | None = None
+    ):
         self.config = config
         self.retriever = retriever
+        self.hidden = dict(hidden or {})
 
     def threshold(self) -> float | None:
         # The gate's scale is the reranker's raw score, so without a reranker there is none
@@ -150,7 +183,8 @@ class CorpusTools:
 
     def search_corpus(self, args: SearchCorpusArgs) -> SearchResult:
         search_filter = args.search_filter()
-        hits = self.retriever.search(args.query, search_filter)
+        allowed = replace(search_filter, exclude_doc_ids=tuple(self.hidden))
+        hits = self.retriever.search(args.query, allowed)
         sent, dropped = fit_context(hits, self.config.answer.max_context_tokens)
         threshold = self.threshold()
         return SearchResult(
@@ -164,6 +198,10 @@ class CorpusTools:
         )
 
     def read_chunk(self, args: ReadChunkArgs) -> ReadChunkResult:
+        doc_id = args.chunk_id.split("-")[0]
+        if doc_id in self.hidden:
+            text = denied_chunk_text(args.chunk_id, self.hidden[doc_id])
+            raise ToolRefused("access_denied", text)
         chunks = chunk_with_neighbours(
             self.retriever.client,
             self.retriever.collection,
@@ -180,8 +218,10 @@ class CorpusTools:
         )
 
 
-def corpus_tools(config: Config, retriever: Retriever) -> list[Tool]:
-    handlers = CorpusTools(config, retriever)
+def corpus_tools(
+    config: Config, retriever: Retriever, hidden: Mapping[str, str] | None = None
+) -> list[Tool]:
+    handlers = CorpusTools(config, retriever, hidden)
     versions = config.tools
     return [
         Tool(
@@ -203,7 +243,7 @@ def corpus_tools(config: Config, retriever: Retriever) -> list[Tool]:
     ]
 
 
-def registry_for(config: Config, tools: list[Tool]) -> ToolRegistry:
+def registry_for(config: Config, tools: Sequence[AgentTool]) -> ToolRegistry:
     """A registry with the `[tools]` timeout, retries and backoff."""
     settings = config.tools
     return ToolRegistry(
@@ -222,9 +262,22 @@ def corpus_registry(
 
 
 def agent_registry(
-    config: Config, retriever: Retriever, tickets: ReviewTickets, faults: Sequence[Fault] = ()
+    config: Config,
+    retriever: Retriever,
+    tickets: ReviewTickets,
+    faults: Sequence[Fault] = (),
+    mcp_tools: Sequence[AgentTool] = (),
+    caller_groups: Sequence[str] | None = None,
 ) -> ToolRegistry:
-    """The agent's tools: both corpus tools and create_review_ticket (S3-06), with the given
-    faults injected into every one of them."""
-    tools = [*corpus_tools(config, retriever), review_ticket_tool(config, tickets)]
+    """The agent's tools: both corpus tools, create_review_ticket (S3-06) and the MCP registry
+    tools (S3-08), with the given faults injected into every one of them. caller_groups (default
+    `[registry] caller_groups`) decide which restricted documents the corpus tools leave out; the
+    MCP server must have been started with the same groups."""
+    groups = config.registry.caller_groups if caller_groups is None else caller_groups
+    hidden = config.registry.hidden_docs(groups)
+    tools = [
+        *corpus_tools(config, retriever, hidden),
+        review_ticket_tool(config, tickets),
+        *mcp_tools,
+    ]
     return registry_for(config, with_faults(tools, faults))

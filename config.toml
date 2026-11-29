@@ -270,15 +270,18 @@ outbox = "results/agent/outbox/review_tickets.jsonl"
 # search result is about 4-8k real tokens, so max_tokens allows about 5-7 search steps, and
 # max_usd is about 200k tokens at the Haiku 5.5 price. The per-tool timeout is [tools]
 # timeout_s. stop_at_usd is the stage 3 budget guard (decision 29) over results/agent/.
+# S3-08: the agent starts the [registry] MCP server and uses only the tools in mcp_tools (a
+# client-side allowlist: a new server tool is ignored until it is added here).
 [agent]
 model = "haiku-5.5"          # decision 22
 prompt = "agent"
-prompt_version = "v1"        # S3-04; S3-09 adds the retrieval rules as v2
+prompt_version = "v2"        # S3-08: registry citations and denials; S3-09 adds retrieval as v3
 max_steps = 10
 max_tokens = 100000
 max_usd = 0.02
 request_timeout_s = 180.0
 stop_at_usd = 5.0
+mcp_tools = ["lookup_product", "find_by_cas"]
 
 # MCP server: SDS registry (S3-07, decision 23). `make registry` builds a read-only SQLite file
 # (gitignored) from the stage 1 production choice (S1-19: Haiku 5.5, prompt v2), using its

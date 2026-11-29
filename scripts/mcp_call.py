@@ -3,29 +3,25 @@
 Usage: uv run python scripts/mcp_call.py --name lookup_product --args '{"name": "stickstoff"}'
        [--groups public,ehs] [--pretty]
        uv run python scripts/mcp_call.py --list
-Starts `python -m factory_docs.registry_server` as a subprocess, exactly as an MCP client does,
-then prints the tool list (--list) or one call's error flag and reply text. --groups sets the
-caller's access groups when the server starts. Free: the registry is a local file.
+Starts `python -m factory_docs.registry_server` as a subprocess with the same command as the
+agent (`factory_docs.mcp_client.server_parameters`, S3-08), then prints the tool list (--list)
+or one call's error flag and reply text. --groups sets the caller's access groups when the
+server starts. Free: the registry is a local file.
 """
 
 import argparse
 import json
-import sys
 
 import anyio
 from mcp import Client
-from mcp.client.stdio import StdioServerParameters
 
-
-def server_parameters(groups: str | None) -> StdioServerParameters:
-    args = ["-m", "factory_docs.registry_server"]
-    if groups:
-        args += ["--groups", groups]
-    return StdioServerParameters(command=sys.executable, args=args)
+from factory_docs.mcp_client import server_parameters
+from factory_docs.registry_server import parse_groups
 
 
 async def run(args: argparse.Namespace) -> int:
-    async with Client(server_parameters(args.groups)) as client:
+    groups = parse_groups(args.groups) if args.groups else None
+    async with Client(server_parameters(groups)) as client:
         if args.list:
             for tool in (await client.list_tools()).tools:
                 print(

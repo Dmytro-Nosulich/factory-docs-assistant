@@ -1,18 +1,22 @@
 """Ask the agent one question: tools, limits and a trace (S3-04).
 
 Usage: uv run python scripts/agent.py "question" [--max-steps N] [--max-tokens N]
-       [--max-usd X] [--timeout S] [--faults timeout,lost,429,503,schema]
-       [--confirm ask|yes|no] [--request-id ID]
-The agent (`[agent]` in config.toml) answers with the corpus tools (S3-03) and
-create_review_ticket (S3-06) within the request
-limits; the options lower or raise a limit for this request only. Prints the answer, the stop
-reason, the steps, tokens and cost, and writes the trace to results/agent/traces/<UTC time>.json
-(gitignored). Refuses to start when results/agent/ already costs `[agent] stop_at_usd` (the
-stage 3 guard, decision 29). --faults injects tool faults (S3-05, factory_docs.faults) and
-records them in the trace. --confirm is the policy for a new review ticket: ask (the default)
-shows the ticket and waits for y/N, yes and no answer without asking. --request-id sets the
+       [--max-usd X] [--timeout S] [--faults timeout,lost,closed,429,503,schema]
+       [--confirm ask|yes|no] [--request-id ID] [--groups public,ehs]
+The agent (`[agent]` in config.toml) answers with the corpus tools (S3-03),
+create_review_ticket (S3-06) and the SDS registry tools of our MCP server (S3-08) within the
+request limits; the options lower or raise a limit for this request only. Prints the answer,
+the stop reason, the steps, tokens and cost, and writes the trace to
+results/agent/traces/<UTC time>.json (gitignored). Refuses to start when results/agent/ already
+costs `[agent] stop_at_usd` (the stage 3 guard, decision 29). --faults injects tool faults
+(S3-05, factory_docs.faults) and records them in the trace. --confirm is the policy for a new
+review ticket: ask (the default) shows the ticket and waits for y/N, yes and no answer without
+asking. --request-id sets the
 request part of the idempotency key (default: a hash of the question, so the same question sent
-again finds its ticket). Paid: one model call per step.
+again finds its ticket). --groups sets the caller's access groups (default `[registry]
+caller_groups`): the MCP server is started with them, and the corpus tools leave out the
+restricted documents of the other groups. The server runs as a subprocess for this request; its
+log lines (stderr) start with "sds-registry:". Paid: one model call per step.
 """
 
 import argparse
@@ -30,7 +34,9 @@ from factory_docs.clients import make_client
 from factory_docs.config import ROOT, load_config, load_env
 from factory_docs.corpus_tools import agent_registry
 from factory_docs.faults import parse_faults
+from factory_docs.mcp_client import McpConnection, McpStartError, mcp_agent_tools, server_parameters
 from factory_docs.prompts import load_prompt
+from factory_docs.registry_server import parse_groups
 from factory_docs.retriever import IndexNotReady, open_retriever
 from factory_docs.review_tickets import POLICIES, confirm_policy, review_tickets_for
 
@@ -45,6 +51,7 @@ def main() -> None:
     parser.add_argument("--faults", help="tool faults to inject, e.g. 503 or 503:1,schema")
     parser.add_argument("--confirm", choices=list(POLICIES), default="ask", help="ticket policy")
     parser.add_argument("--request-id", help="request part of the idempotency key")
+    parser.add_argument("--groups", help="the caller's access groups, e.g. public,ehs")
     args = parser.parse_args()
     if not args.question.strip():
         raise SystemExit('Give a question: make agent Q="..."')
@@ -55,6 +62,10 @@ def main() -> None:
 
     config = load_config()
     settings = config.agent
+    groups = parse_groups(args.groups) if args.groups else list(config.registry.caller_groups)
+    unknown = sorted(set(groups) - config.registry.groups())
+    if not groups or unknown:
+        parser.error(f"--groups: unknown {unknown}; known: {sorted(config.registry.groups())}")
     limits = Limits.from_config(config).with_overrides(
         max_steps=args.max_steps,
         max_tokens=args.max_tokens,
@@ -76,11 +87,21 @@ def main() -> None:
         config, confirm_policy(args.confirm), args.question, args.request_id
     )
     header = trace_header(config, settings.model, [f.describe() for f in faults])
+    connection = McpConnection(server_parameters(groups), config.tools.timeout_s)
     try:
         with (
+            connection,
             open_retriever(config) as retriever,
-            agent_registry(config, retriever, tickets, faults) as registry,
+            agent_registry(
+                config,
+                retriever,
+                tickets,
+                faults,
+                mcp_tools=mcp_agent_tools(connection, settings.mcp_tools),
+                caller_groups=groups,
+            ) as registry,
         ):
+            listed = [t.name for t in connection.tools]
             run = run_agent(
                 args.question,
                 client,
@@ -88,15 +109,31 @@ def main() -> None:
                 prompt,
                 limits,
                 prices,
-                header=header | tickets.header(),
+                header=header | tickets.header() | {"caller_groups": groups},
                 actions=tickets.actions,
             )
-    except IndexNotReady as e:
+            used = [
+                r["name"]
+                for step in run.trace["steps"]
+                for r in step.get("tool_results", [])
+                if r["name"] in settings.mcp_tools
+            ]
+            run.trace["mcp"] = connection.info(list(dict.fromkeys(used))) | {
+                "tools_allowed": settings.mcp_tools,
+                "tools_ignored": [n for n in listed if n not in settings.mcp_tools],
+            }
+    except (IndexNotReady, McpStartError) as e:
         raise SystemExit(str(e)) from e
     finally:
         client.close()
     path = save_trace(run.trace)
 
+    mcp = run.trace["mcp"]
+    print(
+        f"\nMCP server {mcp['server']} {mcp['version']} started in {mcp['start_s']} s with groups "
+        f"{', '.join(groups)}; tools {', '.join(mcp['tools_allowed'])}"
+        + (f" (ignored: {', '.join(mcp['tools_ignored'])})" if mcp["tools_ignored"] else "")
+    )
     if faults:
         print(f"Injected faults: {', '.join(f.describe() for f in faults)}")
     print(f"Question: {args.question}\n")

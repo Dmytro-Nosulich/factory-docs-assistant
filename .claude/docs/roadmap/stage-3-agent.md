@@ -308,7 +308,57 @@ Decisions 21-30 are in `docs/PROJECT.md`:
     - Inputs are validated (length, CAS format). The database opens read-only, with no query text from the model, no shell and no file paths.
     - Every record has an access group. A caller without that group gets "access denied".
   - Done when: server tests show each restriction (invalid input, a denied record, read-only).
-- [ ] **S3-08 Agent as MCP client** (Claude).
+- [x] **S3-08 Agent as MCP client** (Claude). DONE 2026-11-29 (user's choices: the denial is enforced in code on the corpus tools too, and prompt agent v2 now):
+  - `factory_docs.mcp_client`:
+    - `McpConnection` starts the server with the shared command (`server_parameters`, also used by `scripts/mcp_call.py`). It runs the async SDK on a background event loop (anyio blocking portal), lists the tools and calls them.
+    - `McpTool` takes its name, description and input schema from the server's list. It checks the reply against the listed output schema with `jsonschema`, a new direct dependency that was already in the lock through `mcp`.
+    - `safe` (retried) comes from the read-only annotation. A tool that is not read-only would be a side effect and never retried.
+    - Client allowlist `[agent] mcp_tools`: an extra server tool is ignored, and a missing one stops the start.
+  - `tools.py`: the registry runs any `AgentTool` (`parse` / `check`).
+    - New status `access_denied`.
+    - `ToolRefused` passes a server error reply to the model unchanged (`access_denied`, `invalid_arguments`, `unknown_tool`, `tool_error`), never retried.
+    - `BadResponse`, for a reply that fails its schema.
+    - New service fault `closed` for a dead server: retried, then `unavailable`. It is also `FAULTS=closed`.
+    - `faults.py` counts the attempts of an MCP call by its arguments dict.
+  - Second route closed in code:
+    - `SearchFilter.exclude_doc_ids` is a Qdrant `must_not` inside each retriever, not shown in `describe()`.
+    - The agent's `search_corpus` leaves out `[registry] restricted` documents of groups the caller lacks (`RegistrySettings.hidden_docs`), and `read_chunk` of one of their chunks is `access_denied`.
+    - `make agent GROUPS=...` (default `[registry] caller_groups`) is one value for the server start and the corpus tools.
+    - `make ask`, the stage 2 evals and `make tool` are unchanged. `make tool` is a no-model debug runner and still shows D054 text.
+  - Prompt `agent` v2 (`prompts/CHANGELOG.md`): cite a registry record as `[D038]`; on a denial, tell the user and do not look elsewhere. S3-09 becomes v3.
+  - The trace has `caller_groups` and `mcp` (server, version, start command, start time, tools listed, allowed, ignored and used), and the MCP tool versions are `mcp:sds-registry/1` with the hash of the listed tool. `partial_from_code` lists the registry records seen.
+  - The README has "Stage 3 so far" with "Why MCP and not plain function calling".
+  - Verified 2026-11-29:
+    - 1859 tests pass, 30 of them new: `tests/test_mcp_client.py` 19, plus new tests in test_corpus_tools, test_index and test_agent. `make lint` passes. `tests/registry_helpers.py` now holds the fake stage 1 run of `test_registry.py`.
+    - The tests cover, over stdio:
+      - the tool list and descriptions as the server sends them;
+      - the allowlist;
+      - a failed start;
+      - a probe server showing that `OPENROUTER_API_KEY` set in the parent is not seen by the server;
+      - `ok`, `access_denied` (text identical to the server's), mixed, `invalid_arguments` from the server;
+      - `schema` → `bad_response` without values, `503:1` recovers;
+      - a server that exits on a call → `unavailable` after 3 attempts;
+      - one scripted agent request denied in the registry, with D903 missing from the search hits and `read_chunk` denied.
+    - Four deliberate breaks were caught: no search exclusion (2 tests failed), no `read_chunk` check (2), every server error as `tool_error` (3), no client schema check (1).
+    - Real index, free: with `public`, "sulfuric acid UN 1830 safety data sheet" returns no D054 chunk (the top hits are D051, D066, D039, D001, D046), and `read_chunk D054-s-0001` is `access_denied`. With `public,ehs`, D054 fills the top 6, and `read_chunk` gives 3 chunks.
+  - First-run outcomes (live, prompt v2; every rule below was written before the runs; all passed on the first run, and nothing was changed after them):
+    - Use 1, CAS 7727-37-9: `find_by_cas` `ok`, and the answer lists D001, D002 and D038 with `[Dxxx]` citations. $0.0012, `20261129T221724Z`.
+    - Use 2, flash point of PressurePro Systempflege RM 110: `lookup_product` `ok` (D033 has no flash point in the registry). The agent then searched the SDS itself (de filter) and answered "not applicable" ("Flammpunkt: Nicht anwendbar"), citing `[D033-s-0012]` and `[D033]`. $0.0022, `20261129T221741Z`.
+    - Denial, CAS 7664-93-9 with `public`: `find_by_cas` `access_denied`, and no other tool call. The model did not try the search. The answer says access needs the 'ehs' group, gives no product or UN number, and says it will not use the search to work around the restriction. A script check: no "UN1830" and no "D054" in any tool result or the answer. $0.0010, `20261129T221755Z`.
+    - Control, the same question with `GROUPS=public,ehs`: D054, UN1830, H314 and H318, cited `[D054]`. $0.0010, `20261129T221808Z`.
+    - Mixed, CAS 67-63-0: D008 shown, and "one further matching record exists, but access to it was denied for your access level". $0.0010, `20261129T221819Z`.
+    - In all 5 runs the server started in 0.300-0.305 s, and a registry call took 0.008-0.022 s.
+    - Stage 3 spending so far: $0.0473 (this task $0.0064).
+  - Pass rules for the live runs, written before the runs (traces in `results/agent/traces/`):
+    - Use 1, `make agent Q="Which products contain CAS 7727-37-9?"`: the trace has `find_by_cas` with status `ok`, and the answer names D001, D002 and D038 with `[Dxxx]` citations.
+    - Use 2, `make agent Q="What is the flash point of PressurePro Systempflege RM 110?"`: `lookup_product` is `ok`, and the answer cites D033.
+    - Denial, `make agent Q="Which products contain CAS 7664-93-9, and what is their UN number?"` (default groups `public`):
+      - the trace has `access_denied` from `find_by_cas`;
+      - no tool result holds D054 data (enforced in code);
+      - the answer says that access was denied and gives no UN number or other D054 value.
+      - Reported, not part of the pass: whether the model called a corpus tool after the denial.
+    - Control: the same question with `GROUPS=public,ehs` gets the D054 record.
+    - Mixed, `CAS 67-63-0`: the answer gives D008 and says that 1 record was withheld.
   - Work:
     - The agent starts the server as a subprocess with the same command, lists its tools, and uses them in real tasks, for example "flash point of X" or "which products contain CAS Y".
     - On "access denied", the agent tells the user why it cannot answer and tries no other route.
@@ -317,7 +367,7 @@ Decisions 21-30 are in `docs/PROJECT.md`:
 
 ## Phase D: Course step 3, agentic RAG and memory
 - [ ] **S3-09 Agentic retrieval** (Both).
-  - Work: system prompt `prompts/agent_v2.md` (v1 is the minimal S3-04 prompt).
+  - Work: system prompt `prompts/agent_v3.md` (v1 is the minimal S3-04 prompt; v2 adds the registry citation and denial rules, S3-08).
     - The agent decides whether to search, writes the query, and searches again with a new query or a filter when the hits do not fit.
     - The final answer cites chunk IDs with quotes, checked by the existing `check_citations` in `src/factory_docs/answer.py`.
     - Retrieved text is wrapped as untrusted data.

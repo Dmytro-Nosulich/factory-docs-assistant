@@ -419,10 +419,20 @@ def test_without_a_filter_every_document_is_found(catalog, mode):
         (SearchFilter(date_from=date(2024, 5, 1), date_to=date(2024, 5, 1)), {"D904"}),
         (SearchFilter(doc_types=("sds",), date_from=date(2021, 1, 1)), {"D902"}),  # AND
         (SearchFilter(doc_types=("regulation_guideline",), latest_only=True), {"D905"}),
+        (SearchFilter(exclude_doc_ids=("D901", "D904")), set(CATALOG) - {"D901", "D904"}),  # S3-08
+        (SearchFilter(doc_types=("sds",), exclude_doc_ids=("D901",)), {"D902", "D906"}),
     ],
 )
 def test_filters_exclude_documents(catalog, mode, search_filter, expected):
     assert found(catalog, search_filter, mode) == expected
+
+
+def test_hidden_documents_are_not_named_in_the_filter_description():
+    # S3-08: the description goes to the model in search_corpus results
+    assert SearchFilter(exclude_doc_ids=("D901",)).describe() == "none"
+    hidden = SearchFilter(languages=("de",), exclude_doc_ids=("D901",))
+    assert hidden.describe() == "language de"
+    assert hidden.to_qdrant().must_not[0].key == "doc_id"
 
 
 def test_a_filtered_search_still_returns_k_hits(catalog):
