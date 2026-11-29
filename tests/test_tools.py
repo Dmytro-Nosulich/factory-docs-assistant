@@ -5,9 +5,11 @@ import json
 import threading
 
 import pytest
+from agent_helpers import PROMPT, ScriptedClient, text_turn, tool_turn
 from pydantic import BaseModel, ConfigDict, Field
 
-from factory_docs.models import ModelResponse, ToolCall, ToolTurn
+from factory_docs.agent import Limits, Prices, run_agent
+from factory_docs.models import ToolCall
 from factory_docs.tools import Tool, ToolFailed, ToolRegistry, load_tool_description
 
 DESCRIPTIONS = {
@@ -307,62 +309,10 @@ def test_a_tool_raising_timeout_error_itself_is_a_tool_error(tools_dir):
 
 
 # --- Done when: each failure reaches the model as text and the agent keeps running ---
+# Since S3-04 this runs the real agent loop.
 
-
-def response(content: str | None, finish: str) -> ModelResponse:
-    return ModelResponse(
-        content=content,
-        finish_reason=finish,
-        response_model="fake",
-        provider="fake",
-        generation_id=None,
-        prompt_tokens=10,
-        completion_tokens=5,
-        reasoning_tokens=None,
-        cost_usd=0.0,
-        latency_s=0.0,
-        total_s=0.0,
-        attempts=1,
-    )
-
-
-def tool_turn(c: ToolCall) -> ToolTurn:
-    message = {
-        "role": "assistant",
-        "content": None,
-        "tool_calls": [
-            {"id": c.id, "type": "function", "function": {"name": c.name, "arguments": c.arguments}}
-        ],
-    }
-    return ToolTurn(response("", "tool_calls"), (c,), message)
-
-
-def text_turn(text: str) -> ToolTurn:
-    return ToolTurn(response(text, "stop"), (), {"role": "assistant", "content": text})
-
-
-class ScriptedClient:
-    """A ToolChatClient that replays turns and records the history each call received."""
-
-    def __init__(self, turns: list[ToolTurn]):
-        self.turns = list(turns)
-        self.seen: list[list[dict]] = []
-
-    def chat_with_tools(self, messages, tools, tool_choice="auto") -> ToolTurn:
-        self.seen.append([dict(m) for m in messages])
-        return self.turns.pop(0)
-
-
-def run_agent(client, registry: ToolRegistry, question: str, max_steps: int = 10) -> str:
-    """The smallest loop that uses the registry (the real one, with limits, is S3-04)."""
-    messages: list[dict] = [{"role": "user", "content": question}]
-    for _ in range(max_steps):
-        turn = client.chat_with_tools(messages, registry.specs())
-        if not turn.tool_calls:
-            return turn.response.content
-        messages.append(turn.message)
-        messages.extend(result.message() for result in registry.run_turn(turn))
-    raise AssertionError("no answer within max_steps")
+LIMITS = Limits(max_steps=10, max_tokens=100_000, max_usd=1.0, request_timeout_s=60)
+PRICES = Prices(0.10, 0.50)
 
 
 def test_invalid_argument_exception_and_timeout_reach_the_model_and_the_agent_answers(registry):
@@ -374,8 +324,9 @@ def test_invalid_argument_exception_and_timeout_reach_the_model_and_the_agent_an
             text_turn("The tools failed, so I cannot answer that."),
         ]
     )
-    answer = run_agent(client, registry, "Repeat hi")
-    assert answer == "The tools failed, so I cannot answer that."
+    run = run_agent("Repeat hi", client, registry, PROMPT, LIMITS, PRICES)
+    assert run.answer == "The tools failed, so I cannot answer that."
+    assert run.stop_reason == "answered"
     assert len(client.seen) == 4  # every model call happened: the agent kept running
     expected = [
         ("c1", "invalid_arguments", "text: String should have at least 1 character"),

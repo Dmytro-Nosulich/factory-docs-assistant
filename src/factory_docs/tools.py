@@ -221,9 +221,12 @@ class ToolRegistry:
             for name, tool in self.tools.items()
         }
 
-    def run(self, call: ToolCall) -> ToolResult:
+    def run(self, call: ToolCall, timeout_s: float | None = None) -> ToolResult:
+        """timeout_s: a shorter wait than the registry's, e.g. the time left in an agent
+        request (S3-04); never longer than the registry's own timeout."""
         start = time.perf_counter()
-        status, content, detail = self._run(call)
+        limit = self.timeout_s if timeout_s is None else max(0.0, min(timeout_s, self.timeout_s))
+        status, content, detail = self._run(call, limit)
         return ToolResult(
             call_id=call.id,
             name=call.name,
@@ -238,7 +241,7 @@ class ToolRegistry:
         """Every tool call of one model turn, in order."""
         return [self.run(call) for call in turn.tool_calls]
 
-    def _run(self, call: ToolCall) -> tuple[Status, str, str | None]:
+    def _run(self, call: ToolCall, timeout_s: float) -> tuple[Status, str, str | None]:
         tool = self.tools.get(call.name)
         if tool is None:
             message = f"there is no tool {call.name!r}; the tools are: {', '.join(self.tools)}."
@@ -266,12 +269,12 @@ class ToolRegistry:
 
         future = self._executor.submit(tool.handler, args)
         try:
-            result = future.result(timeout=self.timeout_s)
+            result = future.result(timeout=timeout_s)
         except TimeoutError:
             if not future.done():  # the wait timed out, not the tool raising TimeoutError
                 future.cancel()  # still queued behind an earlier timed-out call: never run it
                 message = (
-                    f"the tool did not finish within {self.timeout_s:g} s. Do not repeat the "
+                    f"the tool did not finish within {timeout_s:g} s. Do not repeat the "
                     "same call; try narrower arguments, or answer with what you have and say "
                     "what is missing."
                 )

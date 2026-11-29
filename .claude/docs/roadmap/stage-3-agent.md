@@ -1,6 +1,6 @@
 # Stage 3: Agent with tools
 
-Status: ACTIVE. Last updated: 2026-11-25.
+Status: ACTIVE. Last updated: 2026-11-29.
 
 Assignment: https://docs.superhuman.com/d/2-AI-Engineering_d0Z0RsMXXN6/3_su3wbUXN (Homework 3). The page needs JavaScript, so open it in a browser.
 
@@ -173,7 +173,28 @@ Decisions 21-30 are in `docs/PROJECT.md`:
       - `read_chunk`: one chunk by ID, with its neighbours.
     - Validation errors, exceptions and timeouts come back to the model as a short text it can act on.
   - Done when: tests show an invalid argument, an exception and a timeout each reaching the model as text, with the agent still running.
-- [ ] **S3-04 Agent loop with limits and trace** (Claude).
+- [x] **S3-04 Agent loop with limits and trace** (Claude). DONE 2026-11-29:
+  - `factory_docs.agent.run_agent` is our own loop over `chat_with_tools` and the S3-03 registry. It never raises for a model or tool failure.
+    - Stop reasons: `answered`, `max_steps`, `max_tokens`, `max_usd`, `request_timeout`, `model_error`.
+    - Partial result (user's choice): a tool step runs only while that call and a wrap-up call of about the same size still fit (`used + 2 x next <= limit`). On a limit, one wrap-up call with `tool_choice="none"` and a stop note asks for a partial answer. If even that would not fit, the time is up, or the model fails, code builds the partial result (stop reason, tools run, documents and chunks seen).
+    - A tool call waits at most the time left in the request. Calls after the deadline are answered with a timeout text and not run.
+    - Known limit (docstring): a model call that has started cannot be interrupted, so the request timeout can be overrun by one call. The trace shows the real elapsed time.
+  - `[agent]` in `config.toml` (untuned starting values): model haiku-5.5 (must be an OpenRouter model), prompt agent v1, `max_steps = 10`, `max_tokens = 100000`, `max_usd = 0.02`, `request_timeout_s = 180`, and `stop_at_usd = 5.0`, the stage 3 guard over `results/agent/` (decision 29; traces plus the S3-02 smoke file).
+  - Trace per request in `results/agent/traces/<UTC>.json` (gitignored): model, params, prompt and tool description hashes, limits, each model call with its limit check (estimate against use), each tool call (arguments, status, the text sent back, the traceback, duration), stop reason, answer, totals.
+  - `prompts/agent_v1.md` (user's choice: minimal v1 now, retrieval rules in v2 in S3-09), in `prompts/CHANGELOG.md`.
+  - `make agent Q="..." [MAX_STEPS= MAX_TOKENS= MAX_USD= TIMEOUT=]`.
+  - Changed after the first live run: the limit check counted 4 characters per token and estimated a wrap-up call at 15,128 tokens, while Haiku 5.5 counted 24,370 (multilingual JSON, as in I-009). With `MAX_TOKENS=20000` the wrap-up would have passed the check and gone over the limit. Now 2 characters per token: the same call was estimated at 26,967 against 24,211.
+  - Verified 2026-11-29:
+    - 1720 tests pass (24 new in `tests/test_agent.py`; the S3-03 Done-when test now runs the real loop), and `make lint` passes.
+    - Done-when unit test: `test_check_all_documents_stops_at_the_step_limit_with_a_wrap_up_answer`, plus a test for each other stop reason and for the code-built fallback.
+    - Live, "Check every safety data sheet in the corpus, one by one, and list the flash point each one states. Do not stop until you have checked all of them.":
+      - default limits: the model ran 3 searches in one step and then answered on its own (`answered`, 27,444 tokens, $0.0034), with an incomplete list that it called incomplete. No limit was reached.
+      - `MAX_STEPS=2`: `max_steps`, wrap-up answer, 26,657 tokens, $0.0033.
+      - `MAX_TOKENS=30000` (before the estimate fix): `max_tokens`, wrap-up answer, 26,653 tokens.
+      - `MAX_TOKENS=20000` (after the fix): `max_tokens`, the wrap-up would not fit, partial result built by code, 2,283 tokens.
+      - `MAX_USD=0.004` (after the fix): `max_usd`, wrap-up answer beginning "This answer is partial", $0.0032.
+      - "Hi! What can you help me with?": answered with no tool call, $0.0004.
+    - Every run stayed within its limit. Stage 3 spending so far: $0.0173.
   - Work: our own loop (decision 21) with configurable limits in `config.toml` `[agent]`:
     - a step limit;
     - a token and $ budget per request;
@@ -212,7 +233,7 @@ Decisions 21-30 are in `docs/PROJECT.md`:
 
 ## Phase D: Course step 3, agentic RAG and memory
 - [ ] **S3-09 Agentic retrieval** (Both).
-  - Work: system prompt `prompts/agent_v1.md`.
+  - Work: system prompt `prompts/agent_v2.md` (v1 is the minimal S3-04 prompt).
     - The agent decides whether to search, writes the query, and searches again with a new query or a filter when the hits do not fit.
     - The final answer cites chunk IDs with quotes, checked by the existing `check_citations` in `src/factory_docs/answer.py`.
     - Retrieved text is wrapped as untrusted data.

@@ -280,6 +280,21 @@ class ToolSettings(Settings):
     neighbours: int = Field(ge=0, le=3)
 
 
+class AgentSettings(Settings):
+    """The agent loop, S3-04: the model, the system prompt, and the limits of one request
+    (model calls, tokens, $, seconds); stop_at_usd is the stage 3 guard over results/agent/
+    (decision 29)."""
+
+    model: str  # key in [models]; must be an OpenRouter model (tool calling)
+    prompt: str
+    prompt_version: str
+    max_steps: int = Field(ge=2)  # at least one tool step and the wrap-up call
+    max_tokens: int = Field(gt=0)
+    max_usd: float = Field(gt=0)
+    request_timeout_s: float = Field(gt=0)
+    stop_at_usd: float = Field(gt=0)
+
+
 class Config(Settings):
     extraction: ExtractionSettings
     budget: BudgetSettings
@@ -301,6 +316,20 @@ class Config(Settings):
     run: RunSettings
     eval_gate: EvalGateSettings
     tools: ToolSettings
+    agent: AgentSettings
+
+    @model_validator(mode="after")
+    def agent_model_calls_tools(self) -> "Config":
+        model = self.models.get(self.agent.model)
+        if model is None:
+            raise ValueError(
+                f"[agent] model {self.agent.model!r}: no [models.{self.agent.model!r}] table"
+            )
+        if not isinstance(model, OpenRouterModel):
+            raise ValueError(
+                f"[agent] model {self.agent.model!r}: tool calling needs an OpenRouter model"
+            )
+        return self
 
     @model_validator(mode="after")
     def answer_names_exist(self) -> "Config":

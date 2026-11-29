@@ -1,4 +1,4 @@
-.PHONY: run run-rag model-info tool-smoke tool samples cost eval judge eval-gate answer-errors report-summary calibration-answers calibrate-judge run-extraction repair texts parse clean-corpus ingest compare-embeddings compare-rerankers index search ask retrieval-gold-check dev-questions-check test-set-check eval-retrieval eval-refusal section-labels golden-check extract-one metrics comparison errors test lint format
+.PHONY: run run-rag model-info tool-smoke tool agent samples cost eval judge eval-gate answer-errors report-summary calibration-answers calibrate-judge run-extraction repair texts parse clean-corpus ingest compare-embeddings compare-rerankers index search ask retrieval-gold-check dev-questions-check test-set-check eval-retrieval eval-refusal section-labels golden-check extract-one metrics comparison errors test lint format
 
 # Stage 3 one-command run: the agent pipeline, added in S3-15. Until then it only points to the
 # stage 2 and stage 1 runs (S3-01).
@@ -35,6 +35,13 @@ tool-smoke:
 tool:
 	uv run python scripts/run_tool.py $(if $(filter 1,$(SPECS)),--specs,--name "$(NAME)" --args '$(ARGS)') \
 		$(if $(filter 1,$(PRETTY)),--pretty)
+
+# Ask the agent one question with the corpus tools, request limits and a trace (S3-04); paid.
+# make agent Q="..." [MAX_STEPS=n] [MAX_TOKENS=n] [MAX_USD=x] [TIMEOUT=s]
+agent:
+	uv run python scripts/agent.py "$(Q)" $(if $(MAX_STEPS),--max-steps $(MAX_STEPS)) \
+		$(if $(MAX_TOKENS),--max-tokens $(MAX_TOKENS)) $(if $(MAX_USD),--max-usd $(MAX_USD)) \
+		$(if $(TIMEOUT),--timeout $(TIMEOUT))
 
 # Answer the [run] sample_questions of config.toml like `make ask` and print them (S2-15)
 samples:

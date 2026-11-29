@@ -1,0 +1,427 @@
+"""The agent loop with limits and a trace, S3-04 (decision 21: our own loop, no framework).
+
+One request: the system prompt and the question go to the model with the registry's tools. While
+the model asks for tools, the registry runs them (every failure comes back as text, S3-03) and
+the results go back to the model. The loop ends when the model answers in text, or when a limit
+stops it.
+
+Limits per request (`[agent]` in config.toml):
+- max_steps: model calls, the wrap-up call included;
+- max_tokens: prompt + completion tokens over all calls (what the request costs);
+- max_usd: reported cost over all calls;
+- request_timeout_s: wall-clock seconds; a tool call never waits longer than the time left.
+
+Before every tool step the loop estimates the next call: the last call's reported prompt +
+completion tokens (the history so far), plus the new messages at CHARS_PER_TOKEN characters per
+token, plus OUTPUT_RESERVE tokens for the reply. A tool step runs only while that call *and* a
+wrap-up call of about the same size still fit (`used + 2 x next <= limit`), so a limit stops the
+loop with room left for an answer. Then one wrap-up call with tools off (`tool_choice="none"`)
+asks the model for a partial answer from what it has found. If even that call would not fit the
+hard limits, or the time is up, or the model service fails, the partial result is built by code
+instead: the stop reason, the tools that ran and the chunks seen (user's choice, 2026-11-29).
+
+CHARS_PER_TOKEN is 2, not the 4 of `pdf_text.estimate_tokens`: in the first live run (S3-04,
+2026-11-29) three multilingual search results were estimated at 15,128 tokens at 4 characters
+per token, and Haiku 5.5 counted 24,370 (docs/ISSUES.md I-009 has the same undercount). At 2 the
+estimate was about 1.2 times too high, so the check errs on the safe side.
+
+Known limits: the estimate is a character count, so an unusual text can still be undercounted
+and a request can end slightly over max_tokens or max_usd; and a model call that has
+started cannot be interrupted, so request_timeout_s can be overrun by one call (at most
+`[openrouter] timeout_s` per attempt, with retries). The trace records what was really used,
+so an overrun is visible.
+
+Every request writes a trace (results/agent/traces/<UTC time>.json, gitignored): the model,
+prompt and tool description versions, the limits, each model call (tokens, cost, timing, the
+limit check), each tool call (arguments, status, the text sent back, the traceback, duration),
+the stop reason and the totals. The traces are under the stage 3 budget guard (decision 29).
+"""
+
+import json
+import re
+import time
+from collections.abc import Callable
+from dataclasses import asdict, dataclass, replace
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Literal
+
+from factory_docs.config import Config, OpenRouterModel, run_params
+from factory_docs.cost import tokens_usd
+from factory_docs.extract import prompt_info
+from factory_docs.models import ModelCallError, ModelResponse, ToolChatClient, ToolTurn
+from factory_docs.prompts import Prompt
+from factory_docs.run import RESULTS
+from factory_docs.tools import ToolRegistry, ToolResult, error_text
+
+AGENT = RESULTS / "agent"
+TRACES = AGENT / "traces"
+OUTPUT_RESERVE = 1000  # tokens assumed for the next reply in the limit check (untuned)
+CHARS_PER_TOKEN = 2  # for the limit check; see the module docstring
+CHUNK_ID = re.compile(r"\bD\d{3}-s-\d{4}\b")
+MAX_LISTED = 20  # chunk IDs listed in a partial result built by code
+
+StopReason = Literal[
+    "answered", "max_steps", "max_tokens", "max_usd", "request_timeout", "model_error"
+]
+LIMIT_REASONS = ("max_steps", "max_tokens", "max_usd", "request_timeout")
+
+STOP_NOTE = (
+    "Stop: this request has reached {limit}. Do not call any more tools. Answer now from the "
+    "tool results above: give what you found, say that the answer is partial, and list what "
+    "you did not check."
+)
+
+
+class AgentBudgetExceeded(Exception):
+    """The stage 3 logs in results/agent/ already cost `[agent] stop_at_usd` or more."""
+
+
+@dataclass(frozen=True)
+class Limits:
+    max_steps: int
+    max_tokens: int
+    max_usd: float
+    request_timeout_s: float
+
+    @classmethod
+    def from_config(cls, config: Config) -> "Limits":
+        a = config.agent
+        return cls(a.max_steps, a.max_tokens, a.max_usd, a.request_timeout_s)
+
+    def with_overrides(self, **values: float | int | None) -> "Limits":
+        """The limits with every value that is not None replaced, e.g. from the command line."""
+        return replace(self, **{k: v for k, v in values.items() if v is not None})
+
+    def describe(self, reason: str) -> str:
+        """The limit in words, for the stop note and a partial result."""
+        return {
+            "max_steps": f"the step limit of {self.max_steps} model calls",
+            "max_tokens": f"the token budget of {self.max_tokens} tokens",
+            "max_usd": f"the cost budget of ${self.max_usd:g}",
+            "request_timeout": f"the time limit of {self.request_timeout_s:g} s",
+        }[reason]
+
+
+@dataclass(frozen=True)
+class Prices:
+    """USD per 1M tokens, for the limit check (the totals use the reported cost)."""
+
+    price_in: float
+    price_out: float
+
+    @classmethod
+    def of(cls, model: OpenRouterModel) -> "Prices":
+        return cls(model.price_in_usd_per_mtok, model.price_out_usd_per_mtok)
+
+    def usd(self, prompt_tokens: int, completion_tokens: int) -> float:
+        return tokens_usd(prompt_tokens, completion_tokens, self.price_in, self.price_out)
+
+
+@dataclass(frozen=True)
+class AgentRun:
+    answer: str
+    stop_reason: StopReason
+    partial: bool
+    model_calls: int
+    tokens: int
+    cost_usd: float
+    elapsed_s: float
+    trace: dict
+
+
+def response_cost(response: ModelResponse, prices: Prices) -> float:
+    """The reported cost, or the price-list cost when the API reported none."""
+    if response.cost_usd is not None:
+        return response.cost_usd
+    return prices.usd(response.prompt_tokens or 0, response.completion_tokens or 0)
+
+
+def estimate(text: str) -> int:
+    """Tokens of a text for the limit check, on the safe side (CHARS_PER_TOKEN)."""
+    return len(text) // CHARS_PER_TOKEN
+
+
+def messages_tokens(messages: list[dict]) -> int:
+    return estimate(json.dumps(messages, ensure_ascii=False))
+
+
+def skipped_result(call_id: str, name: str, arguments: str) -> ToolResult:
+    """A tool call that was not run because the request time is up; the model still needs a
+    result for every call it asked for."""
+    message = "the request time is used up, so this call was not run."
+    return ToolResult(
+        call_id, name, arguments, "timeout", error_text("timeout", name, message), 0.0
+    )
+
+
+def partial_from_code(reason_text: str, steps: list[dict]) -> str:
+    """A partial result without a model call: why it stopped, the tools run, the chunks seen."""
+    results = [r for step in steps for r in step.get("tool_results", [])]
+    lines = [f"Stopped early: {reason_text}. The model did not write an answer."]
+    if not results:
+        lines.append("No tool was run.")
+        return "\n".join(lines)
+    counts: dict[str, dict[str, int]] = {}
+    for r in results:
+        by_status = counts.setdefault(r["name"], {})
+        by_status[r["status"]] = by_status.get(r["status"], 0) + 1
+    runs = "; ".join(
+        f"{name} x{sum(s.values())} ({', '.join(f'{n} {st}' for st, n in s.items())})"
+        for name, s in counts.items()
+    )
+    lines.append(f"Tools run: {runs}.")
+    chunks = list(
+        dict.fromkeys(
+            cid for r in results if r["status"] == "ok" for cid in CHUNK_ID.findall(r["content"])
+        )
+    )
+    if chunks:
+        docs = list(dict.fromkeys(cid.split("-")[0] for cid in chunks))
+        shown = ", ".join(chunks[:MAX_LISTED])
+        more = f" and {len(chunks) - MAX_LISTED} more" if len(chunks) > MAX_LISTED else ""
+        lines.append(f"Documents seen: {', '.join(docs)}.")
+        lines.append(f"Chunks seen: {shown}{more}.")
+    else:
+        lines.append("No chunk was found.")
+    return "\n".join(lines)
+
+
+def call_record(turn: ToolTurn, cost_usd: float) -> dict:
+    record = asdict(turn.response)
+    record["cost_usd_counted"] = cost_usd
+    record["tool_calls"] = [asdict(c) for c in turn.tool_calls]
+    return record
+
+
+def run_agent(
+    question: str,
+    client: ToolChatClient,
+    registry: ToolRegistry,
+    prompt: Prompt,
+    limits: Limits,
+    prices: Prices,
+    header: dict | None = None,
+    clock: Callable[[], float] = time.monotonic,
+) -> AgentRun:
+    """Answer one question with tools, within the limits; never raises for a model or tool
+    failure (the stop reason and the trace say what happened)."""
+    start = clock()
+    deadline = start + limits.request_timeout_s
+    specs = registry.specs()
+    messages = prompt.render(question=question)
+    steps: list[dict] = []
+    used_tokens, used_usd = 0, 0.0
+    history_tokens: int | None = None  # the last call's prompt + completion, as reported
+    new_since = 0  # index in messages of the first message the last call did not see
+    stop_reason: StopReason | None = None
+    answer: str | None = None
+    error: str | None = None
+    wrap_up = False
+
+    def next_estimate(extra: tuple[dict, ...] = ()) -> int:
+        if history_tokens is None:
+            prompt_est = messages_tokens(messages + list(extra)) + estimate(
+                json.dumps(specs, ensure_ascii=False)
+            )
+        else:
+            prompt_est = history_tokens + messages_tokens(messages[new_since:] + list(extra))
+        return prompt_est + OUTPUT_RESERVE
+
+    def check(next_tokens: int, factor: int) -> dict:
+        """The limit check before a call: factor 2 for a tool step (room for a wrap-up after
+        it), 1 for the wrap-up call itself."""
+        next_usd = prices.usd(next_tokens - OUTPUT_RESERVE, OUTPUT_RESERVE)
+        elapsed = clock() - start
+        reason = None
+        if factor == 2 and len(steps) >= limits.max_steps - 1:
+            reason = "max_steps"
+        elif factor == 1 and len(steps) >= limits.max_steps:
+            reason = "max_steps"
+        elif elapsed >= limits.request_timeout_s:
+            reason = "request_timeout"
+        elif used_tokens + factor * next_tokens > limits.max_tokens:
+            reason = "max_tokens"
+        elif used_usd + factor * next_usd > limits.max_usd:
+            reason = "max_usd"
+        return {
+            "model_calls_before": len(steps),
+            "elapsed_s": round(elapsed, 3),
+            "used_tokens": used_tokens,
+            "used_usd": round(used_usd, 6),
+            "next_tokens_estimate": next_tokens,
+            "next_usd_estimate": round(next_usd, 6),
+            "factor": factor,
+            "stop": reason,
+        }
+
+    def count(turn: ToolTurn) -> float:
+        nonlocal used_tokens, used_usd, history_tokens, new_since
+        r = turn.response
+        cost = response_cost(r, prices)
+        used_tokens += (r.prompt_tokens or 0) + (r.completion_tokens or 0)
+        used_usd += cost
+        if r.prompt_tokens is not None and r.completion_tokens is not None:
+            history_tokens = r.prompt_tokens + r.completion_tokens
+        else:
+            history_tokens = None  # nothing reported: estimate the whole history next time
+        new_since = len(messages)
+        return cost
+
+    while True:
+        limit_check = check(next_estimate(), factor=2)
+        if limit_check["stop"]:
+            stop_reason = limit_check["stop"]
+            break
+        try:
+            turn = client.chat_with_tools(messages, specs)
+        except ModelCallError as e:
+            stop_reason, error = "model_error", str(e)
+            steps.append(
+                {
+                    "step": len(steps) + 1,
+                    "kind": "tool_step",
+                    "limit_check": limit_check,
+                    "error": error,
+                }
+            )
+            break
+        cost = count(turn)
+        step = {
+            "step": len(steps) + 1,
+            "kind": "tool_step",
+            "limit_check": limit_check,
+            "call": call_record(turn, cost),
+        }
+        steps.append(step)
+        if not turn.tool_calls:
+            stop_reason, answer = "answered", turn.response.content or ""
+            break
+        messages.append(turn.message)
+        results = []
+        for call in turn.tool_calls:
+            left = deadline - clock()
+            if left <= 0:
+                result = skipped_result(call.id, call.name, call.arguments)
+            else:
+                result = registry.run(call, timeout_s=left)
+            results.append(result)
+            messages.append(result.message())
+        step["tool_results"] = [asdict(r) for r in results]
+
+    if stop_reason in LIMIT_REASONS:
+        note = {"role": "user", "content": STOP_NOTE.format(limit=limits.describe(stop_reason))}
+        wrap_check = check(next_estimate((note,)), factor=1)
+        step = {"step": len(steps) + 1, "kind": "wrap_up", "limit_check": wrap_check}
+        if wrap_check["stop"] is None:
+            messages.append(note)
+            try:
+                turn = client.chat_with_tools(messages, specs, tool_choice="none")
+            except ModelCallError as e:
+                step["error"] = str(e)
+                steps.append(step)
+            else:
+                cost = count(turn)
+                step["call"] = call_record(turn, cost)
+                steps.append(step)
+                if turn.response.content:
+                    answer, wrap_up = turn.response.content, True
+        else:
+            step["skipped"] = f"the wrap-up call would not fit: {wrap_check['stop']}"
+            steps.append(step)
+        if answer is None:
+            answer = partial_from_code(limits.describe(stop_reason), steps)
+    elif stop_reason == "model_error":
+        answer = partial_from_code(f"the model service failed ({error})", steps)
+
+    elapsed = round(clock() - start, 3)
+    calls = [s["call"] for s in steps if "call" in s]
+    trace = {
+        "kind": "agent_trace",
+        "started_at": datetime.now(UTC).isoformat(timespec="seconds"),
+        "question": question,
+        **(header or {}),
+        "prompt": prompt_info(prompt),
+        "tools": registry.versions(),
+        "tool_timeout_s": registry.timeout_s,
+        "limits": asdict(limits),
+        "output_reserve_tokens": OUTPUT_RESERVE,
+        "steps": steps,
+        "stop_reason": stop_reason,
+        "partial": stop_reason != "answered",
+        "wrap_up": wrap_up,
+        "error": error,
+        "answer": answer,
+        "totals": {
+            "model_calls": len(calls),
+            "tool_calls": sum(len(s.get("tool_results", [])) for s in steps),
+            "prompt_tokens": sum(c["prompt_tokens"] or 0 for c in calls),
+            "completion_tokens": sum(c["completion_tokens"] or 0 for c in calls),
+            "tokens": used_tokens,
+            "cost_usd": round(used_usd, 8),
+            "elapsed_s": elapsed,
+        },
+    }
+    return AgentRun(
+        answer=answer,
+        stop_reason=stop_reason,
+        partial=stop_reason != "answered",
+        model_calls=len(calls),
+        tokens=used_tokens,
+        cost_usd=used_usd,
+        elapsed_s=elapsed,
+        trace=trace,
+    )
+
+
+def trace_header(config: Config, model_key: str) -> dict:
+    """What the trace says about the model: its key, slug and the parameters sent."""
+    return {
+        "model_key": model_key,
+        "slug": config.models[model_key].slug,
+        "params": run_params(config, model_key),
+    }
+
+
+def save_trace(trace: dict, traces_dir: Path = TRACES) -> Path:
+    """Write one trace as results/agent/traces/<UTC time>.json; never overwrites a file."""
+    traces_dir.mkdir(parents=True, exist_ok=True)
+    stamp = f"{datetime.now(UTC):%Y%m%dT%H%M%SZ}"
+    path = traces_dir / f"{stamp}.json"
+    n = 1
+    while path.exists():
+        n += 1
+        path = traces_dir / f"{stamp}_{n}.json"
+    path.write_text(json.dumps(trace, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return path
+
+
+def record_spent(record: dict) -> float:
+    """The cost of one stage 3 log: an agent trace (totals) or the S3-02 smoke file (calls)."""
+    if isinstance(record.get("totals"), dict):
+        return record["totals"].get("cost_usd") or 0.0
+    calls = record.get("calls") or []
+    return sum(((c or {}).get("response") or {}).get("cost_usd") or 0.0 for c in calls)
+
+
+def spent_on_agent(agent_dir: Path = AGENT) -> float:
+    """Reported cost of every log under results/agent/: the stage 3 guard total (decision 29)."""
+    if not agent_dir.exists():
+        return 0.0
+    total = 0.0
+    for path in agent_dir.rglob("*.json"):
+        record = json.loads(path.read_text(encoding="utf-8"))
+        if isinstance(record, dict):
+            total += record_spent(record)
+    return total
+
+
+def check_agent_budget(config: Config, agent_dir: Path = AGENT) -> float:
+    """The stage 3 spending so far; raises AgentBudgetExceeded at or over the guard."""
+    spent = spent_on_agent(agent_dir)
+    if spent >= config.agent.stop_at_usd:
+        raise AgentBudgetExceeded(
+            f"results/agent/ already cost ${spent:.4f}, the [agent] stop_at_usd guard is "
+            f"${config.agent.stop_at_usd:.2f}"
+        )
+    return spent

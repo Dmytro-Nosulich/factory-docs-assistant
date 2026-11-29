@@ -312,3 +312,17 @@ never edited after it has been measured: a change is a new version.
   (S2-05). Without this tool, the agent would have to guess a search query that finds the
   neighbour.
 - Measured effect: none yet (S3-13).
+
+## agent v1 (2026-11-29)
+- What: the first agent system prompt (S3-04), kept minimal on purpose. It sets the role (industrial
+  documentation), says that facts come only from tool results, that a question needing no
+  documents is answered without tools, that facts are cited as `[chunk_id]`, that the answer is
+  in the question's language, and what to do when told to stop (give what was found, say the answer
+  is partial, list what was not checked). The `## user` section is the question only.
+- Why: the agent loop needs a system prompt for its live runs. The retrieval strategy (when to
+  search again) and the wrapping of retrieved text as untrusted data come in v2 (S3-09), so the
+  change between the two is visible.
+- Measured effect: no task set yet (S3-13). Live runs on 2026-11-29 (traces in `results/agent/`,
+  gitignored): a greeting was answered with no tool call; "check every SDS" ran 3 searches in one
+  step and then answered on its own with an incomplete list it called incomplete; with a lowered
+  limit every wrap-up answer began "This answer is partial" and listed what was not checked.

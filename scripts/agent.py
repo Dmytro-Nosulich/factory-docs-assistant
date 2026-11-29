@@ -1,0 +1,105 @@
+"""Ask the agent one question: tools, limits and a trace (S3-04).
+
+Usage: uv run python scripts/agent.py "question" [--max-steps N] [--max-tokens N]
+       [--max-usd X] [--timeout S]
+The agent (`[agent]` in config.toml) answers with the corpus tools (S3-03) within the request
+limits; the options lower or raise a limit for this request only. Prints the answer, the stop
+reason, the steps, tokens and cost, and writes the trace to results/agent/traces/<UTC time>.json
+(gitignored). Refuses to start when results/agent/ already costs `[agent] stop_at_usd` (the
+stage 3 guard, decision 29). Paid: one model call per step.
+"""
+
+import argparse
+
+from factory_docs.agent import (
+    AgentBudgetExceeded,
+    Limits,
+    Prices,
+    check_agent_budget,
+    run_agent,
+    save_trace,
+    trace_header,
+)
+from factory_docs.clients import make_client
+from factory_docs.config import ROOT, load_config, load_env
+from factory_docs.corpus_tools import corpus_registry
+from factory_docs.prompts import load_prompt
+from factory_docs.retriever import IndexNotReady, open_retriever
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("question")
+    parser.add_argument("--max-steps", type=int, help="model calls, the wrap-up included")
+    parser.add_argument("--max-tokens", type=int, help="prompt + completion tokens, all calls")
+    parser.add_argument("--max-usd", type=float, help="reported cost of all calls")
+    parser.add_argument("--timeout", type=float, help="seconds for the whole request")
+    args = parser.parse_args()
+    if not args.question.strip():
+        raise SystemExit('Give a question: make agent Q="..."')
+
+    config = load_config()
+    settings = config.agent
+    limits = Limits.from_config(config).with_overrides(
+        max_steps=args.max_steps,
+        max_tokens=args.max_tokens,
+        max_usd=args.max_usd,
+        request_timeout_s=args.timeout,
+    )
+    if limits.max_steps < 2:
+        parser.error("--max-steps must be at least 2 (one tool step and the wrap-up call)")
+    load_env()
+    try:
+        spent = check_agent_budget(config)
+    except AgentBudgetExceeded as e:
+        raise SystemExit(f"Budget guard: {e}") from e
+
+    prompt = load_prompt(settings.prompt, settings.prompt_version)
+    prices = Prices.of(config.models[settings.model])
+    client = make_client(settings.model, config)
+    try:
+        with open_retriever(config) as retriever, corpus_registry(config, retriever) as registry:
+            run = run_agent(
+                args.question,
+                client,
+                registry,
+                prompt,
+                limits,
+                prices,
+                header=trace_header(config, settings.model),
+            )
+    except IndexNotReady as e:
+        raise SystemExit(str(e)) from e
+    finally:
+        client.close()
+    path = save_trace(run.trace)
+
+    print(f"Question: {args.question}\n")
+    print(run.answer)
+    print()
+    for step in run.trace["steps"]:
+        call = step.get("call")
+        tools = ", ".join(
+            f"{r['name']}({r['arguments']}) -> {r['status']} {r['duration_s']} s"
+            for r in step.get("tool_results", [])
+        )
+        if call:
+            tokens = f"{call['prompt_tokens']}/{call['completion_tokens']} tokens"
+            usage = f"{tokens}, ${call['cost_usd_counted']:.6f}"
+            print(f"step {step['step']} {step['kind']}: {usage}" + (f"; {tools}" if tools else ""))
+        else:
+            print(f"step {step['step']} {step['kind']}: {step.get('error') or step.get('skipped')}")
+    t = run.trace["totals"]
+    print(
+        f"\nStop reason: {run.stop_reason}{' (partial)' if run.partial else ''}; "
+        f"{t['model_calls']} model calls, {t['tool_calls']} tool calls, {t['tokens']} tokens, "
+        f"${t['cost_usd']:.6f}, {t['elapsed_s']} s"
+    )
+    print(
+        f"Trace: {path.relative_to(ROOT)}; stage 3 so far "
+        f"${spent + run.cost_usd:.4f} of ${settings.stop_at_usd:.2f}"
+    )
+
+
+if __name__ == "__main__":
+    main()

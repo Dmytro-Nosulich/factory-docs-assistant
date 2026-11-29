@@ -254,3 +254,22 @@ search_corpus = "v1"
 read_chunk = "v1"
 timeout_s = 30.0
 neighbours = 1
+
+# Agent loop (S3-04, decision 21): our own loop over chat_with_tools and the [tools] registry.
+# Limits per request: model calls (the wrap-up call included), prompt + completion tokens over
+# all calls, reported $ and wall-clock seconds. Before each tool step the loop checks that the
+# next call and a wrap-up call of about the same size still fit; when they do not, it makes
+# one wrap-up call with tools off for a partial answer, or, if even that would not fit, returns
+# a partial result built by code (user's choice, 2026-11-29). Starting values, not tuned: one
+# search result is about 4-8k real tokens, so max_tokens allows about 5-7 search steps, and
+# max_usd is about 200k tokens at the Haiku 5.5 price. The per-tool timeout is [tools]
+# timeout_s. stop_at_usd is the stage 3 budget guard (decision 29) over results/agent/.
+[agent]
+model = "haiku-5.5"          # decision 22
+prompt = "agent"
+prompt_version = "v1"        # S3-04; S3-09 adds the retrieval rules as v2
+max_steps = 10
+max_tokens = 100000
+max_usd = 0.02
+request_timeout_s = 180.0
+stop_at_usd = 5.0
