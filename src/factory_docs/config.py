@@ -274,12 +274,14 @@ class ToolSettings(Settings):
     """The agent's corpus tools, S3-03: which description file each tool is described with
     (prompts/tools/<tool>_<version>.md), how long one call may take, and how many chunks on
     each side read_chunk adds; S3-05: how often a safe tool is retried, and the first wait;
-    S3-06: the review ticket tool's description and its outbox (a path from the repo root)."""
+    S3-06: the review ticket tool's description and its outbox (a path from the repo root);
+    S3-11: the remember_fact tool's description."""
 
     search_corpus: str
     read_chunk: str
     create_review_ticket: str
     outbox: str
+    remember_fact: str
     timeout_s: float = Field(gt=0)
     neighbours: int = Field(ge=0, le=3)
     max_retries: int = Field(ge=0, le=5)  # S3-05: retries of a safe tool on 429 / 503 / timeout
@@ -302,6 +304,28 @@ class AgentSettings(Settings):
     request_timeout_s: float = Field(gt=0)
     stop_at_usd: float = Field(gt=0)
     mcp_tools: list[Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]{0,63}$")]] = Field(min_length=1)
+
+
+class MemorySettings(Settings):
+    """The agent's memory, S3-11 (decision 25). dir (from the repo root, gitignored) holds the
+    long-term store and the session files. fact_keys are the only keys remember_fact may write,
+    and each fact expires fact_ttl_days after it was stored. A session's earlier turns are sent
+    while they are estimated at history_max_tokens or less; older turns are folded into a
+    summary of at most summary_max_words words by the summary prompt, on the agent model."""
+
+    dir: str
+    fact_keys: list[Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]{0,31}$")]] = Field(min_length=1)
+    fact_ttl_days: int = Field(gt=0)
+    history_max_tokens: int = Field(gt=0)
+    summary_max_words: int = Field(gt=0)
+    summary_prompt: str
+    summary_prompt_version: str
+
+    @model_validator(mode="after")
+    def distinct(self) -> "MemorySettings":
+        if len(set(self.fact_keys)) != len(self.fact_keys):
+            raise ValueError("[memory] fact_keys must be distinct")
+        return self
 
 
 GROUP = r"^[a-z][a-z0-9_]{0,31}$"
@@ -377,6 +401,7 @@ class Config(Settings):
     tools: ToolSettings
     agent: AgentSettings
     registry: RegistrySettings
+    memory: MemorySettings
 
     @model_validator(mode="after")
     def agent_model_calls_tools(self) -> "Config":

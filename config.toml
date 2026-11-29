@@ -260,6 +260,8 @@ backoff_s = 1.0      # waits 1 s, then 2 s; the time for one call includes the w
 # results/agent/) only after the confirm policy says yes; one ticket per idempotency key
 create_review_ticket = "v1"
 outbox = "results/agent/outbox/review_tickets.jsonl"
+# S3-11: remember_fact writes one long-term fact to the [memory] store (factory_docs.memory)
+remember_fact = "v1"
 
 # Agent loop (S3-04, decision 21): our own loop over chat_with_tools and the [tools] registry.
 # Limits per request: model calls (the wrap-up call included), prompt + completion tokens over
@@ -275,7 +277,7 @@ outbox = "results/agent/outbox/review_tickets.jsonl"
 [agent]
 model = "haiku-5.5"          # decision 22
 prompt = "agent"
-prompt_version = "v4"        # S3-10: versions rule (v3, S3-09: retrieval rules, quoted citations, document data)
+prompt_version = "v5"        # S3-11: memory rules (v4, S3-10: versions rule; v3, S3-09: retrieval rules, quoted citations)
 max_steps = 10
 max_tokens = 100000
 max_usd = 0.02
@@ -300,3 +302,22 @@ caller_groups = ["public"]
 max_results = 5
 lookup_product = "v1"
 find_by_cas = "v1"
+
+# Agent memory (S3-11, decision 25; factory_docs.memory). Everything lives under dir (gitignored):
+# long_term.json and sessions/<name>.json. Long-term: one entry per key; remember_fact may write
+# only the fact_keys, and only with a value whose words are all in the user's own message of that
+# request (so a document cannot write memory). A newer entry for a key replaces the old one, and
+# an entry fact_ttl_days old is dropped when the store is loaded. Short-term (`make agent
+# SESSION=...`): the earlier turns of the session (question and answer text) go to the model while
+# they are estimated at history_max_tokens or less (2 characters per token, as the agent's limit
+# check); the oldest turns are then folded into one summary of at most summary_max_words words
+# by one call of the summary prompt on the [agent] model. The newest earlier turn always stays.
+# Starting values, not tuned.
+[memory]
+dir = "results/memory"
+fact_keys = ["answer_language", "role", "site"]
+fact_ttl_days = 90
+history_max_tokens = 3000
+summary_max_words = 150
+summary_prompt = "memory_summary"
+summary_prompt_version = "v1"

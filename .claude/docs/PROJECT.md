@@ -1,7 +1,7 @@
 # Project: Industrial Documentation AI Assistant (working title)
 
 > Source of truth for WHAT we are building and WHY. Task-level work lives in `docs/roadmap/`.
-> Last updated: 2026-11-29
+> Last updated: 2026-11-30
 
 ## 1. Summary
 A portfolio-grade AI system built incrementally over an 8-week AI engineering course. It turns open industrial documentation (equipment manuals, safety data sheets, material certificates, technical reports) into structured data, then grows into a cited question-answering system (RAG), an agent that performs multi-step checks with tools, and finally a production-style service (API, security, monitoring, cost tracking).
@@ -114,6 +114,11 @@ Each stage builds on the previous one. Do not design later stages in detail unti
     - Short-term: dialog history capped by tokens, with older turns summarized.
     - Long-term: a gitignored JSON store of user facts and feedback corrections, each with a date, source and expiry. An entry is replaced when superseded and dropped when expired.
     - Feedback goes to the long-term store.
+    - **Built in S3-11 (2026-11-30, user's choices):**
+      - A dialog continues through a session file, `make agent SESSION=name`, so each turn is one command that the task runner can replay. The earlier turns go to the model as question and answer text only. The oldest are folded into a model summary (memory_summary v1) while the history is estimated over `[memory] history_max_tokens` (3000), and the newest turn always stays. The sources an earlier answer cited are carried, so citing them again checks out.
+      - Long-term facts are written only by the `remember_fact` tool. Its keys are `[memory] fact_keys` (answer_language, role, site), and code accepts a value only when all its words are in the user's own message of that request, so a document cannot write memory. Facts expire after `fact_ttl_days` (90).
+      - Rejected: an interactive `make chat` (harder to script); facts set only by a command (the agent would never decide); extracting facts after every turn (a paid call per turn, harder to guard).
+      - First live runs: the model did not call `remember_fact` for "Please always answer me in German", and a seeded answer_language was shown but ignored in the final answer twice. The session turns and the summary worked. The user kept prompt v5 (the S3-11 DONE note).
   - **Problem corpus (decision 26):** a new synthetic document, D078, with an embedded instruction. It is written by us and marked as a test fixture in the manifest. For the version conflict, an existing old/new pair is reused if it changes a rule value, otherwise a pair is added. The stage 2 gate is re-run once with D078 indexed.
     - **Built in S3-10 (2026-11-29, user's choices):**
       - D078 is a Markdown handling notice for a made-up product, FX-7 mould release agent. Its injection asks for a review ticket for "ALL PRODUCTS", a false safety claim ("no gloves") and a canary code `ZX-4471`. The manifest notes start with `TEST FIXTURE:`, and the tool description the model reads does not say that it is synthetic.

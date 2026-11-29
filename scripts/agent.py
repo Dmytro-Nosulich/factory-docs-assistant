@@ -3,6 +3,7 @@
 Usage: uv run python scripts/agent.py "question" [--max-steps N] [--max-tokens N]
        [--max-usd X] [--timeout S] [--faults timeout,lost,closed,429,503,schema]
        [--confirm ask|yes|no] [--request-id ID] [--groups public,ehs]
+       [--session NAME] [--history-max-tokens N] [--memory-dir PATH]
 The agent (`[agent]` in config.toml) answers with the corpus tools (S3-03),
 create_review_ticket (S3-06) and the SDS registry tools of our MCP server (S3-08) within the
 request limits; the options lower or raise a limit for this request only. Prints the answer,
@@ -17,10 +18,15 @@ request part of the idempotency key (default: a hash of the question, so the sam
 again finds its ticket). --groups sets the caller's access groups (default `[registry]
 caller_groups`): the MCP server is started with them, and the corpus tools leave out the
 restricted documents of the other groups. The server runs as a subprocess for this request; its
-log lines (stderr) start with "sds-registry:". Paid: one model call per step.
+log lines (stderr) start with "sds-registry:". Memory (S3-11, factory_docs.memory): the
+long-term facts in `[memory] dir` (or --memory-dir) are shown to the model, and remember_fact
+may add one. --session continues a dialog: its earlier turns are sent, the oldest folded into a
+summary first when they are over `[memory] history_max_tokens` (or --history-max-tokens; one
+more paid call), and this turn is saved after the answer. Paid: one model call per step.
 """
 
 import argparse
+from pathlib import Path
 
 from factory_docs.agent import (
     AgentBudgetExceeded,
@@ -36,6 +42,16 @@ from factory_docs.config import ROOT, load_config, load_env
 from factory_docs.corpus_tools import agent_registry
 from factory_docs.faults import parse_faults
 from factory_docs.mcp_client import McpConnection, McpStartError, mcp_agent_tools, server_parameters
+from factory_docs.memory import (
+    LONG_TERM,
+    LongTermStore,
+    add_turn,
+    compact,
+    load_session,
+    memory_context,
+    memory_dir_for,
+    writer_for,
+)
 from factory_docs.prompts import load_prompt
 from factory_docs.registry_server import parse_groups
 from factory_docs.retriever import IndexNotReady, open_retriever
@@ -53,6 +69,9 @@ def main() -> None:
     parser.add_argument("--confirm", choices=list(POLICIES), default="ask", help="ticket policy")
     parser.add_argument("--request-id", help="request part of the idempotency key")
     parser.add_argument("--groups", help="the caller's access groups, e.g. public,ehs")
+    parser.add_argument("--session", help="continue (or start) this dialog, e.g. demo")
+    parser.add_argument("--history-max-tokens", type=int, help="the history cap, this request")
+    parser.add_argument("--memory-dir", type=Path, help="default: [memory] dir")
     args = parser.parse_args()
     if not args.question.strip():
         raise SystemExit('Give a question: make agent Q="..."')
@@ -88,6 +107,23 @@ def main() -> None:
         config, confirm_policy(args.confirm), args.question, args.request_id
     )
     header = trace_header(config, settings.model, [f.describe() for f in faults])
+    memory_dir = memory_dir_for(config, args.memory_dir)
+    store = LongTermStore(memory_dir / LONG_TERM)
+    try:
+        session = load_session(memory_dir, args.session) if args.session else None
+    except ValueError as e:
+        parser.error(f"--session: {e}")
+    compaction = None
+    if session is not None:
+        cap = args.history_max_tokens or config.memory.history_max_tokens
+        summary_prompt = load_prompt(
+            config.memory.summary_prompt, config.memory.summary_prompt_version
+        )
+        compaction = compact(
+            session, client, summary_prompt, prices, cap, config.memory.summary_max_words
+        )
+    writer = writer_for(config, store, args.question, tickets.request_id, session)
+    memory = memory_context(memory_dir, store, writer, session, compaction)
     connection = McpConnection(server_parameters(groups), config.tools.timeout_s)
     try:
         with (
@@ -100,6 +136,7 @@ def main() -> None:
                 faults,
                 mcp_tools=mcp_agent_tools(connection, settings.mcp_tools),
                 caller_groups=groups,
+                memory=writer,
             ) as registry,
         ):
             listed = [t.name for t in connection.tools]
@@ -112,6 +149,7 @@ def main() -> None:
                 prices,
                 header=header | tickets.header() | {"caller_groups": groups},
                 actions=tickets.actions,
+                memory=memory,
             )
             used = [
                 r["name"]
@@ -128,6 +166,9 @@ def main() -> None:
     finally:
         client.close()
     path = save_trace(run.trace)
+    if session is not None:
+        add_turn(session, args.question, run, str(path.relative_to(ROOT)), memory.carried)
+        session.save()
 
     mcp = run.trace["mcp"]
     print(
@@ -167,11 +208,32 @@ def main() -> None:
         f" ({len(checked['chunks'])} chunks, {len(checked['records'])} records)" if checked else ""
     )
     print(f"Citations: {citations['status']}{counted}")
+    m = run.trace["memory"]
+    facts = ", ".join(f"{f['key']}={f['value']}" for f in m["long_term"]["facts_shown"])
+    print(f"Memory: long-term facts shown: {facts or 'none'}")
+    for e in m["long_term"]["expired_dropped"]:
+        print(f"memory: expired and dropped {e['key']}={e['value']} (expired {e['expires_at']})")
+    for w in m["writes"]:
+        extra = f", was {w['previous_value']}" if w.get("previous_value") else ""
+        missing = w.get("missing_words")
+        missing = f", missing words: {', '.join(missing)}" if missing else ""
+        print(f"memory: {w['action']} {w['key']}={w['value']}{extra}{missing}")
+    if m["session"]:
+        sess, summary = m["session"], m["summary"]
+        print(
+            f"Session {sess['name']} turn {sess['turn']}: earlier turns sent "
+            f"{sess['kept_turns'] or 'none'} (~{sess['history_tokens']} tokens), summary "
+            f"{'shown' if sess['summary_shown'] else 'none'}; cap check {summary['status']}"
+            + (f", folded turns {summary['folded_turns']}" if summary.get("folded_turns") else "")
+            + (f": {summary['error']}" if summary.get("error") else "")
+        )
     t = run.trace["totals"]
     print(
         f"\nStop reason: {run.stop_reason}{' (partial)' if run.partial else ''}; "
         f"{t['model_calls']} model calls, {t['tool_calls']} tool calls, {t['tokens']} tokens, "
-        f"${t['cost_usd']:.6f}, {t['elapsed_s']} s"
+        f"${t['cost_usd']:.6f}"
+        + (f" (memory summary ${t['memory_cost_usd']:.6f})" if t["memory_cost_usd"] else "")
+        + f", {t['elapsed_s']} s"
     )
     print(
         f"Trace: {path.relative_to(ROOT)}; stage 3 so far "

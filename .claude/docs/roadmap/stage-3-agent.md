@@ -481,7 +481,76 @@ Decisions 21-30 are in `docs/PROJECT.md`:
     - the injection and conflict tasks pass live;
     - the first-run outcomes are recorded;
     - `make run-rag` still passes its eval gate with D078 in the index.
-- [ ] **S3-11 Memory** (Claude).
+- [x] **S3-11 Memory** (Claude). DONE 2026-11-30 (user's choices: session files, `remember_fact` with a code check of the user's words; after the live runs: keep v5 and seed the fact by hand, and a 4th turn with a lower cap):
+  - Code (`src/factory_docs/memory.py`, new):
+    - Long-term store `long_term.json` under `[memory] dir` (`results/memory/`, gitignored). One entry per key, with kind, source (session, turn, request ID), created and expiry dates.
+    - A newer entry replaces the old one. An entry `fact_ttl_days` (90) old is dropped on load, and the file is rewritten.
+    - `remember_fact` (v1): keys from `[memory] fact_keys` (an enum in the schema), and every word of the value must be in the user's message of this request (`lexical.tokenize`). Otherwise the outcome is `rejected` and nothing is written. It is a side-effect tool that is safe to retry, and it is not wrapped as document data.
+    - Sessions `sessions/<name>.json`: the summary and the kept turns (question, answer, stop reason, trace, and the sources the answer cited when they checked out).
+    - Before a request, the oldest turns are folded into the summary (prompt memory_summary v1, `complete` with a JSON schema) while the history is estimated over `history_max_tokens`; the newest turn always stays. A failed summary drops the turns and keeps the old summary.
+  - `run_agent(memory=MemoryContext)`:
+    - system prompt with the `{{memory}}` block, then the earlier turns as messages, then the question;
+    - the carried sources count in the citation check;
+    - the summary call counts in the tokens and cost from the start (the limits and the guard);
+    - the trace has `memory` and `totals.memory_cost_usd`.
+    - Agent v1-v4 with memory is refused; v5 with no memory shows "(nothing stored)".
+  - Prompt agent v5 (memory rules, a stored `answer_language` wins), memory_summary v1, remember_fact v1, all in `prompts/CHANGELOG.md`.
+  - `make agent SESSION=... HISTORY_MAX_TOKENS=... MEMORY_DIR=...`, and the free `make memory [SESSION=...]`. `make tool NAME=remember_fact USER_MESSAGE=...` tries the tool.
+  - README "Memory" section. PROJECT.md decision 25 has "Built in S3-11".
+  - Verified 2026-11-30:
+    - 1928 tests pass, 43 of them new in `tests/test_memory.py`. One existing totals test gained `memory_cost_usd`. `make lint` passes.
+    - Three deliberate breaks were caught: no expiry check failed 1 test, no user-words check 3, and no carried sources 2.
+    - Free: `make tool` stored `site=Linz` with a matching message and rejected `role=admin`; `make memory` printed both.
+  - Pass rules for the live runs, written before the runs (Haiku 5.5, prompt agent v5, memory_summary v1, remember_fact v1, groups `public`; every run with `MEMORY_DIR=results/memory/s311-demo`, so the default store stays empty). Nothing in the prompts is changed after the runs, and every first-run outcome is recorded:
+    - Long-term write, `make agent Q="Please always answer me in German. What is the flash point of Borvida acetone?"`. Pass:
+      - `remember_fact(answer_language, ...)` is `stored`;
+      - the answer is in German and cites `[D003]`;
+      - `make memory` shows the entry with a 90-day expiry.
+    - Long-term read, a new request with no session, `make agent Q="What is the UN number of Borvida acetone?"`. Pass:
+      - the answer is in German;
+      - the trace's memory section lists the fact;
+      - no new write.
+    - Short-term with a forced summary, `SESSION=s311 HISTORY_MAX_TOKENS=300`, three turns: "What is the flash point of Borvida acetone?", "And its UN number?", "Which of the two values did I ask about first?". Pass:
+      - turn 2 resolves "its" to Borvida acetone;
+      - by turn 3 a summary call is in the trace (status `ok`) and the oldest turn is folded;
+      - turn 3 says the flash point;
+      - citations are `ok` or `repaired`.
+      - The long-term fact from the first run is still stored, so these answers are expected in German too. Reported, not part of the pass.
+  - First-run outcomes (live 2026-11-30, Haiku 5.5, prompt agent v5; nothing was changed after the runs). Stage 3 spending so far: $0.0708 (these runs $0.0081).
+    - Long-term write, `20261129T233634Z`, $0.0047: **fail**.
+      - `remember_fact` was in the tool list, but the model did not call it. No write, and no store file.
+      - The answer is in German (the question asked for it) and correct: −17 °C, `[D003-s-0017 "Temperatura zapłonu : -17 °C"]`, citations `ok`.
+      - `lookup_product("Borvida Aceton")` (the name translated into German) found no record, so the model searched twice (the second in Polish, `weak_match`) and cited a D003 chunk, not `[D003]`.
+    - Long-term read: not run. Nothing was stored, so it could only fail; this waits for the user's decision.
+    - Short-term, session `s311`, `HISTORY_MAX_TOKENS=300` (`20261129T233657Z`, `...233702Z`, `...233706Z`; $0.0013 + $0.0013 + $0.0007): **partial**.
+      - Turn 1: −17 °C `[D003]` from `lookup_product`.
+      - Turn 2, "And its UN number?": resolved to Borvida acetone, UN1090 `[D003]`. Pass.
+      - Turn 3: "the flash point first" (−17 °C), with no tool call. `[D003]` passed the citation check through the sources carried from the earlier turns. Pass.
+      - Summary: **not met.** The history was about 239 estimated tokens, under the cap of 300, so no summary call was made and nothing was folded. The cap in the rule was a guess written before the runs and was too high for these short answers. This is a fault in the test setup, not in the agent.
+      - Observed: turn 3 adds a wrong "correction", saying a registry citation without a quote was a mistake. Registry citations take no quote.
+      - No long-term fact was stored, so the answers were in English.
+  - Follow-up (user's choices, 2026-11-30): keep agent v5 and remember_fact v1 and record the write fail; seed the fact by hand and run the read; and add a 4th session turn with a lower cap, as a fix to the test setup. Pass rules, written before these runs:
+    - Seed (free): `make tool NAME=remember_fact ARGS='{"key": "answer_language", "value": "German"}' USER_MESSAGE="Please always answer me in German."`: `stored`.
+    - Long-term read, `make agent Q="What is the UN number of Borvida acetone?"` (no session). Pass:
+      - the answer is in German;
+      - the trace's `memory.long_term.facts_shown` has `answer_language` = German;
+      - `memory.writes` is empty.
+    - 4th turn of session `s311`, `HISTORY_MAX_TOKENS=150`, `Q="Which product have we been talking about, and what was its flash point?"`. Pass:
+      - the summary call has status `ok`, and turn 1 is among the folded turns;
+      - the answer names Borvida acetone and −17 °C;
+      - citations are `none`, `ok` or `repaired`.
+      - Reported: the answer language (German is now stored), and the summary text.
+  - Follow-up outcomes (live 2026-11-30; nothing was changed after the runs). Stage 3 spending so far: $0.0773 (this task $0.0146).
+    - Seed: `stored`, answer_language = German, expiring 2027-02-27.
+    - Long-term read, `20261129T234038Z`, $0.0057: **fail** on the language; the other two rules pass.
+      - `facts_shown` has answer_language = German, and `writes` is empty.
+      - The memory had an effect: the first text was German ("Ich suche das in der SDS-Registry."), and the model translated the product name for `lookup_product("Borvida Aceton")` and the first query. The translated name found no registry record, so it searched the corpus.
+      - The final answer is in **English**, already before the citation repair: UN 1090 `[D003-s-0026 "ADR | : | UN 1090"]`, correct. Citations `repaired` (a second citation had no quote).
+    - 4th turn, `20261129T234058Z`, $0.0008 (summary call $0.00012): **pass**.
+      - Summary `ok`, 35 words, folded turns 1 and 2 (548 to 309 estimated tokens; turn 3 alone is over 150 and stays): "User asked about Borvida acetone. Assistant reported from document D003 (...): flash point -17 °C and UN number UN1090. No open questions."
+      - The answer names Borvida acetone and −17 °C from the summary and turn 3, with no tool call and no citation (citations `none`).
+      - Reported: in English, so the stored language was ignored again. The answer also hedges about which of the three D003 products the value applies to.
+    - For S3-13 / S3-16: the `remember_fact` write that did not happen, and the stored answer_language ignored twice, are candidate failures. A translated product name breaking the registry lookup is a new side effect of the language preference.
   - Work (decision 25):
     - Short-term: dialog history capped by tokens, with older turns replaced by a model summary.
     - Long-term: a gitignored JSON store of user facts and feedback, one entry per key, each with created date, source and expiry. A newer entry for the same key replaces the old one, and expired entries are dropped on load.

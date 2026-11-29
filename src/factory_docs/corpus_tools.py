@@ -41,6 +41,7 @@ from factory_docs.chunking import Chunk
 from factory_docs.config import Config
 from factory_docs.faults import Fault, with_faults
 from factory_docs.index import SearchFilter, chunk_with_neighbours, superseded_by
+from factory_docs.memory import MemoryWriter, remember_fact_tool
 from factory_docs.retriever import Retriever
 from factory_docs.review_tickets import ReviewTickets, review_ticket_tool
 from factory_docs.tools import (
@@ -291,16 +292,19 @@ def agent_registry(
     faults: Sequence[Fault] = (),
     mcp_tools: Sequence[AgentTool] = (),
     caller_groups: Sequence[str] | None = None,
+    memory: MemoryWriter | None = None,
 ) -> ToolRegistry:
-    """The agent's tools: both corpus tools, create_review_ticket (S3-06) and the MCP registry
-    tools (S3-08), with the given faults injected into every one of them. caller_groups (default
-    `[registry] caller_groups`) decide which restricted documents the corpus tools leave out; the
-    MCP server must have been started with the same groups."""
+    """The agent's tools: both corpus tools, create_review_ticket (S3-06), remember_fact when
+    a memory writer is given (S3-11) and the MCP registry tools (S3-08), with the given faults
+    injected into every one of them. caller_groups (default `[registry] caller_groups`) decide
+    which restricted documents the corpus tools leave out; the MCP server must have been started
+    with the same groups."""
     groups = config.registry.caller_groups if caller_groups is None else caller_groups
     hidden = config.registry.hidden_docs(groups)
     tools = [
         *corpus_tools(config, retriever, hidden),
         review_ticket_tool(config, tickets),
+        *([remember_fact_tool(config, memory)] if memory is not None else []),
         *mcp_tools,
     ]
     return registry_for(config, with_faults(tools, faults))

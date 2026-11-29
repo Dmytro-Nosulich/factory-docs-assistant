@@ -73,3 +73,22 @@ class ScriptedClient:
         if isinstance(turn, ModelCallError):
             raise turn
         return turn
+
+
+class ScriptedSummaries:
+    """A ChatClient for the memory summary call (S3-11): replays replies (a str is the reply
+    text, a ModelCallError is raised) and records each call's messages and schema name."""
+
+    def __init__(self, replies: list, **usage):
+        self.replies = list(replies)
+        self.usage = usage
+        self.calls: list[dict] = []
+
+    def complete(self, messages, schema, schema_name="extraction"):
+        self.calls.append({"messages": messages, "schema": schema, "schema_name": schema_name})
+        if not self.replies:
+            raise AssertionError("no summary call was expected")
+        reply = self.replies.pop(0)
+        if isinstance(reply, ModelCallError):
+            raise reply
+        return response(reply, "stop", **self.usage)

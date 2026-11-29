@@ -1,4 +1,4 @@
-.PHONY: run run-rag model-info tool-smoke tool agent registry mcp-server mcp-call samples cost eval judge eval-gate answer-errors report-summary calibration-answers calibrate-judge run-extraction repair texts parse clean-corpus ingest compare-embeddings compare-rerankers index search ask retrieval-gold-check dev-questions-check test-set-check eval-retrieval eval-refusal section-labels golden-check extract-one metrics comparison errors test lint format
+.PHONY: run run-rag model-info tool-smoke tool agent memory registry mcp-server mcp-call samples cost eval judge eval-gate answer-errors report-summary calibration-answers calibrate-judge run-extraction repair texts parse clean-corpus ingest compare-embeddings compare-rerankers index search ask retrieval-gold-check dev-questions-check test-set-check eval-retrieval eval-refusal section-labels golden-check extract-one metrics comparison errors test lint format
 
 # Stage 3 one-command run: the agent pipeline, added in S3-15. Until then it only points to the
 # stage 2 and stage 1 runs (S3-01).
@@ -34,23 +34,35 @@ tool-smoke:
 # make tool NAME=search_corpus ARGS='{"query": "flash point"}' [PRETTY=1] [FAULTS=503,schema],
 # or make tool SPECS=1. FAULTS injects tool faults (S3-05): timeout, lost, 429, 503, schema, each with
 # an optional :n (fail only the first n attempts).
+# remember_fact (S3-11) checks its value against USER_MESSAGE="..." and writes to MEMORY_DIR.
 tool:
 	uv run python scripts/run_tool.py $(if $(filter 1,$(SPECS)),--specs,--name "$(NAME)" --args '$(ARGS)') \
 		$(if $(filter 1,$(PRETTY)),--pretty) $(if $(FAULTS),--faults $(FAULTS)) \
 		$(if $(CONFIRM),--confirm $(CONFIRM)) $(if $(REQUEST_ID),--request-id "$(REQUEST_ID)") \
-		$(if $(OUTBOX),--outbox "$(OUTBOX)")
+		$(if $(OUTBOX),--outbox "$(OUTBOX)") $(if $(USER_MESSAGE),--user-message "$(USER_MESSAGE)") \
+		$(if $(MEMORY_DIR),--memory-dir "$(MEMORY_DIR)")
 
 # Ask the agent one question with the corpus tools, request limits and a trace (S3-04); paid.
 # make agent Q="..." [MAX_STEPS=n] [MAX_TOKENS=n] [MAX_USD=x] [TIMEOUT=s] [FAULTS=...]
 # [CONFIRM=ask|yes|no] [REQUEST_ID=...]: the review ticket policy and idempotency key (S3-06)
 # [GROUPS=public,ehs]: the caller's access groups (S3-08); the agent starts our MCP server (the
 # SDS registry, `make registry` first) with them, and the corpus tools hide the other groups' SDS
+# [SESSION=name]: continue a dialog (S3-11); [HISTORY_MAX_TOKENS=n]: its history cap for this
+# request; [MEMORY_DIR=path]: another memory dir than [memory] dir (long-term facts and sessions)
 agent:
 	uv run python scripts/agent.py "$(Q)" $(if $(MAX_STEPS),--max-steps $(MAX_STEPS)) \
 		$(if $(MAX_TOKENS),--max-tokens $(MAX_TOKENS)) $(if $(MAX_USD),--max-usd $(MAX_USD)) \
 		$(if $(TIMEOUT),--timeout $(TIMEOUT)) $(if $(FAULTS),--faults $(FAULTS)) \
 		$(if $(CONFIRM),--confirm $(CONFIRM)) $(if $(REQUEST_ID),--request-id "$(REQUEST_ID)") \
-		$(if $(GROUPS),--groups $(GROUPS))
+		$(if $(GROUPS),--groups $(GROUPS)) $(if $(SESSION),--session "$(SESSION)") \
+		$(if $(HISTORY_MAX_TOKENS),--history-max-tokens $(HISTORY_MAX_TOKENS)) \
+		$(if $(MEMORY_DIR),--memory-dir "$(MEMORY_DIR)")
+
+# What the agent remembers (S3-11): long-term facts, and with SESSION=name one dialog; free.
+# make memory [SESSION=name] [MEMORY_DIR=path]
+memory:
+	uv run python scripts/memory.py $(if $(SESSION),--session "$(SESSION)") \
+		$(if $(MEMORY_DIR),--memory-dir "$(MEMORY_DIR)")
 
 # Our MCP server, the SDS registry (S3-07, decision 23); all free, no model calls.
 # make registry: build the read-only SQLite file from the stage 1 production run ([registry]).

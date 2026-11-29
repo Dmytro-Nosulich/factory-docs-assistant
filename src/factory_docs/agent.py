@@ -52,6 +52,14 @@ built by code, which has no model-written citations). `searches` lists every sea
 with its query, filters, weak_match and best score, so the task runner (S3-14) can see how the
 agent searched.
 
+Memory (S3-11, factory_docs.memory): a `MemoryContext` brings the memory block for the
+system prompt's `{{memory}}` (long-term facts and the session summary), the earlier turns of
+the session as plain question / answer messages between the system prompt and the question,
+the sources those earlier answers cited (so citing one again checks out), and the summary call
+made before the request. That call is counted in the request's tokens and cost from the start,
+so the limits and the stage 3 guard include it. The trace's `memory` section says what was
+shown, what was written (`writes`, the remember_fact tool's live list) and what was folded.
+
 Every request writes a trace (results/agent/traces/<UTC time>.json, gitignored): the model,
 prompt and tool description versions, the limits, each model call (tokens, cost, timing, the
 limit check), each tool call (arguments, status, the text sent back, the traceback, duration),
@@ -62,13 +70,14 @@ import json
 import re
 import time
 from collections.abc import Callable, Sequence
-from dataclasses import asdict, dataclass, replace
+from dataclasses import asdict, dataclass, field, replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
 
 from factory_docs.agent_citations import (
     CitationCheck,
+    Seen,
     check_agent_citations,
     flag_line,
     record_ids,
@@ -88,6 +97,7 @@ OUTPUT_RESERVE = 1000  # tokens assumed for the next reply in the limit check (u
 CHARS_PER_TOKEN = 2  # for the limit check; see the module docstring
 CHUNK_ID = re.compile(r"\bD\d{3}-s-\d{4}\b")
 MAX_LISTED = 20  # chunk IDs listed in a partial result built by code
+NO_MEMORY = "(nothing stored)"  # the memory block of a request with no memory (S3-11)
 
 StopReason = Literal[
     "answered", "max_steps", "max_tokens", "max_usd", "request_timeout", "model_error"
@@ -155,6 +165,24 @@ class Prices:
 
     def usd(self, prompt_tokens: int, completion_tokens: int) -> float:
         return tokens_usd(prompt_tokens, completion_tokens, self.price_in, self.price_out)
+
+
+@dataclass(frozen=True)
+class MemoryContext:
+    """What memory brings to one request (S3-11, factory_docs.memory.memory_context).
+
+    block: the text for the prompt's `{{memory}}`; history: earlier turns as user / assistant
+    messages, oldest first; carried: the chunks and records the kept earlier answers cited;
+    record: the trace's `memory` section; writes: remember_fact's live list of what it wrote or
+    rejected, read when the trace is written; tokens and cost_usd: the summary call."""
+
+    block: str
+    history: tuple[dict, ...] = ()
+    carried: Seen = field(default_factory=Seen)
+    record: dict = field(default_factory=dict)
+    writes: Sequence[dict] = ()
+    tokens: int = 0
+    cost_usd: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -279,6 +307,28 @@ def call_record(turn: ToolTurn, cost_usd: float) -> dict:
     return record
 
 
+def agent_messages(prompt: Prompt, question: str, memory: MemoryContext | None) -> list[dict]:
+    """The system prompt (with the memory block), the earlier turns, then the question. A prompt
+    without `{{memory}}` (agent v1-v4) cannot show memory, so it is refused with memory; a
+    prompt with it and no memory gets NO_MEMORY."""
+    if memory is None:
+        if "memory" in prompt.placeholders:
+            return prompt.render(question=question, memory=NO_MEMORY)
+        return prompt.render(question=question)
+    if "memory" not in prompt.placeholders:
+        raise ValueError(
+            f"prompt {prompt.name} {prompt.version} has no {{{{memory}}}} placeholder, so it "
+            "cannot be used with memory (agent v5 or later can)"
+        )
+    messages = prompt.render(question=question, memory=memory.block)
+    return messages[:-1] + [dict(m) for m in memory.history] + messages[-1:]
+
+
+def with_carried(seen: Seen, carried: Seen) -> Seen:
+    """The sources of this request plus those carried from earlier turns (S3-11)."""
+    return Seen({**carried.chunks, **seen.chunks}, carried.records | seen.records)
+
+
 def run_agent(
     question: str,
     client: ToolChatClient,
@@ -289,16 +339,19 @@ def run_agent(
     header: dict | None = None,
     clock: Callable[[], float] = time.monotonic,
     actions: Sequence[dict] = (),
+    memory: MemoryContext | None = None,
 ) -> AgentRun:
     """Answer one question with tools, within the limits; never raises for a model or tool
     failure (the stop reason and the trace say what happened). actions: the side-effect tool's
-    live list of what it did (S3-06), read when the trace is written."""
+    live list of what it did (S3-06), read when the trace is written. memory: long-term facts,
+    earlier turns and their sources (S3-11); None for a request with no memory."""
     start = clock()
     deadline = start + limits.request_timeout_s
     specs = registry.specs()
-    messages = prompt.render(question=question)
+    messages = agent_messages(prompt, question, memory)
     steps: list[dict] = []
-    used_tokens, used_usd = 0, 0.0
+    used_tokens = memory.tokens if memory else 0  # the summary call counts against the limits
+    used_usd = memory.cost_usd if memory else 0.0
     history_tokens: int | None = None  # the last call's prompt + completion, as reported
     new_since = 0  # index in messages of the first message the last call did not see
     stop_reason: StopReason | None = None
@@ -431,6 +484,8 @@ def run_agent(
     final: CitationCheck | None = None
     if stop_reason == "answered" or wrap_up:
         seen = seen_sources(steps)
+        if memory is not None:
+            seen = with_carried(seen, memory.carried)
         first = final = check_agent_citations(answer or "", seen)
         citation_status = "ok" if first.cited else "none"
         if first.errors:
@@ -488,6 +543,7 @@ def run_agent(
         },
         "searches": search_summary(steps),
         "actions": list(actions),
+        "memory": ({**memory.record, "writes": list(memory.writes)} if memory else None),
         "totals": {
             "model_calls": len(calls),
             "tool_calls": sum(len(s.get("tool_results", [])) for s in steps),
@@ -497,7 +553,8 @@ def run_agent(
             "prompt_tokens": sum(c["prompt_tokens"] or 0 for c in calls),
             "completion_tokens": sum(c["completion_tokens"] or 0 for c in calls),
             "tokens": used_tokens,
-            "cost_usd": round(used_usd, 8),
+            "cost_usd": round(used_usd, 8),  # the summary call (S3-11) included
+            "memory_cost_usd": round(memory.cost_usd, 8) if memory else 0.0,
             "elapsed_s": elapsed,
             "actions": action_counts(actions),
         },

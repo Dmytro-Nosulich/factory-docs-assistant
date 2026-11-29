@@ -330,10 +330,12 @@ def test_the_trace_records_every_call_tool_result_and_the_totals(registry, tmp_p
         "completion_tokens": 15,
         "tokens": 615,
         "cost_usd": 0.006,
+        "memory_cost_usd": 0.0,  # no memory in this request (S3-11)
         "elapsed_s": trace["totals"]["elapsed_s"],
         "actions": {},  # no side-effect tool in this request
     }
     assert trace["actions"] == []
+    assert trace["memory"] is None
 
 
 def test_the_limit_check_uses_the_reported_history_plus_the_new_messages(registry):
