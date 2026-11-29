@@ -242,11 +242,12 @@ def render_readme_block(
     retrieval: Mapping[str, dict],
     labels: Sequence[QuestionLabels],
     corpus: Mapping[str, CorpusLabels],
+    documents: int,
 ) -> str:
     """The table for the README chunking section; every number in that section comes from here.
 
     stats and corpus map strategy -> its numbers; retrieval maps strategy -> the S2-10 summary
-    of RETRIEVAL_SETUP (from evals/results/retrieval.json).
+    of RETRIEVAL_SETUP (from evals/results/retrieval.json). documents: how many were chunked.
     """
     s, f = stats["structure"], stats["fixed"]
     rs, rf = retrieval["structure"], retrieval["fixed"]
@@ -259,7 +260,7 @@ def render_readme_block(
             f"a heading from {MIN_CHARS}; a chunk under {MIN_CHARS} joins a neighbour",
             f"every {MAX_CHARS} characters with {OVERLAP} characters of overlap",
         ),
-        ("Chunks (69 documents)", str(s.chunks), str(f.chunks)),
+        (f"Chunks ({documents} documents)", str(s.chunks), str(f.chunks)),
         (
             "Median size, characters",
             str(percentile(list(s.sizes), 50)),
@@ -353,5 +354,5 @@ def build_outputs() -> Outputs:
         labels,
         corpus,
         render_markdown(labels, corpus, STRATEGIES),
-        render_readme_block(stats, retrieval, labels, corpus),
+        render_readme_block(stats, retrieval, labels, corpus, len(order)),
     )

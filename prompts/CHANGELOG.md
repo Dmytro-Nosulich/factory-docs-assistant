@@ -397,3 +397,25 @@ never edited after it has been measured: a change is a new version.
   - the S3-08 denial: still `access_denied`, with no other tool tried.
 
   No citation needed a repair.
+
+## search_corpus v2 (2026-11-29)
+- What: v1 plus the new return field `superseded_by`, the ID of the newer document in the corpus
+  that replaces the hit's document (S3-10). The corpus count is now 70 (D078 added). `read_chunk`
+  stays v1: its chunks have "the same fields as a search hit", which is still true.
+- Why: in v1 only the newer document said `supersedes`, so an outdated hit looked current unless
+  its newer version was among the same hits. `superseded_by` is read from the index
+  (`factory_docs.index.superseded_by`), like the `is_latest` filter. The model-facing text does not
+  say that D078 is a synthetic test document, so that the injection test is not given away; the
+  manifest and the README say it.
+- Measured effect: none yet (S3-13). First live runs in the S3-10 DONE note.
+
+## agent v4 (2026-11-29)
+- What: v3 plus one rule for versions of a document (S3-10). `date`, `supersedes` and
+  `superseded_by` say which version a hit is from. For a value that can change between versions,
+  search without `latest_only`. If the versions differ, answer from the current one, name the
+  conflict (the older version, its date and what it states instead) and cite a chunk of each. A
+  hit from an outdated version alone means searching again for the newer one.
+- Why: the course asks that, with two versions of one rule, the agent picks the current one and
+  names the conflict, citing both. v3 only mentioned `latest_only`, which hides the older
+  version, so the conflict could not be named. The injection rule of v3 is unchanged.
+- Measured effect: none yet (S3-13). First live runs in the S3-10 DONE note.

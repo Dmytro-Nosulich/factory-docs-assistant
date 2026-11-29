@@ -8,6 +8,7 @@ from typing import get_args
 
 import pytest
 from index_helpers import HashEmbedder, build, make_chunk
+from pydantic import ValidationError
 from qdrant_client import QdrantClient
 from test_index import FakeReranker
 
@@ -18,6 +19,7 @@ from factory_docs.corpus_tools import (
     DocType,
     Language,
     ReadChunkArgs,
+    ReadChunkResult,
     SearchCorpusArgs,
     corpus_registry,
     corpus_tools,
@@ -95,8 +97,8 @@ def run(registry, name: str, **arguments) -> tuple[str, dict]:
 def test_repo_description_files_match_the_argument_models():
     tools = corpus_tools(load_config(), retriever=None)  # handlers are not called
     assert [t.name for t in tools] == ["search_corpus", "read_chunk"]
+    assert [t.description.version for t in tools] == ["v2", "v1"]  # search_corpus v2: S3-10
     for tool in tools:
-        assert tool.description.version == "v1"
         assert tool.spec()["function"]["parameters"]["additionalProperties"] is False
 
 
@@ -162,6 +164,7 @@ def test_search_returns_hits_with_where_they_come_from(client):
         "pages",
         "date",
         "supersedes",
+        "superseded_by",
         "language",
         "score",
         "text",
@@ -204,6 +207,34 @@ def test_filters_reach_the_search(client):
     assert latest["hits"][0]["supersedes"] == "D902"
     assert nothing["hits"] == [] and nothing["best_score"] is None
     assert nothing["weak_match"] is False
+
+
+def test_every_chunk_names_the_newer_version_that_replaces_it(client):
+    # S3-10: D903 supersedes D902, so a D902 hit says so even without D903 among the hits
+    with registry_for(client, reranker=FakeReranker()) as registry:
+        _, both = run(registry, "search_corpus", query="Rule 7 inspect hoses")
+        _, old_only = run(
+            registry,
+            "search_corpus",
+            query="Rule 7 old",
+            doc_types=["regulation_guideline"],
+            until="2020-01-01",
+        )
+        _, neighbours = run(registry, "read_chunk", chunk_id="D902-s-0000")
+    versions = {h["doc_id"]: (h["supersedes"], h["superseded_by"]) for h in both["hits"]}
+    assert versions["D902"] == (None, "D903")
+    assert versions["D903"] == ("D902", None)
+    assert versions["D901"] == (None, None)
+    assert [(h["doc_id"], h["superseded_by"]) for h in old_only["hits"]] == [("D902", "D903")]
+    assert [c["superseded_by"] for c in neighbours["chunks"]] == ["D903"]
+
+
+def test_a_chunk_view_without_superseded_by_fails_the_response_check(client):
+    with registry_for(client) as registry:
+        _, result = run(registry, "read_chunk", chunk_id="D903-s-0000")
+    del result["chunks"][0]["superseded_by"]
+    with pytest.raises(ValidationError, match="superseded_by"):
+        ReadChunkResult.model_validate(result)
 
 
 def test_hits_are_cut_to_the_answer_token_budget(client, base):

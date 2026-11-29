@@ -376,6 +376,29 @@ def chunk_with_neighbours(
     return sorted((Chunk.model_validate(p.payload) for p in neighbours), key=lambda c: c.index)
 
 
+def superseded_by(client: QdrantClient, name: str) -> dict[str, str]:
+    """Each document that a newer document in collection `name` supersedes -> that newer
+    document (S3-10, the agent's version conflict). Read from the payloads, like `is_latest`,
+    so it always matches the index."""
+    has_supersedes = models.Filter(
+        must_not=[models.IsEmptyCondition(is_empty=models.PayloadField(key="supersedes"))]
+    )
+    replaced: dict[str, str] = {}
+    offset = None
+    while True:
+        points, offset = client.scroll(
+            name,
+            scroll_filter=has_supersedes,
+            limit=256,
+            offset=offset,
+            with_payload=["doc_id", "supersedes"],
+        )
+        for point in points:
+            replaced[point.payload["supersedes"]] = point.payload["doc_id"]
+        if offset is None:
+            return replaced
+
+
 LIBRARIES = ("fastembed", "onnxruntime", "qdrant-client")
 
 

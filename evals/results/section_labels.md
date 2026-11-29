@@ -9,8 +9,8 @@ A chunk's section label is correct for a block when it is not `(no section headi
 | Check | structure | fixed |
 |---|---|---|
 | Gold questions whose quote chunks all carry a correct label | 15/15 | 4/15 |
-| (chunk, block) pairs with a correct label, all documents | 13015 of 13015 (100.0 %) | 6968 of 16236 (42.9 %) |
-| Chunks whose label is correct for every block | 2433 of 2433 (100 %) | 811 of 1788 (45 %) |
+| (chunk, block) pairs with a correct label, all documents | 13028 of 13028 (100.0 %) | 6981 of 16249 (43.0 %) |
+| Chunks whose label is correct for every block | 2434 of 2434 (100 %) | 812 of 1789 (45 %) |
 | Pairs skipped: block without a section | 298 | 337 |
 
 A structure chunk never spans two top-level sections and is labelled with the section all its blocks share, so its pairs are correct by construction; the corpus check confirms that. A fixed chunk is labelled with the section of its first block.

@@ -250,7 +250,7 @@ max_not_judged = 2                   # answers with an invalid judge reply, for 
 # choices, 2026-11-25). timeout_s is untuned: a reranked search takes about 5 s on the M4 Pro
 # CPU.
 [tools]
-search_corpus = "v1"
+search_corpus = "v2"        # S3-10: superseded_by
 read_chunk = "v1"
 timeout_s = 30.0
 neighbours = 1
@@ -275,7 +275,7 @@ outbox = "results/agent/outbox/review_tickets.jsonl"
 [agent]
 model = "haiku-5.5"          # decision 22
 prompt = "agent"
-prompt_version = "v3"        # S3-09: retrieval rules, quoted citations checked in code, document data
+prompt_version = "v4"        # S3-10: versions rule (v3, S3-09: retrieval rules, quoted citations, document data)
 max_steps = 10
 max_tokens = 100000
 max_usd = 0.02

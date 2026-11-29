@@ -21,13 +21,13 @@
  "collections": {
   "structure": {
    "chunks_file": "data/chunks/chunks.jsonl",
-   "chunks_sha256": "9ed48745a0fc040047f78cd7e61ed04f688986bcabd73a270f512e6c06d23186",
-   "points": 2433,
+   "chunks_sha256": "bea66008bd1b44d0e4b755619f600bbee3d6266c3fd706f4f7993a693e09fd48",
+   "points": 2434,
    "truncated_chunks": 0,
-   "bm25_avg_tokens": 129.58,
-   "bm25_vocabulary": 27027,
+   "bm25_avg_tokens": 129.61,
+   "bm25_vocabulary": 27043,
    "bm25_colliding_terms": 0,
-   "documents": 69,
+   "documents": 70,
    "superseded_documents": [
     "D066",
     "D071",
@@ -38,17 +38,17 @@
     "D017",
     "D018"
    ],
-   "build_s": 203.1
+   "build_s": 202.9
   },
   "fixed": {
    "chunks_file": "data/chunks/chunks_fixed.jsonl",
-   "chunks_sha256": "80f690da862204833231df8722789e85b99b39f15e2002d01b8ed826df26b51a",
-   "points": 1788,
+   "chunks_sha256": "4b41e091055c5ec08bc9d68cc075b7f8fcd0d52393e82aab18599252325be8de",
+   "points": 1789,
    "truncated_chunks": 0,
    "bm25_avg_tokens": 202.3,
-   "bm25_vocabulary": 27027,
+   "bm25_vocabulary": 27043,
    "bm25_colliding_terms": 0,
-   "documents": 69,
+   "documents": 70,
    "superseded_documents": [
     "D066",
     "D071",
@@ -59,7 +59,7 @@
     "D017",
     "D018"
    ],
-   "build_s": 171.2
+   "build_s": 167.2
   }
  }
 }

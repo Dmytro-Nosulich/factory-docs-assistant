@@ -23,6 +23,10 @@ they are unchanged.
 
 Both tools return document text, so they are `untrusted_output` (S3-09): their results reach the
 model between data markers (tools.py).
+
+Versions, S3-10: every chunk says `supersedes` (the older document it replaces) and
+`superseded_by` (the newer document in the index that replaces it), so an outdated hit is marked
+even when its newer version is not among the hits. The map is read from the index once.
 """
 
 from collections.abc import Mapping, Sequence
@@ -36,7 +40,7 @@ from factory_docs.answer import below_threshold, fit_context, pages
 from factory_docs.chunking import Chunk
 from factory_docs.config import Config
 from factory_docs.faults import Fault, with_faults
-from factory_docs.index import SearchFilter, chunk_with_neighbours
+from factory_docs.index import SearchFilter, chunk_with_neighbours, superseded_by
 from factory_docs.retriever import Retriever
 from factory_docs.review_tickets import ReviewTickets, review_ticket_tool
 from factory_docs.tools import (
@@ -116,11 +120,13 @@ class ChunkView(BaseModel):
     pages: str | None
     date: str  # the manifest's version_or_date
     supersedes: str | None
+    superseded_by: str | None  # the newer document in the index that replaces this one (S3-10)
     language: str
     text: str
 
     @classmethod
-    def of(cls, chunk: Chunk) -> "ChunkView":
+    def of(cls, chunk: Chunk, replaced: Mapping[str, str]) -> "ChunkView":
+        """replaced: `index.superseded_by` of the collection the chunk comes from."""
         return cls(
             chunk_id=chunk.chunk_id,
             doc_id=chunk.doc_id,
@@ -129,6 +135,7 @@ class ChunkView(BaseModel):
             pages=pages(chunk),
             date=chunk.version_or_date,
             supersedes=chunk.supersedes,
+            superseded_by=replaced.get(chunk.doc_id),
             language=chunk.language,
             text=chunk.text,
         )
@@ -179,6 +186,14 @@ class CorpusTools:
         self.config = config
         self.retriever = retriever
         self.hidden = dict(hidden or {})
+        self._replaced: dict[str, str] | None = None
+
+    @property
+    def replaced(self) -> dict[str, str]:
+        """Old document -> the newer one that supersedes it, read on first use (S3-10)."""
+        if self._replaced is None:
+            self._replaced = superseded_by(self.retriever.client, self.retriever.collection)
+        return self._replaced
 
     def threshold(self) -> float | None:
         # The gate's scale is the reranker's raw score, so without a reranker there is none
@@ -193,7 +208,10 @@ class CorpusTools:
         return SearchResult(
             query=args.query,
             filter=search_filter.describe(),
-            hits=[SearchHit(**ChunkView.of(h.chunk).model_dump(), score=h.score) for h in sent],
+            hits=[
+                SearchHit(**ChunkView.of(h.chunk, self.replaced).model_dump(), score=h.score)
+                for h in sent
+            ],
             left_out=len(dropped),
             best_score=hits[0].score if hits else None,
             threshold=threshold,
@@ -217,7 +235,7 @@ class CorpusTools:
                 "result, or search again."
             )
         return ReadChunkResult(
-            chunk_id=args.chunk_id, chunks=[ChunkView.of(chunk) for chunk in chunks]
+            chunk_id=args.chunk_id, chunks=[ChunkView.of(chunk, self.replaced) for chunk in chunks]
         )
 
 

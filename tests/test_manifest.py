@@ -111,6 +111,20 @@ def test_field_formats(rows):
         assert re.fullmatch(r"[a-z]{2,3}(/[a-z]{2,3})*", r["language"]), r["id"]
 
 
+def test_test_fixtures_are_ours_and_marked(rows):
+    # Decision 26 (S3-10): a synthetic document is written by us, so it points to this repo,
+    # says so in its notes and terms, and stays out of stage 1.
+    fixtures = [r for r in rows if r["notes"].startswith("TEST FIXTURE:")]
+    assert [r["id"] for r in fixtures] == ["D078"]
+    for r in fixtures:
+        url = f"https://github.com/Dmytro-Nosulich/factory-docs-assistant/blob/main/data/raw/{r['id']}.{r['format']}"
+        assert r["source_url"] == url, r["id"]
+        assert "synthetic" in r["license_or_terms"], r["id"]
+        assert "1" not in r["stage"].split(","), r["id"]
+    others = [r["id"] for r in rows if r not in fixtures and "synthetic" in r["license_or_terms"]]
+    assert not others, f"synthetic but not marked as a test fixture: {others}"
+
+
 def test_stage1_is_at_least_30_sds_documents(rows):
     # Stage 1 is SDS only; the course asks for at least 30 texts (ISSUES.md I-002).
     stage1 = [r for r in rows if "1" in r["stage"].split(",")]

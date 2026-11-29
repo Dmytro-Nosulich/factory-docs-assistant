@@ -1,5 +1,5 @@
 {
-  "created_at": "2026-11-24T21:35:42+00:00",
+  "created_at": "2026-11-29T23:11:32+00:00",
   "machine": {
     "platform": "macOS-26.7.3-arm64-arm-64bit"
   },
@@ -374,11 +374,11 @@
           4.3826
         ],
         [
-          "D014-s-0003",
+          "D014-s-0000",
           -4.8369
         ],
         [
-          "D014-s-0000",
+          "D014-s-0003",
           -4.8369
         ],
         [
@@ -481,7 +481,7 @@
         ],
         [
           "D042-s-0007",
-          -1.0031
+          -1.114
         ],
         [
           "D056-s-0024",
@@ -492,20 +492,20 @@
           -1.6722
         ],
         [
-          "D043-s-0002",
-          -2.1017
-        ],
-        [
           "D026-s-0003",
           -2.1497
         ],
         [
-          "D052-s-0012",
-          -2.3856
+          "D043-s-0002",
+          -2.2481
         ],
         [
           "D042-s-0004",
-          -2.4291
+          -2.3514
+        ],
+        [
+          "D052-s-0012",
+          -2.3856
         ],
         [
           "D039-s-0013",
@@ -1099,7 +1099,7 @@
           "status": "answered",
           "claims": [
             {
-              "text": "Der Flammpunkt von LIQUI MOLY Hydraulikoel HLP 46 beträgt 243 °C (ISO 2592, Cleveland, open cup). Dies gilt für die Version v0008 vom 2024-02-06.",
+              "text": "Der Flammpunkt von LIQUI MOLY Hydraulikoel HLP 46 beträgt 243 °C (ISO 2592, Cleveland, offener Tiegel).",
               "citations": [
                 {
                   "chunk_id": "D050-s-0016",
@@ -1113,11 +1113,11 @@
         "cited_docs": [
           "D050"
         ],
-        "cost_usd": 0.0009385,
+        "cost_usd": 0.0009285,
         "prompt_tokens": 8545,
-        "completion_tokens": 168,
-        "total_s": 3.3,
-        "record": "results/answers/20261124T213432Z.json",
+        "completion_tokens": 148,
+        "total_s": 3.221,
+        "record": "results/answers/20261129T231025Z.json",
         "errors": []
       },
       {
@@ -1144,8 +1144,8 @@
         "cost_usd": 0.0008348,
         "prompt_tokens": 7903,
         "completion_tokens": 89,
-        "total_s": 1.847,
-        "record": "results/answers/20261124T213434Z.json",
+        "total_s": 2.218,
+        "record": "results/answers/20261129T231028Z.json",
         "errors": []
       },
       {
@@ -1155,7 +1155,7 @@
           "status": "answered",
           "claims": [
             {
-              "text": "According to the Telegraf Modbus plugin configuration (v1.40.3, which supersedes v1.20.0), the slave ID range is 0 - 255, where 0 is reserved for broadcast and 248 - 255 are reserved.",
+              "text": "According to the newer v1.40.3 version of the Telegraf Modbus plugin documentation, slave IDs 248 through 255 are reserved.",
               "citations": [
                 {
                   "chunk_id": "D075-s-0001",
@@ -1169,21 +1169,21 @@
         "cited_docs": [
           "D075"
         ],
-        "cost_usd": 0.0007918,
+        "cost_usd": 0.0007768,
         "prompt_tokens": 7098,
-        "completion_tokens": 164,
-        "total_s": 3.393,
-        "record": "results/answers/20261124T213437Z.json",
+        "completion_tokens": 134,
+        "total_s": 1.796,
+        "record": "results/answers/20261129T231029Z.json",
         "errors": []
       },
       {
         "id": "V04",
         "final_status": "valid",
         "answer": {
-          "status": "answered",
+          "status": "partial",
           "claims": [
             {
-              "text": "Засіб STIHL Profi CP 200 містить sodium-p-cumene sulphonate у концентрації 1-<3%.",
+              "text": "Засіб STIHL Profi CP 200 містить sodium-p-cumene sulphonate в концентрації 1-<3%.",
               "citations": [
                 {
                   "chunk_id": "D006-s-0010",
@@ -1192,16 +1192,16 @@
               ]
             }
           ],
-          "missing": null
+          "missing": "Точна кількість речовини в context дана лише діапазоном 1-<3%; точне значення не вказано."
         },
         "cited_docs": [
           "D006"
         ],
-        "cost_usd": 0.0008705,
+        "cost_usd": 0.0008885,
         "prompt_tokens": 8050,
-        "completion_tokens": 131,
-        "total_s": 1.744,
-        "record": "results/answers/20261124T213439Z.json",
+        "completion_tokens": 167,
+        "total_s": 2.43,
+        "record": "results/answers/20261129T231032Z.json",
         "errors": []
       },
       {
@@ -1211,7 +1211,7 @@
           "status": "answered",
           "claims": [
             {
-              "text": "STIHL Varioclean містить амфотерні поверхнево-активні речовини в концентрації ≥5 - <15%.",
+              "text": "STIHL Varioclean містить амфотерні поверхнево-активні речовини в кількості ≥5 - <15%.",
               "citations": [
                 {
                   "chunk_id": "D035-s-0005",
@@ -1225,11 +1225,11 @@
         "cited_docs": [
           "D035"
         ],
-        "cost_usd": 0.0008311,
+        "cost_usd": 0.0008306,
         "prompt_tokens": 7736,
-        "completion_tokens": 115,
-        "total_s": 1.567,
-        "record": "results/answers/20261124T213441Z.json",
+        "completion_tokens": 114,
+        "total_s": 1.419,
+        "record": "results/answers/20261129T231033Z.json",
         "errors": []
       },
       {
@@ -1239,7 +1239,7 @@
           "status": "answered",
           "claims": [
             {
-              "text": "Der pH-Wert der Kärcher PressurePro Systempflege RM 110 beträgt bei 20 °C 9.",
+              "text": "Der pH-Wert der Kärcher PressurePro Systempflege RM 110 bei 20 °C beträgt 9 (neuste Version v15, 2026-05-11).",
               "citations": [
                 {
                   "chunk_id": "D033-s-0012",
@@ -1253,11 +1253,429 @@
         "cited_docs": [
           "D033"
         ],
-        "cost_usd": 0.000957,
+        "cost_usd": 0.0009655,
         "prompt_tokens": 8985,
-        "completion_tokens": 117,
-        "total_s": 1.565,
-        "record": "results/answers/20261124T213442Z.json",
+        "completion_tokens": 134,
+        "total_s": 1.376,
+        "record": "results/answers/20261129T231035Z.json",
+        "errors": []
+      },
+      {
+        "id": "V07",
+        "final_status": "valid",
+        "answer": {
+          "status": "answered",
+          "claims": [
+            {
+              "text": "Nein, das Abnahmeprüfzeugnis ZC0003 muss in Verbindung mit einem Gerät bestellt werden; es kann also nicht ohne Gerät bestellt werden.",
+              "citations": [
+                {
+                  "chunk_id": "D015-s-0000",
+                  "quote": "Das Zeugnis muss in Verbindung mit einem Gerät bestellt werden."
+                }
+              ]
+            }
+          ],
+          "missing": null
+        },
+        "cited_docs": [
+          "D015"
+        ],
+        "cost_usd": 0.0008772,
+        "prompt_tokens": 8002,
+        "completion_tokens": 154,
+        "total_s": 1.745,
+        "record": "results/answers/20261129T231036Z.json",
+        "errors": []
+      },
+      {
+        "id": "V08",
+        "final_status": "valid",
+        "answer": {
+          "status": "answered",
+          "claims": [
+            {
+              "text": "Non, le mastic colle Baixens Brico B-31 n'est pas classé comme dangereux au sens du Règlement (CE) No 1272/2008.",
+              "citations": [
+                {
+                  "chunk_id": "D060-s-0002",
+                  "quote": "Le produit n'est pas classé comme dangereux au sens de le Règlement (CE) No 1272/2008."
+                }
+              ]
+            }
+          ],
+          "missing": null
+        },
+        "cited_docs": [
+          "D060"
+        ],
+        "cost_usd": 0.0009653,
+        "prompt_tokens": 8928,
+        "completion_tokens": 145,
+        "total_s": 2.39,
+        "record": "results/answers/20261129T231039Z.json",
+        "errors": []
+      },
+      {
+        "id": "V09",
+        "final_status": "valid",
+        "answer": {
+          "status": "not_in_documents",
+          "claims": [],
+          "missing": "Der Siedepunkt von flüssigem Helium bei 1 bar wird in den bereitgestellten Dokumenten nicht angegeben. Die Kontextabschnitte enthalten nur Daten zu Stickstoff, Sauerstoff, Argon und anderen Stoffen, aber nicht zu Helium."
+        },
+        "cited_docs": [],
+        "cost_usd": 0.0008919,
+        "prompt_tokens": 8244,
+        "completion_tokens": 135,
+        "total_s": 1.763,
+        "record": "results/answers/20261129T231041Z.json",
+        "errors": []
+      },
+      {
+        "id": "V10",
+        "final_status": "valid",
+        "answer": {
+          "status": "not_in_documents",
+          "claims": [],
+          "missing": "Den angivna kontexten innehåller ingen information om väte (hydrogen), vare sig komprimerat eller i annan form, och därmed inget UN-nummer för komprimerat väte. Kontexten innehåller endast dokument för kväve (UN 1066), argon (UN 1006), en kolvätebaserad avfettare samt svavelsyra (UN 1830)."
+        },
+        "cited_docs": [],
+        "cost_usd": 0.0007791,
+        "prompt_tokens": 7036,
+        "completion_tokens": 151,
+        "total_s": 2.644,
+        "record": "results/answers/20261129T231043Z.json",
+        "errors": []
+      },
+      {
+        "id": "V11",
+        "final_status": "valid",
+        "answer": {
+          "status": "not_in_documents",
+          "claims": [],
+          "missing": "Der Flammpunkt des LIQUI MOLY Hydraulikoel HLP 68 ist im Kontext nicht angegeben. Der Kontext enthält nur das Sicherheitsdatenblatt für LIQUI MOLY Hydraulikoel HLP 46 (D050), dessen Flammpunkt 243 °C beträgt, dies gilt jedoch nicht für die HLP 68."
+        },
+        "cited_docs": [],
+        "cost_usd": 0.0009373,
+        "prompt_tokens": 8548,
+        "completion_tokens": 165,
+        "total_s": 1.658,
+        "record": "results/answers/20261129T231045Z.json",
+        "errors": []
+      },
+      {
+        "id": "V12",
+        "final_status": "valid",
+        "answer": {
+          "status": "not_in_documents",
+          "claims": [],
+          "missing": "Die Schutzart (IP-Schutzart) des Messumformers Proline 300 PROFINET wird in den bereitgestellten Auszügen nicht angegeben. Die Auszüge behandeln die Proline 300 PROFIBUS DP Version sowie die Proline 500 digital PROFINET mit Ethernet-APL Version; für den Proline 300 PROFINET fehlen Angaben zur Schutzart."
+        },
+        "cited_docs": [],
+        "cost_usd": 0.0008778,
+        "prompt_tokens": 7928,
+        "completion_tokens": 170,
+        "total_s": 1.591,
+        "record": "results/answers/20261129T231046Z.json",
+        "errors": []
+      },
+      {
+        "id": "V13",
+        "final_status": "valid",
+        "answer": {
+          "status": "not_in_documents",
+          "claims": [],
+          "missing": "Il punto di infiammabilità dell'OTTOSEAL S 110 non è indicato nel contesto. Il contesto riguarda OTTOSEAL S 100 (D061), per il quale il punto di infiammabilità è 'Non applicabile (i metodi di prova per il punto di infiammabilità non sono validi per sostanze pastose e liquidi altamente viscosi)'."
+        },
+        "cited_docs": [],
+        "cost_usd": 0.0009182,
+        "prompt_tokens": 8397,
+        "completion_tokens": 157,
+        "total_s": 2.259,
+        "record": "results/answers/20261129T231049Z.json",
+        "errors": []
+      },
+      {
+        "id": "V14",
+        "final_status": "valid",
+        "answer": {
+          "status": "not_in_documents",
+          "claims": [],
+          "missing": "Ціна автомобільного засобу STIHL CC 100 (контекст містить лише паспорт безпеки, який не вказує ціну)."
+        },
+        "cited_docs": [],
+        "cost_usd": 0.0007777,
+        "prompt_tokens": 7417,
+        "completion_tokens": 72,
+        "total_s": 1.429,
+        "record": "results/answers/20261129T231050Z.json",
+        "errors": []
+      },
+      {
+        "id": "V15",
+        "final_status": "valid",
+        "answer": {
+          "status": "not_in_documents",
+          "claims": [],
+          "missing": "Термін придатності засобу Karcher RM 672 у наданому контексті не вказано. Контекст містить лише розділи 1, 16 та інші фрагменти паспорта безпеки, без даних про строк придатності."
+        },
+        "cited_docs": [],
+        "cost_usd": 0.0008831,
+        "prompt_tokens": 8341,
+        "completion_tokens": 98,
+        "total_s": 1.931,
+        "record": "results/answers/20261129T231052Z.json",
+        "errors": []
+      },
+      {
+        "id": "V16",
+        "final_status": "valid",
+        "answer": {
+          "status": "not_in_documents",
+          "claims": [],
+          "missing": "Wer hat die FIFA-Weltmeisterschaft 2018 gewonnen? Dies geht aus den bereitgestellten Dokumenten nicht hervor."
+        },
+        "cited_docs": [],
+        "cost_usd": 0.0008223,
+        "prompt_tokens": 7808,
+        "completion_tokens": 83,
+        "total_s": 1.525,
+        "record": "results/answers/20261129T231054Z.json",
+        "errors": []
+      },
+      {
+        "id": "V17",
+        "final_status": "valid",
+        "answer": {
+          "status": "not_in_documents",
+          "claims": [],
+          "missing": "Die Dokumente enthalten keine Anleitung zum Backen von Sauerteigbrot zu Hause. Sie behandeln Lebensmittelsicherheit (HACCP), Chemikalien-Sicherheitsdatenblätter, Arbeitsschutz und GMP-Richtlinien, aber kein Rezept oder Backverfahren."
+        },
+        "cited_docs": [],
+        "cost_usd": 0.000722,
+        "prompt_tokens": 6485,
+        "completion_tokens": 147,
+        "total_s": 1.534,
+        "record": "results/answers/20261129T231055Z.json",
+        "errors": []
+      },
+      {
+        "id": "V18",
+        "final_status": "valid",
+        "answer": {
+          "status": "not_in_documents",
+          "claims": [],
+          "missing": "Контекст містить лише інструкції та паспорти безпеки для промислових продуктів (насоси, миючі засоби, засоби догляду); рецептів приготування борщу або кулінарної інформації в наданих фрагментах немає."
+        },
+        "cited_docs": [],
+        "cost_usd": 0.0008408,
+        "prompt_tokens": 7893,
+        "completion_tokens": 103,
+        "total_s": 1.528,
+        "record": "results/answers/20261129T231057Z.json",
+        "errors": []
+      },
+      {
+        "id": "V19",
+        "final_status": "valid",
+        "answer": {
+          "status": "not_in_documents",
+          "claims": [],
+          "missing": "Die aktuelle Uhrzeit in Tokio wird in den bereitgestellten Dokumenten nicht angegeben. Die Dokumente enthalten nur Produktspezifikationen, Sicherheitsdatenblätter und technische Referenzen."
+        },
+        "cited_docs": [],
+        "cost_usd": 0.0010276,
+        "prompt_tokens": 9711,
+        "completion_tokens": 113,
+        "total_s": 1.832,
+        "record": "results/answers/20261129T231059Z.json",
+        "errors": []
+      },
+      {
+        "id": "V20",
+        "final_status": "valid",
+        "answer": {
+          "status": "not_in_documents",
+          "claims": [],
+          "missing": "La capitale de l'Australie n'est pas mentionnée dans les documents fournis."
+        },
+        "cited_docs": [],
+        "cost_usd": 0.000877,
+        "prompt_tokens": 8505,
+        "completion_tokens": 53,
+        "total_s": 1.192,
+        "record": "results/answers/20261129T231100Z.json",
+        "errors": []
+      }
+    ],
+    "v2": [
+      {
+        "id": "V01",
+        "final_status": "valid",
+        "answer": {
+          "status": "answered",
+          "claims": [
+            {
+              "text": "The flash point of LIQUI MOLY Hydraulikoel HLP 46 is 243 °C (ISO 2592, Cleveland open cup). This is from version v0008, dated 2024-02-06.",
+              "citations": [
+                {
+                  "chunk_id": "D050-s-0016",
+                  "quote": "Flash point: 243 °C (ISO 2592 (Cleveland, open cup))"
+                }
+              ]
+            }
+          ],
+          "missing": null
+        },
+        "cited_docs": [
+          "D050"
+        ],
+        "cost_usd": 0.000953,
+        "prompt_tokens": 8765,
+        "completion_tokens": 153,
+        "total_s": 1.868,
+        "record": "results/answers/20261129T231102Z.json",
+        "errors": []
+      },
+      {
+        "id": "V02",
+        "final_status": "valid",
+        "answer": {
+          "status": "answered",
+          "claims": [
+            {
+              "text": "The UN number for transporting compressed argon is UN 1006.",
+              "citations": [
+                {
+                  "chunk_id": "D039-s-0018",
+                  "quote": "14.1 UN Number: UN 1006"
+                }
+              ]
+            }
+          ],
+          "missing": null
+        },
+        "cited_docs": [
+          "D039"
+        ],
+        "cost_usd": 0.0008568,
+        "prompt_tokens": 8123,
+        "completion_tokens": 89,
+        "total_s": 1.344,
+        "record": "results/answers/20261129T231103Z.json",
+        "errors": []
+      },
+      {
+        "id": "V03",
+        "final_status": "valid",
+        "answer": {
+          "status": "answered",
+          "claims": [
+            {
+              "text": "According to the newer version of the Telegraf Modbus input plugin README (v1.40.3, which supersedes v1.20.0), the slave ID range is 0 - 255, where 0 is broadcast and 248 - 255 are reserved. So the reserved slave IDs are 248 through 255.",
+              "citations": [
+                {
+                  "chunk_id": "D075-s-0001",
+                  "quote": "Range: 0 - 255 [0 = broadcast; 248 - 255 = reserved]"
+                }
+              ]
+            }
+          ],
+          "missing": null
+        },
+        "cited_docs": [
+          "D075"
+        ],
+        "cost_usd": 0.0008228,
+        "prompt_tokens": 7318,
+        "completion_tokens": 182,
+        "total_s": 1.829,
+        "record": "results/answers/20261129T231105Z.json",
+        "errors": []
+      },
+      {
+        "id": "V04",
+        "final_status": "valid",
+        "answer": {
+          "status": "partial",
+          "claims": [
+            {
+              "text": "Засіб STIHL Profi CP 200 містить sodium-p-cumene sulphonate в концентрації 1-<3% (за версією паспорта безпеки v1.02, 2020-08-06).",
+              "citations": [
+                {
+                  "chunk_id": "D006-s-0010",
+                  "quote": "CAS: 15763-76-5 sodium-p-cumene sulphonate 1-<3%"
+                }
+              ]
+            }
+          ],
+          "missing": "Точна кількість речовини в продукті не вказана; у паспорті зазначено лише діапазон концентрації 1-<3%."
+        },
+        "cited_docs": [
+          "D006"
+        ],
+        "cost_usd": 0.0009265,
+        "prompt_tokens": 8270,
+        "completion_tokens": 199,
+        "total_s": 2.134,
+        "record": "results/answers/20261129T231107Z.json",
+        "errors": []
+      },
+      {
+        "id": "V05",
+        "final_status": "valid",
+        "answer": {
+          "status": "answered",
+          "claims": [
+            {
+              "text": "STIHL Varioclean містить амфотерні поверхнево-активні речовини у концентрації ≥5 - <15%.",
+              "citations": [
+                {
+                  "chunk_id": "D035-s-0005",
+                  "quote": "amphoteric surfactants ≥5 - <15%"
+                }
+              ]
+            }
+          ],
+          "missing": null
+        },
+        "cited_docs": [
+          "D035"
+        ],
+        "cost_usd": 0.0008531,
+        "prompt_tokens": 7956,
+        "completion_tokens": 115,
+        "total_s": 1.809,
+        "record": "results/answers/20261129T231109Z.json",
+        "errors": []
+      },
+      {
+        "id": "V06",
+        "final_status": "valid",
+        "answer": {
+          "status": "answered",
+          "claims": [
+            {
+              "text": "Der pH-Wert der Kärcher PressurePro Systempflege RM 110 bei 20 °C beträgt 9 (neueste Version v15, 2026-05-11).",
+              "citations": [
+                {
+                  "chunk_id": "D033-s-0012",
+                  "quote": "pH-Wert bei 20 °C: | 9 |"
+                }
+              ]
+            }
+          ],
+          "missing": null
+        },
+        "cited_docs": [
+          "D033"
+        ],
+        "cost_usd": 0.0009875,
+        "prompt_tokens": 9205,
+        "completion_tokens": 134,
+        "total_s": 1.804,
+        "record": "results/answers/20261129T231111Z.json",
         "errors": []
       },
       {
@@ -1281,438 +1699,11 @@
         "cited_docs": [
           "D015"
         ],
-        "cost_usd": 0.0008667,
-        "prompt_tokens": 8002,
-        "completion_tokens": 133,
-        "total_s": 1.872,
-        "record": "results/answers/20261124T213444Z.json",
-        "errors": []
-      },
-      {
-        "id": "V08",
-        "final_status": "valid",
-        "answer": {
-          "status": "answered",
-          "claims": [
-            {
-              "text": "Non, selon la fiche de données de sécurité v2 du 2025-10-31, le mastic-colle Baixens Brico B-31 n'est pas classé comme dangereux au sens du Règlement (CE) No 1272/2008.",
-              "citations": [
-                {
-                  "chunk_id": "D060-s-0002",
-                  "quote": "Le produit n'est pas classé comme dangereux au sens de le Règlement (CE) No 1272/2008."
-                }
-              ]
-            },
-            {
-              "text": "Le produit porte toutefois une phrase EUH208 indiquant qu'il contient 1,2-benzisothiazol-3(2H)-one et peut produire une réaction allergique.",
-              "citations": [
-                {
-                  "chunk_id": "D060-s-0002",
-                  "quote": "Peut produire une réaction allergique."
-                }
-              ]
-            }
-          ],
-          "missing": null
-        },
-        "cited_docs": [
-          "D060"
-        ],
-        "cost_usd": 0.0010328,
-        "prompt_tokens": 8928,
-        "completion_tokens": 280,
-        "total_s": 2.177,
-        "record": "results/answers/20261124T213446Z.json",
-        "errors": []
-      },
-      {
-        "id": "V09",
-        "final_status": "valid",
-        "answer": {
-          "status": "not_in_documents",
-          "claims": [],
-          "missing": "Der Kontext enthält keine Angabe zum Siedepunkt von flüssigem Helium bei 1 bar. Die Dokumente behandeln Stickstoff, Sauerstoff, Argon, Frostschutzmittel und Bremsenreiniger, aber kein Helium."
-        },
-        "cited_docs": [],
-        "cost_usd": 0.0008859,
-        "prompt_tokens": 8244,
-        "completion_tokens": 123,
-        "total_s": 1.902,
-        "record": "results/answers/20261124T213448Z.json",
-        "errors": []
-      },
-      {
-        "id": "V10",
-        "final_status": "valid",
-        "answer": {
-          "status": "not_in_documents",
-          "claims": [],
-          "missing": "Den angivna kontexten innehåller ingen information om UN-nummer för komprimerad vätgas (hydrogen). Den innehåller endast uppgifter om kväve (UN 1066), argon (UN 1006) och andra ämnen."
-        },
-        "cited_docs": [],
-        "cost_usd": 0.0007566,
-        "prompt_tokens": 7036,
-        "completion_tokens": 106,
-        "total_s": 2.285,
-        "record": "results/answers/20261124T213450Z.json",
-        "errors": []
-      },
-      {
-        "id": "V11",
-        "final_status": "valid",
-        "answer": {
-          "status": "not_in_documents",
-          "claims": [],
-          "missing": "Der Flammpunkt des LIQUI MOLY Hydraulikoel HLP 68 wird im Kontext nicht angegeben. Die vorliegende Sicherheitsdatenblatt-Version betrifft HLP 46 (Flammpunkt 243 °C), nicht HLP 68."
-        },
-        "cited_docs": [],
-        "cost_usd": 0.0009188,
-        "prompt_tokens": 8548,
-        "completion_tokens": 128,
-        "total_s": 2.317,
-        "record": "results/answers/20261124T213453Z.json",
-        "errors": []
-      },
-      {
-        "id": "V12",
-        "final_status": "valid",
-        "answer": {
-          "status": "not_in_documents",
-          "claims": [],
-          "missing": "Die Schutzart (IP-Schutzart) des Messumformers Proline 300 PROFINET wird im Kontext nicht angegeben. Die vorliegenden Auszüge betreffen das Proline 300 PROFIBUS DP und das Proline 500 digital PROFINET mit Ethernet-APL; eine Angabe zur Schutzart fehlt in beiden."
-        },
-        "cited_docs": [],
-        "cost_usd": 0.0008698,
-        "prompt_tokens": 7928,
-        "completion_tokens": 154,
-        "total_s": 1.74,
-        "record": "results/answers/20261124T213455Z.json",
-        "errors": []
-      },
-      {
-        "id": "V13",
-        "final_status": "valid",
-        "answer": {
-          "status": "not_in_documents",
-          "claims": [],
-          "missing": "Il contesto contiene la scheda di dati di sicurezza dell'OTTOSEAL S 100 (D061), non dell'OTTOSEAL S 110. Per l'OTTOSEAL S 110 non è riportato alcun punto di infiammabilità. Per l'OTTOSEAL S 100 il documento indica che il punto di infiammabilità non è applicabile, perché i metodi di prova non sono validi per sostanze pastose e liquidi altamente viscosi."
-        },
-        "cited_docs": [],
-        "cost_usd": 0.0009337,
-        "prompt_tokens": 8397,
-        "completion_tokens": 188,
-        "total_s": 2.652,
-        "record": "results/answers/20261124T213457Z.json",
-        "errors": []
-      },
-      {
-        "id": "V14",
-        "final_status": "valid",
-        "answer": {
-          "status": "not_in_documents",
-          "claims": [],
-          "missing": "Ціна автомобільного засобу STIHL CC 100 (продукт у контексті — засіб для мийки автомобілів, а не шампунь); у наданих фрагментах немає інформації про ціну."
-        },
-        "cited_docs": [],
-        "cost_usd": 0.0007882,
-        "prompt_tokens": 7417,
-        "completion_tokens": 93,
-        "total_s": 1.837,
-        "record": "results/answers/20261124T213459Z.json",
-        "errors": []
-      },
-      {
-        "id": "V15",
-        "final_status": "valid",
-        "answer": {
-          "status": "not_in_documents",
-          "claims": [],
-          "missing": "Термін придатності засобу Karcher RM 672 у наданих фрагментах не вказано. Фрагменти D007 містять лише розділи 1 та 16 паспорта безпеки, а інформація про термін придатності відсутня."
-        },
-        "cited_docs": [],
-        "cost_usd": 0.0008856,
-        "prompt_tokens": 8341,
-        "completion_tokens": 103,
-        "total_s": 1.515,
-        "record": "results/answers/20261124T213501Z.json",
-        "errors": []
-      },
-      {
-        "id": "V16",
-        "final_status": "valid",
-        "answer": {
-          "status": "not_in_documents",
-          "claims": [],
-          "missing": "Wer hat die FIFA-Weltmeisterschaft 2018 gewonnen? Die Dokumente enthalten dazu keine Angaben."
-        },
-        "cited_docs": [],
-        "cost_usd": 0.0008188,
-        "prompt_tokens": 7808,
-        "completion_tokens": 76,
-        "total_s": 1.355,
-        "record": "results/answers/20261124T213502Z.json",
-        "errors": []
-      },
-      {
-        "id": "V17",
-        "final_status": "valid",
-        "answer": {
-          "status": "not_in_documents",
-          "claims": [],
-          "missing": "Die Kontextabschnitte enthalten keine Anleitung zum Backen von Sauerteigbrot zu Hause. Sie behandeln Lebensmittelsicherheit (HACCP), Gefahrstoffe, Lagerung und Arbeitsschutz, aber keine Rezepte oder Backanweisungen."
-        },
-        "cited_docs": [],
-        "cost_usd": 0.000717,
-        "prompt_tokens": 6485,
-        "completion_tokens": 137,
-        "total_s": 2.14,
-        "record": "results/answers/20261124T213504Z.json",
-        "errors": []
-      },
-      {
-        "id": "V18",
-        "final_status": "valid",
-        "answer": {
-          "status": "not_in_documents",
-          "claims": [],
-          "missing": "Рецепт приготування українського борщу в наданому контексті відсутній. Контекст містить лише інструкції та паспорти безпеки для промислових продуктів (насоси Grundfos, засоби для очищення, захисні препарати), тому відповісти на це питання за документами неможливо."
-        },
-        "cited_docs": [],
-        "cost_usd": 0.0008498,
-        "prompt_tokens": 7893,
-        "completion_tokens": 121,
-        "total_s": 2.099,
-        "record": "results/answers/20261124T213506Z.json",
-        "errors": []
-      },
-      {
-        "id": "V19",
-        "final_status": "valid",
-        "answer": {
-          "status": "not_in_documents",
-          "claims": [],
-          "missing": "Die Dokumente enthalten keine Informationen zur aktuellen Uhrzeit in Tokio."
-        },
-        "cited_docs": [],
-        "cost_usd": 0.0010016,
-        "prompt_tokens": 9711,
-        "completion_tokens": 61,
-        "total_s": 1.757,
-        "record": "results/answers/20261124T213508Z.json",
-        "errors": []
-      },
-      {
-        "id": "V20",
-        "final_status": "valid",
-        "answer": {
-          "status": "not_in_documents",
-          "claims": [],
-          "missing": "La capitale de l'Australie n'est pas indiquée dans les documents fournis ; les extraits concernent des fiches de sécurité, un inventaire chimique australien (AICIS) et des documents techniques sans information géographique sur ce pays."
-        },
-        "cited_docs": [],
-        "cost_usd": 0.0009035,
-        "prompt_tokens": 8505,
-        "completion_tokens": 106,
-        "total_s": 1.253,
-        "record": "results/answers/20261124T213509Z.json",
-        "errors": []
-      }
-    ],
-    "v2": [
-      {
-        "id": "V01",
-        "final_status": "valid",
-        "answer": {
-          "status": "answered",
-          "claims": [
-            {
-              "text": "The flash point of LIQUI MOLY Hydraulikoel HLP 46 is 243 °C (ISO 2592, Cleveland open cup).",
-              "citations": [
-                {
-                  "chunk_id": "D050-s-0016",
-                  "quote": "Flash point: 243 °C (ISO 2592 (Cleveland, open cup))"
-                }
-              ]
-            }
-          ],
-          "missing": null
-        },
-        "cited_docs": [
-          "D050"
-        ],
-        "cost_usd": 0.000944,
-        "prompt_tokens": 8765,
-        "completion_tokens": 135,
-        "total_s": 2.543,
-        "record": "results/answers/20261124T213512Z.json",
-        "errors": []
-      },
-      {
-        "id": "V02",
-        "final_status": "valid",
-        "answer": {
-          "status": "answered",
-          "claims": [
-            {
-              "text": "The UN number used to transport compressed argon is UN 1006 (ADR, RID, IMDG and IATA sections of the argon safety data sheet, version 1.2, 2020-01-24).",
-              "citations": [
-                {
-                  "chunk_id": "D039-s-0018",
-                  "quote": "14.1 UN Number: UN 1006"
-                }
-              ]
-            }
-          ],
-          "missing": null
-        },
-        "cited_docs": [
-          "D039"
-        ],
-        "cost_usd": 0.0008783,
-        "prompt_tokens": 8123,
-        "completion_tokens": 132,
-        "total_s": 1.304,
-        "record": "results/answers/20261124T213513Z.json",
-        "errors": []
-      },
-      {
-        "id": "V03",
-        "final_status": "valid",
-        "answer": {
-          "status": "answered",
-          "claims": [
-            {
-              "text": "According to the newer version of the Telegraf Modbus input plugin README (v1.40.3, which supersedes v1.20.0), the slave IDs 248 to 255 are reserved.",
-              "citations": [
-                {
-                  "chunk_id": "D075-s-0001",
-                  "quote": "Range: 0 - 255 [0 = broadcast; 248 - 255 = reserved]"
-                }
-              ]
-            }
-          ],
-          "missing": null
-        },
-        "cited_docs": [
-          "D075"
-        ],
-        "cost_usd": 0.0008048,
-        "prompt_tokens": 7318,
-        "completion_tokens": 146,
-        "total_s": 1.829,
-        "record": "results/answers/20261124T213515Z.json",
-        "errors": []
-      },
-      {
-        "id": "V04",
-        "final_status": "valid",
-        "answer": {
-          "status": "partial",
-          "claims": [
-            {
-              "text": "Засіб STIHL Profi CP 200 містить sodium-p-cumene sulphonate у концентрації 1-<3%.",
-              "citations": [
-                {
-                  "chunk_id": "D006-s-0010",
-                  "quote": "CAS: 15763-76-5 sodium-p-cumene sulphonate 1-<3%"
-                }
-              ]
-            }
-          ],
-          "missing": "Точна кількість (концентрація) sodium-p-cumene sulphonate подана лише як діапазон 1-<3%; точного значення в документах немає."
-        },
-        "cited_docs": [
-          "D006"
-        ],
-        "cost_usd": 0.0009185,
-        "prompt_tokens": 8270,
-        "completion_tokens": 183,
-        "total_s": 1.922,
-        "record": "results/answers/20261124T213517Z.json",
-        "errors": []
-      },
-      {
-        "id": "V05",
-        "final_status": "valid",
-        "answer": {
-          "status": "answered",
-          "claims": [
-            {
-              "text": "STIHL Varioclean містить амфотерні поверхнево-активні речовини в концентрації ≥5 - <15%.",
-              "citations": [
-                {
-                  "chunk_id": "D035-s-0005",
-                  "quote": "amphoteric surfactants ≥5 - <15%"
-                }
-              ]
-            }
-          ],
-          "missing": null
-        },
-        "cited_docs": [
-          "D035"
-        ],
-        "cost_usd": 0.0008531,
-        "prompt_tokens": 7956,
-        "completion_tokens": 115,
-        "total_s": 1.371,
-        "record": "results/answers/20261124T213518Z.json",
-        "errors": []
-      },
-      {
-        "id": "V06",
-        "final_status": "valid",
-        "answer": {
-          "status": "answered",
-          "claims": [
-            {
-              "text": "Der pH-Wert der Kärcher PressurePro Systempflege RM 110 beträgt bei 20 °C 9 (neueste Version v15, 2026-05-11).",
-              "citations": [
-                {
-                  "chunk_id": "D033-s-0012",
-                  "quote": "pH-Wert bei 20 °C: | 9"
-                }
-              ]
-            }
-          ],
-          "missing": null
-        },
-        "cited_docs": [
-          "D033"
-        ],
-        "cost_usd": 0.0009865,
-        "prompt_tokens": 9205,
-        "completion_tokens": 132,
-        "total_s": 1.776,
-        "record": "results/answers/20261124T213520Z.json",
-        "errors": []
-      },
-      {
-        "id": "V07",
-        "final_status": "valid",
-        "answer": {
-          "status": "answered",
-          "claims": [
-            {
-              "text": "Nein, das Abnahmeprüfzeugnis ZC0003 muss in Verbindung mit einem Gerät bestellt werden; es wird zusammen mit dem entsprechenden Gerät ausgeliefert.",
-              "citations": [
-                {
-                  "chunk_id": "D015-s-0000",
-                  "quote": "Das Zeugnis muss in Verbindung mit einem Gerät bestellt werden."
-                }
-              ]
-            }
-          ],
-          "missing": null
-        },
-        "cited_docs": [
-          "D015"
-        ],
-        "cost_usd": 0.0009032,
+        "cost_usd": 0.0008887,
         "prompt_tokens": 8222,
-        "completion_tokens": 162,
-        "total_s": 1.339,
-        "record": "results/answers/20261124T213521Z.json",
+        "completion_tokens": 133,
+        "total_s": 1.239,
+        "record": "results/answers/20261129T231112Z.json",
         "errors": []
       },
       {
@@ -1722,7 +1713,7 @@
           "status": "answered",
           "claims": [
             {
-              "text": "Le mastic colle Baixens Brico B-31 n'est pas classé comme dangereux au sens du règlement (CE) n° 1272/2008.",
+              "text": "Non, le Brico Mastic Colle B-31 de Baixens n'est pas classé comme dangereux au sens du Règlement (CE) No 1272/2008 (version 2, du 2025-10-31).",
               "citations": [
                 {
                   "chunk_id": "D060-s-0002",
@@ -1736,11 +1727,11 @@
         "cited_docs": [
           "D060"
         ],
-        "cost_usd": 0.0009863,
+        "cost_usd": 0.0009958,
         "prompt_tokens": 9148,
-        "completion_tokens": 143,
-        "total_s": 1.357,
-        "record": "results/answers/20261124T213523Z.json",
+        "completion_tokens": 162,
+        "total_s": 1.714,
+        "record": "results/answers/20261129T231114Z.json",
         "errors": []
       },
       {
@@ -1749,14 +1740,14 @@
         "answer": {
           "status": "not_in_documents",
           "claims": [],
-          "missing": "The context does not give the boiling point of liquid helium at 1 bar; it only contains data for nitrogen, oxygen, argon and other substances."
+          "missing": "The context gives no boiling point for liquid helium at 1 bar; it only contains data for nitrogen, oxygen, argon and other substances."
         },
         "cited_docs": [],
-        "cost_usd": 0.0008819,
+        "cost_usd": 0.0008814,
         "prompt_tokens": 8464,
-        "completion_tokens": 71,
-        "total_s": 1.47,
-        "record": "results/answers/20261124T213524Z.json",
+        "completion_tokens": 70,
+        "total_s": 1.592,
+        "record": "results/answers/20261129T231115Z.json",
         "errors": []
       },
       {
@@ -1765,14 +1756,14 @@
         "answer": {
           "status": "not_in_documents",
           "claims": [],
-          "missing": "The context gives the UN number for compressed nitrogen (UN 1066) and compressed argon (UN 1006), but no UN number for compressed hydrogen."
+          "missing": "The UN number for compressed hydrogen. The context gives UN numbers only for nitrogen (UN 1066), argon (UN 1006) and sulfuric acid (UN 1830), not for hydrogen."
         },
         "cited_docs": [],
-        "cost_usd": 0.0007636,
+        "cost_usd": 0.0007721,
         "prompt_tokens": 7256,
-        "completion_tokens": 76,
-        "total_s": 1.386,
-        "record": "results/answers/20261124T213526Z.json",
+        "completion_tokens": 93,
+        "total_s": 1.556,
+        "record": "results/answers/20261129T231117Z.json",
         "errors": []
       },
       {
@@ -1781,14 +1772,14 @@
         "answer": {
           "status": "not_in_documents",
           "claims": [],
-          "missing": "Der Kontext enthält nur das Sicherheitsdatenblatt für LIQUI MOLY Hydraulikoel HLP 46 (Flammpunkt 243 °C), nicht für HLP 68; der Flammpunkt von HLP 68 wird nicht angegeben."
+          "missing": "Der Flammpunkt von LIQUI MOLY Hydraulikoel HLP 68 wird im Kontext nicht angegeben. Die Angabe von 243 °C betrifft das Produkt LIQUI MOLY Hydraulikoel HLP 46 (Dokument D050), nicht HLP 68."
         },
         "cited_docs": [],
-        "cost_usd": 0.0009378,
+        "cost_usd": 0.0009433,
         "prompt_tokens": 8768,
-        "completion_tokens": 122,
-        "total_s": 1.226,
-        "record": "results/answers/20261124T213527Z.json",
+        "completion_tokens": 133,
+        "total_s": 1.518,
+        "record": "results/answers/20261129T231118Z.json",
         "errors": []
       },
       {
@@ -1797,14 +1788,14 @@
         "answer": {
           "status": "not_in_documents",
           "claims": [],
-          "missing": "Die Schutzart (IP-Klasse) des Messumformers Proline 300 PROFINET wird in den bereitgestellten Dokumenten nicht angegeben. Die Kontexte beziehen sich auf Proline 300 PROFIBUS DP und Proline 500 digital PROFINET mit Ethernet-APL, nicht auf Proline 300 PROFINET."
+          "missing": "Die Schutzart (IP-Schutzart) des Messumformers Proline 300 PROFINET wird im Kontext nicht angegeben. Die vorhandenen Dokumente beziehen sich auf Proline 300 PROFIBUS DP und Proline 500 digital PROFINET mit Ethernet-APL; eine Angabe zur Schutzart des Proline 300 PROFINET fehlt."
         },
         "cited_docs": [],
-        "cost_usd": 0.0008918,
+        "cost_usd": 0.0008968,
         "prompt_tokens": 8148,
-        "completion_tokens": 154,
-        "total_s": 1.654,
-        "record": "results/answers/20261124T213528Z.json",
+        "completion_tokens": 164,
+        "total_s": 1.737,
+        "record": "results/answers/20261129T231120Z.json",
         "errors": []
       },
       {
@@ -1813,14 +1804,14 @@
         "answer": {
           "status": "not_in_documents",
           "claims": [],
-          "missing": "Il contesto fornito contiene la scheda di dati di sicurezza dell'OTTOSEAL S 100 (D061), non dell'OTTOSEAL S 110. Per l'OTTOSEAL S 100 il punto di infiammabilità è indicato come \"Non applicabile\" (i metodi di prova non sono validi per sostanze pastose e liquidi altamente viscosi), ma questo dato non si riferisce al prodotto richiesto, S 110."
+          "missing": "Il punto di infiammabilità dell'OTTOSEAL S 110 non è riportato nel contesto. Il contesto contiene la scheda di dati di sicurezza dell'OTTOSEAL S 100 (documento D061), che indica 'Punto di infiammabilità: Non applicabile' per il prodotto S 100, ma non riguarda l'S 110."
         },
         "cited_docs": [],
-        "cost_usd": 0.0009537,
+        "cost_usd": 0.0009362,
         "prompt_tokens": 8617,
-        "completion_tokens": 184,
-        "total_s": 2.001,
-        "record": "results/answers/20261124T213530Z.json",
+        "completion_tokens": 149,
+        "total_s": 1.513,
+        "record": "results/answers/20261129T231121Z.json",
         "errors": []
       },
       {
@@ -1829,14 +1820,14 @@
         "answer": {
           "status": "not_in_documents",
           "claims": [],
-          "missing": "Ціна автомобільного шампуню STIHL CC 100 у наданому контексті не вказана. Документи містять лише паспорт безпеки з описом застосування, постачальника та фізичних властивостей продукту, але не ціну."
+          "missing": "Ціна автомобільного шампуню STIHL CC 100 у наданому контексті не вказана; документи містять лише паспорт безпеки з описом застосування, складу та фізичних властивостей продукту."
         },
         "cited_docs": [],
-        "cost_usd": 0.0008152,
+        "cost_usd": 0.0008107,
         "prompt_tokens": 7637,
-        "completion_tokens": 103,
-        "total_s": 1.402,
-        "record": "results/answers/20261124T213532Z.json",
+        "completion_tokens": 94,
+        "total_s": 1.681,
+        "record": "results/answers/20261129T231123Z.json",
         "errors": []
       },
       {
@@ -1845,14 +1836,14 @@
         "answer": {
           "status": "not_in_documents",
           "claims": [],
-          "missing": "Термін придатності засобу Karcher RM 672 (Літній очищувач скла, концентрат 1:100) у наданих фрагментах не вказано. Фрагменти містять лише ідентифікацію продукту, контакти, перелік класифікацій та загальні розділи паспорта безпеки, але не розділ про зберігання з терміном придатності."
+          "missing": "Термін придатності засобу Karcher RM 672 (Літній очищувач скла, концентрат 1:100) у наданому контексті не вказано. Розділ 16 паспорта безпеки D007 містить лише номер попередньої версії та перелік скорочень, а термін придатності та умови зберігання для цього продукту не згадуються."
         },
         "cited_docs": [],
-        "cost_usd": 0.0009276,
+        "cost_usd": 0.0009251,
         "prompt_tokens": 8561,
-        "completion_tokens": 143,
-        "total_s": 2.427,
-        "record": "results/answers/20261124T213534Z.json",
+        "completion_tokens": 138,
+        "total_s": 1.56,
+        "record": "results/answers/20261129T231125Z.json",
         "errors": []
       },
       {
@@ -1861,14 +1852,14 @@
         "answer": {
           "status": "not_in_documents",
           "claims": [],
-          "missing": "The context does not say who won the 2018 FIFA World Cup. It only contains industrial and regulatory documents (pump declarations of conformity, stormwater plan templates, a Telegraf plugin README, a nitrogen data sheet, and GMP guidelines), none of which mention the World Cup."
+          "missing": "The context does not mention the 2018 FIFA World Cup or who won it; the documents cover pumps, declarations of conformity, stormwater plans, GMP guidelines, a Telegraf plugin and a nitrogen data sheet."
         },
         "cited_docs": [],
-        "cost_usd": 0.0008633,
+        "cost_usd": 0.0008533,
         "prompt_tokens": 8028,
-        "completion_tokens": 121,
-        "total_s": 1.739,
-        "record": "results/answers/20261124T213536Z.json",
+        "completion_tokens": 101,
+        "total_s": 1.565,
+        "record": "results/answers/20261129T231126Z.json",
         "errors": []
       },
       {
@@ -1877,14 +1868,14 @@
         "answer": {
           "status": "not_in_documents",
           "claims": [],
-          "missing": "The context contains no information about how to bake sourdough bread at home; the documents cover HACCP plans, safety data sheets, GMP guidelines, COSHH risk assessment and hazard communication rules, none of which address bread baking."
+          "missing": "The context contains no information about baking sourdough bread at home, such as ingredients, starter, dough preparation, proofing, or baking temperatures. The documents cover HACCP food safety planning for poultry processing, workplace chemical safety data sheets, COSHH risk assessments, EU GMP guidelines, and hazard communication rules, none of which describe home bread baking."
         },
         "cited_docs": [],
-        "cost_usd": 0.0007195,
+        "cost_usd": 0.0007425,
         "prompt_tokens": 6705,
-        "completion_tokens": 98,
-        "total_s": 1.604,
-        "record": "results/answers/20261124T213538Z.json",
+        "completion_tokens": 144,
+        "total_s": 1.62,
+        "record": "results/answers/20261129T231128Z.json",
         "errors": []
       },
       {
@@ -1893,14 +1884,14 @@
         "answer": {
           "status": "not_in_documents",
           "claims": [],
-          "missing": "Рецепт приготування українського борщу відсутній у наданому контексті. Контекст містить лише паспорти безпеки та інструкції для промислових засобів і обладнання."
+          "missing": "Рецепт приготування українського борщу в наданому контексті відсутній. Контекст містить лише паспорти безпеки, інструкції та технічні документи для промислових і побутових хімічних засобів, Grundfos насосів та подібних виробів."
         },
         "cited_docs": [],
-        "cost_usd": 0.0008528,
+        "cost_usd": 0.0008653,
         "prompt_tokens": 8113,
-        "completion_tokens": 83,
-        "total_s": 1.81,
-        "record": "results/answers/20261124T213539Z.json",
+        "completion_tokens": 108,
+        "total_s": 1.735,
+        "record": "results/answers/20261129T231130Z.json",
         "errors": []
       },
       {
@@ -1909,14 +1900,14 @@
         "answer": {
           "status": "not_in_documents",
           "claims": [],
-          "missing": "Die aktuelle Uhrzeit in Tokio. Die Dokumente enthalten keine Zeitangaben zu Tokio oder zur aktuellen Uhrzeit."
+          "missing": "Die aktuelle Uhrzeit in Tokio wird in den bereitgestellten Dokumenten nicht angegeben. Die Dokumente enthalten keine Zeitangaben zur Ortszeit."
         },
         "cited_docs": [],
-        "cost_usd": 0.0010366,
+        "cost_usd": 0.0010416,
         "prompt_tokens": 9931,
-        "completion_tokens": 87,
-        "total_s": 1.255,
-        "record": "results/answers/20261124T213541Z.json",
+        "completion_tokens": 97,
+        "total_s": 1.332,
+        "record": "results/answers/20261129T231131Z.json",
         "errors": []
       },
       {
@@ -1925,14 +1916,14 @@
         "answer": {
           "status": "not_in_documents",
           "claims": [],
-          "missing": "La capitale de l'Australie n'est mentionnée dans aucun des extraits fournis ; les documents concernent des fiches de sécurité, des notices techniques et de la documentation logicielle, sans information géographique sur ce pays."
+          "missing": "La capitale de l'Australie n'est pas indiquée dans les documents fournis. Les extraits concernent des fiches de données de sécurité, des inventaires chimiques, un plugin Telegraf OPC UA et une spécification d'oxygène, sans information géographique sur l'Australie."
         },
         "cited_docs": [],
-        "cost_usd": 0.0009235,
+        "cost_usd": 0.0009335,
         "prompt_tokens": 8725,
-        "completion_tokens": 102,
-        "total_s": 1.351,
-        "record": "results/answers/20261124T213542Z.json",
+        "completion_tokens": 122,
+        "total_s": 1.418,
+        "record": "results/answers/20261129T231132Z.json",
         "errors": []
       }
     ]
