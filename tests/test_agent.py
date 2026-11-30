@@ -359,6 +359,8 @@ def test_the_limit_check_counts_2_characters_per_token_to_stay_on_the_safe_side(
 def test_saved_traces_are_never_overwritten(tmp_path):
     first, second = save_trace({"a": 1}, tmp_path), save_trace({"a": 2}, tmp_path)
     assert first != second and json.loads(first.read_text())["a"] == 1
+    named = [save_trace({"a": n}, tmp_path, name="A01-1") for n in (1, 2)]
+    assert [p.name for p in named] == ["A01-1.json", "A01-1_2.json"]
 
 
 def test_partial_from_code_lists_the_registry_records_seen():
@@ -389,21 +391,33 @@ def test_partial_from_code_without_tools():
 
 
 def test_the_stage_3_guard_counts_traces_and_the_smoke_file(tmp_path):
+    none = tmp_path / "no_eval_runs"
     (tmp_path / "traces").mkdir()
     (tmp_path / "smoke").mkdir()
     (tmp_path / "traces" / "a.json").write_text(json.dumps({"totals": {"cost_usd": 2.5}}))
     smoke = {"calls": [{"response": {"cost_usd": 0.0001}}, {"response": {"cost_usd": None}}]}
     (tmp_path / "smoke" / "tool_call.json").write_text(json.dumps(smoke))
-    assert spent_on_agent(tmp_path) == pytest.approx(2.5001)
+    assert spent_on_agent(tmp_path, none) == pytest.approx(2.5001)
     config = load_config()
-    assert check_agent_budget(config, tmp_path) == pytest.approx(2.5001)
+    assert check_agent_budget(config, tmp_path, none) == pytest.approx(2.5001)
     (tmp_path / "traces" / "b.json").write_text(json.dumps({"totals": {"cost_usd": 2.5}}))
     with pytest.raises(AgentBudgetExceeded, match="stop_at_usd"):
-        check_agent_budget(config, tmp_path)
+        check_agent_budget(config, tmp_path, none)
+
+
+def test_the_guard_counts_task_set_traces_but_not_the_run_file(tmp_path):
+    # S3-14: eval traces are committed in evals/results/agent/runs/<run>/traces/ and counted once
+    runs = tmp_path / "runs"
+    (runs / "20261130T000000Z" / "traces").mkdir(parents=True)
+    trace = {"totals": {"cost_usd": 0.25}}
+    (runs / "20261130T000000Z" / "traces" / "A01-1.json").write_text(json.dumps(trace))
+    run_file = {"totals": {"cost_usd": 9.0}}  # never counted, whatever it holds
+    (runs / "20261130T000000Z" / "run.json").write_text(json.dumps(run_file))
+    assert spent_on_agent(tmp_path / "missing", runs) == pytest.approx(0.25)
 
 
 def test_no_logs_cost_nothing(tmp_path):
-    assert spent_on_agent(tmp_path / "missing") == 0.0
+    assert spent_on_agent(tmp_path / "missing", tmp_path / "missing_runs") == 0.0
 
 
 def test_agent_settings_load_and_limits_follow_them():

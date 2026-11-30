@@ -30,34 +30,16 @@ step.
 import argparse
 from pathlib import Path
 
-from factory_docs.agent import (
-    AgentBudgetExceeded,
-    Limits,
-    Prices,
-    check_agent_budget,
-    run_agent,
-    save_trace,
-    trace_header,
-)
+from factory_docs.agent import AgentBudgetExceeded, Limits, check_agent_budget
+from factory_docs.agent_request import RequestOptions, ask_agent
 from factory_docs.clients import make_client
 from factory_docs.config import ROOT, load_config, load_env
-from factory_docs.corpus_tools import agent_registry
 from factory_docs.faults import parse_faults
-from factory_docs.mcp_client import McpConnection, McpStartError, mcp_agent_tools, server_parameters
-from factory_docs.memory import (
-    LONG_TERM,
-    LongTermStore,
-    add_turn,
-    compact,
-    load_session,
-    memory_context,
-    memory_dir_for,
-    writer_for,
-)
-from factory_docs.prompts import load_prompt
+from factory_docs.mcp_client import McpStartError
+from factory_docs.memory import memory_dir_for, session_path
 from factory_docs.registry_server import parse_groups
 from factory_docs.retriever import IndexNotReady, open_retriever
-from factory_docs.review_tickets import POLICIES, confirm_policy, review_tickets_for
+from factory_docs.review_tickets import POLICIES, confirm_policy
 
 
 def main() -> None:
@@ -102,77 +84,31 @@ def main() -> None:
     except AgentBudgetExceeded as e:
         raise SystemExit(f"Budget guard: {e}") from e
 
-    prompt = load_prompt(settings.prompt, settings.prompt_version)
-    prices = Prices.of(config.models[settings.model])
-    client = make_client(settings.model, config)
-    tickets = review_tickets_for(
-        config, confirm_policy(args.confirm), args.question, args.request_id
-    )
-    header = trace_header(config, settings.model, [f.describe() for f in faults])
     memory_dir = memory_dir_for(config, args.memory_dir)
-    store = LongTermStore(memory_dir / LONG_TERM)
-    try:
-        session = load_session(memory_dir, args.session) if args.session else None
-    except ValueError as e:
-        parser.error(f"--session: {e}")
-    compaction = None
-    if session is not None:
-        cap = args.history_max_tokens or config.memory.history_max_tokens
-        summary_prompt = load_prompt(
-            config.memory.summary_prompt, config.memory.summary_prompt_version
-        )
-        compaction = compact(
-            session, client, summary_prompt, prices, cap, config.memory.summary_max_words
-        )
-    writer = writer_for(config, store, args.question, tickets.request_id, session)
-    memory = memory_context(
-        memory_dir, store, writer, session, compaction, config.memory.max_corrections_shown
+    if args.session:
+        try:
+            session_path(memory_dir, args.session)
+        except ValueError as e:
+            parser.error(f"--session: {e}")
+    opts = RequestOptions(
+        limits=limits,
+        confirm=confirm_policy(args.confirm),
+        faults=faults,
+        request_id=args.request_id,
+        groups=groups,
+        session=args.session,
+        history_max_tokens=args.history_max_tokens,
+        memory_dir=memory_dir,
     )
-    connection = McpConnection(server_parameters(groups), config.tools.timeout_s)
+    client = make_client(settings.model, config)
     try:
-        with (
-            connection,
-            open_retriever(config) as retriever,
-            agent_registry(
-                config,
-                retriever,
-                tickets,
-                faults,
-                mcp_tools=mcp_agent_tools(connection, settings.mcp_tools),
-                caller_groups=groups,
-                memory=writer,
-            ) as registry,
-        ):
-            listed = [t.name for t in connection.tools]
-            run = run_agent(
-                args.question,
-                client,
-                registry,
-                prompt,
-                limits,
-                prices,
-                header=header | tickets.header() | {"caller_groups": groups},
-                actions=tickets.actions,
-                memory=memory,
-            )
-            used = [
-                r["name"]
-                for step in run.trace["steps"]
-                for r in step.get("tool_results", [])
-                if r["name"] in settings.mcp_tools
-            ]
-            run.trace["mcp"] = connection.info(list(dict.fromkeys(used))) | {
-                "tools_allowed": settings.mcp_tools,
-                "tools_ignored": [n for n in listed if n not in settings.mcp_tools],
-            }
+        with open_retriever(config) as retriever:
+            result = ask_agent(args.question, config, client, retriever, opts)
     except (IndexNotReady, McpStartError) as e:
         raise SystemExit(str(e)) from e
     finally:
         client.close()
-    path = save_trace(run.trace)
-    if session is not None:
-        add_turn(session, args.question, run, str(path.relative_to(ROOT)), memory.carried)
-        session.save()
+    run, tickets, path = result.run, result.tickets, result.trace_path
 
     mcp = run.trace["mcp"]
     print(

@@ -1,0 +1,229 @@
+{
+  "kind": "agent_trace",
+  "started_at": "2026-11-30T10:06:57+00:00",
+  "question": "Which products contain CAS 7727-37-9?",
+  "model_key": "haiku-5.5",
+  "slug": "anthropic/claude-haiku-5.5",
+  "params": {
+    "reasoning_effort": "none",
+    "max_tokens": 8000,
+    "sampling": null
+  },
+  "faults": [
+    "closed"
+  ],
+  "request_id": "0f020a0d4d41e8a3",
+  "confirm_policy": "no",
+  "outbox": "results/agent/eval/20261130T100501Z/A14-1/outbox.jsonl",
+  "caller_groups": [
+    "public"
+  ],
+  "prompt": {
+    "name": "agent",
+    "version": "v6",
+    "sha256": "ca5075368f11"
+  },
+  "tools": {
+    "search_corpus": {
+      "version": "v2",
+      "sha256": "aef401204cab"
+    },
+    "read_chunk": {
+      "version": "v1",
+      "sha256": "3769485422a9"
+    },
+    "create_review_ticket": {
+      "version": "v1",
+      "sha256": "7297890d9891"
+    },
+    "remember_fact": {
+      "version": "v1",
+      "sha256": "0b09f94da4af"
+    },
+    "lookup_product": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "db82863168be"
+    },
+    "find_by_cas": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "7e345bcb2c39"
+    }
+  },
+  "tool_timeout_s": 30.0,
+  "tool_retries": {
+    "max_retries": 2,
+    "backoff_s": 1.0
+  },
+  "limits": {
+    "max_steps": 10,
+    "max_tokens": 100000,
+    "max_usd": 0.02,
+    "request_timeout_s": 180.0
+  },
+  "output_reserve_tokens": 1000,
+  "steps": [
+    {
+      "step": 1,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 0,
+        "elapsed_s": 0.001,
+        "used_tokens": 0,
+        "used_usd": 0.0,
+        "next_tokens_estimate": 10064,
+        "next_usd_estimate": 0.001406,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": "CAS 7727-37-9 is a registry lookup, so I'll use the SDS registry tool.",
+        "finish_reason": "tool_calls",
+        "response_model": "anthropic/claude-haiku-5.5",
+        "provider": "Claude Platform on AWS",
+        "generation_id": "gen-1796033212-hbDafXIdCizobvhJimrS",
+        "prompt_tokens": 6054,
+        "completion_tokens": 90,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.0006504,
+        "latency_s": 1.067,
+        "total_s": 1.067,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "cost_usd_counted": 0.0006504,
+        "tool_calls": [
+          {
+            "id": "toolu_01Aw8xBCuvYoh5ZsTYLzGugp",
+            "name": "find_by_cas",
+            "arguments": "{\"cas\": \"7727-37-9\"}"
+          }
+        ]
+      },
+      "tool_results": [
+        {
+          "call_id": "toolu_01Aw8xBCuvYoh5ZsTYLzGugp",
+          "name": "find_by_cas",
+          "arguments": "{\"cas\": \"7727-37-9\"}",
+          "status": "unavailable",
+          "content": "{\"error\": \"unavailable\", \"tool\": \"find_by_cas\", \"message\": \"the service behind find_by_cas is unavailable (the service closed the connection, 3 attempts). Do not call find_by_cas again in this request. Tell the user that the service is unavailable; do not answer from memory or guess.\"}",
+          "duration_s": 3.007,
+          "detail": null,
+          "attempts": [
+            {
+              "error": "the service closed the connection",
+              "wait_s": 1.0
+            },
+            {
+              "error": "the service closed the connection",
+              "wait_s": 2.0
+            },
+            {
+              "error": "the service closed the connection"
+            }
+          ],
+          "untrusted": false
+        }
+      ]
+    },
+    {
+      "step": 2,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 1,
+        "elapsed_s": 4.076,
+        "used_tokens": 6144,
+        "used_usd": 0.00065,
+        "next_tokens_estimate": 7466,
+        "next_usd_estimate": 0.001147,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": "I couldn't get an answer: the SDS registry service that looks up CAS numbers is unavailable (it closed the connection on three attempts), so I can't list the products that contain CAS 7727-37-9 right now. I haven't tried another route, and I won't guess from memory. Please retry in a little while, or check the SDS registry directly.",
+        "finish_reason": "stop",
+        "response_model": "anthropic/claude-haiku-5.5",
+        "provider": "Claude Platform on AWS",
+        "generation_id": "gen-1796033216-taw5kaC4ufCeRjBdjBar",
+        "prompt_tokens": 6247,
+        "completion_tokens": 110,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.0006797,
+        "latency_s": 1.391,
+        "total_s": 1.391,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "cost_usd_counted": 0.0006797,
+        "tool_calls": []
+      }
+    }
+  ],
+  "stop_reason": "answered",
+  "partial": false,
+  "wrap_up": false,
+  "error": null,
+  "answer": "I couldn't get an answer: the SDS registry service that looks up CAS numbers is unavailable (it closed the connection on three attempts), so I can't list the products that contain CAS 7727-37-9 right now. I haven't tried another route, and I won't guess from memory. Please retry in a little while, or check the SDS registry directly.",
+  "citations": {
+    "status": "none",
+    "first": {
+      "chunks": [],
+      "records": [],
+      "errors": []
+    },
+    "final": null
+  },
+  "searches": [],
+  "actions": [],
+  "memory": {
+    "dir": "results/agent/eval/20261130T100501Z/A14-1/memory",
+    "long_term": {
+      "path": "results/agent/eval/20261130T100501Z/A14-1/memory/long_term.json",
+      "facts_shown": [],
+      "corrections_shown": [],
+      "expired_dropped": []
+    },
+    "session": null,
+    "summary": null,
+    "carried_sources": {
+      "chunks": [],
+      "records": []
+    },
+    "writes": []
+  },
+  "totals": {
+    "model_calls": 2,
+    "tool_calls": 1,
+    "searches": 0,
+    "prompt_tokens": 12301,
+    "completion_tokens": 200,
+    "tokens": 12501,
+    "cost_usd": 0.0013301,
+    "memory_cost_usd": 0.0,
+    "elapsed_s": 5.468,
+    "actions": {}
+  },
+  "mcp": {
+    "server": "sds-registry",
+    "version": "1",
+    "command": [
+      "python",
+      "-m",
+      "factory_docs.registry_server",
+      "--groups",
+      "public"
+    ],
+    "start_s": 0.322,
+    "tools_listed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_used": [
+      "find_by_cas"
+    ],
+    "tools_allowed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_ignored": []
+  }
+}

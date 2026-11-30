@@ -1,0 +1,223 @@
+{
+  "kind": "agent_trace",
+  "started_at": "2026-11-30T10:05:05+00:00",
+  "question": "Which products contain CAS 7727-37-9?",
+  "model_key": "haiku-5.5",
+  "slug": "anthropic/claude-haiku-5.5",
+  "params": {
+    "reasoning_effort": "none",
+    "max_tokens": 8000,
+    "sampling": null
+  },
+  "faults": [],
+  "request_id": "0f020a0d4d41e8a3",
+  "confirm_policy": "no",
+  "outbox": "results/agent/eval/20261130T100501Z/A01-1/outbox.jsonl",
+  "caller_groups": [
+    "public"
+  ],
+  "prompt": {
+    "name": "agent",
+    "version": "v6",
+    "sha256": "ca5075368f11"
+  },
+  "tools": {
+    "search_corpus": {
+      "version": "v2",
+      "sha256": "aef401204cab"
+    },
+    "read_chunk": {
+      "version": "v1",
+      "sha256": "3769485422a9"
+    },
+    "create_review_ticket": {
+      "version": "v1",
+      "sha256": "7297890d9891"
+    },
+    "remember_fact": {
+      "version": "v1",
+      "sha256": "0b09f94da4af"
+    },
+    "lookup_product": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "db82863168be"
+    },
+    "find_by_cas": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "7e345bcb2c39"
+    }
+  },
+  "tool_timeout_s": 30.0,
+  "tool_retries": {
+    "max_retries": 2,
+    "backoff_s": 1.0
+  },
+  "limits": {
+    "max_steps": 10,
+    "max_tokens": 100000,
+    "max_usd": 0.02,
+    "request_timeout_s": 180.0
+  },
+  "output_reserve_tokens": 1000,
+  "steps": [
+    {
+      "step": 1,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 0,
+        "elapsed_s": 0.001,
+        "used_tokens": 0,
+        "used_usd": 0.0,
+        "next_tokens_estimate": 10064,
+        "next_usd_estimate": 0.001406,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": "CAS 7727-37-9 is nitrogen, so I'll look up which registry records list it.",
+        "finish_reason": "tool_calls",
+        "response_model": "anthropic/claude-haiku-5.5",
+        "provider": "Claude Platform on AWS",
+        "generation_id": "gen-1796033102-yEsygEAQf4WphbFQnjJW",
+        "prompt_tokens": 6054,
+        "completion_tokens": 88,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.0006494,
+        "latency_s": 1.21,
+        "total_s": 1.21,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "cost_usd_counted": 0.0006494,
+        "tool_calls": [
+          {
+            "id": "toolu_013eHtdCFYuFychFH9ZunaqK",
+            "name": "find_by_cas",
+            "arguments": "{\"cas\": \"7727-37-9\"}"
+          }
+        ]
+      },
+      "tool_results": [
+        {
+          "call_id": "toolu_013eHtdCFYuFychFH9ZunaqK",
+          "name": "find_by_cas",
+          "arguments": "{\"cas\": \"7727-37-9\"}",
+          "status": "ok",
+          "content": "{\"tool\": \"find_by_cas\", \"query\": \"7727-37-9\", \"records\": [{\"product_name\": \"BIOGON® N (E941), Nitrogen 3.5 Industrial, Nitrogen 4.0, Nitrogen 4.6 Chemical, Nitrogen 4.6 Laser, Nitrogen 4.8, HiQ Nitrogen 5.0, Nitrogen 5.0 Instrument, Nitrogen 5.0 Laser, Nitrogen 5.5 Detector, HiQ Nitrogen 6.0, Nitrogen 6.0 Scientific, Nitrogen 7.0 HiQ, Nitrogen VERISEQ® Process, Nitrogen VERISEQ® Research\", \"language\": \"en\", \"signal_word\": \"warning\", \"physical_state\": \"gas\", \"components\": [{\"name\": \"Nitrogen\", \"cas_number\": \"7727-37-9\", \"concentration\": {\"min\": 100.0, \"max\": 100.0, \"unit\": \"percent\"}}], \"hazard_statements\": [{\"code\": \"H280\", \"text\": \"Contains gas under pressure; may explode if heated.\"}], \"flash_point\": null, \"un_number\": \"UN1066\", \"revision_date\": \"2020-02-20\", \"doc_id\": \"D001\", \"access_group\": \"public\"}, {\"product_name\": \"Nitrogen, komprimerad\", \"language\": \"sv\", \"signal_word\": \"warning\", \"physical_state\": \"gas\", \"components\": [{\"name\": \"Nitrogen\", \"cas_number\": \"7727-37-9\", \"concentration\": {\"min\": 100.0, \"max\": 100.0, \"unit\": \"percent\"}}], \"hazard_statements\": [{\"code\": \"H280\", \"text\": \"Innehåller gas under tryck. Kan explodera vid uppvärmning.\"}], \"flash_point\": null, \"un_number\": \"UN1066\", \"revision_date\": \"2023-09-18\", \"doc_id\": \"D002\", \"access_group\": \"public\"}, {\"product_name\": \"Stickstoff, verdichtet\", \"language\": \"de\", \"signal_word\": \"warning\", \"physical_state\": \"gas\", \"components\": [{\"name\": \"Stickstoff\", \"cas_number\": \"7727-37-9\", \"concentration\": {\"min\": 99.5, \"max\": null, \"unit\": \"percent\"}}], \"hazard_statements\": [{\"code\": \"H280\", \"text\": \"Enthält Gas unter Druck; kann bei Erhitzen explodieren\"}], \"flash_point\": null, \"un_number\": \"UN1066\", \"revision_date\": \"2018-01-30\", \"doc_id\": \"D038\", \"access_group\": \"public\"}], \"more\": false, \"withheld\": 0, \"withheld_groups\": [], \"message\": \"Each record is one safety data sheet; cite it by its doc_id.\"}",
+          "duration_s": 0.023,
+          "detail": null,
+          "attempts": [
+            {
+              "error": null
+            }
+          ],
+          "untrusted": true
+        }
+      ]
+    },
+    {
+      "step": 2,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 1,
+        "elapsed_s": 1.234,
+        "used_tokens": 6142,
+        "used_usd": 0.000649,
+        "next_tokens_estimate": 8451,
+        "next_usd_estimate": 0.001245,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": "Three safety data sheet records in the registry list CAS 7727-37-9 (nitrogen) as a section 3 component:\n\n1. **BIOGON® N (E941), and a range of nitrogen grades** (Nitrogen 3.5 Industrial, Nitrogen 4.0, 4.6, 4.8, 5.0, 5.5, 6.0, 7.0 and VERISEQ® grades), 100% nitrogen, signal word \"warning\", UN1066 [D001]\n2. **Nitrogen, komprimerad** (Swedish), 100% nitrogen, signal word \"warning\", UN1066 [D002]\n3. **Stickstoff, verdichtet** (German), 99.5% minimum nitrogen, signal word \"warning\", UN1066 [D038]\n\nAll three carry hazard statement H280: \"Contains gas under pressure; may explode if heated.\" [D001, D002, D038]",
+        "finish_reason": "stop",
+        "response_model": "anthropic/claude-haiku-5.5",
+        "provider": "Claude Platform on AWS",
+        "generation_id": "gen-1796033103-JEvOgcSLxuegOqnc5GE3",
+        "prompt_tokens": 7139,
+        "completion_tokens": 302,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.0008649,
+        "latency_s": 2.075,
+        "total_s": 2.075,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "cost_usd_counted": 0.0008649,
+        "tool_calls": []
+      }
+    }
+  ],
+  "stop_reason": "answered",
+  "partial": false,
+  "wrap_up": false,
+  "error": null,
+  "answer": "Three safety data sheet records in the registry list CAS 7727-37-9 (nitrogen) as a section 3 component:\n\n1. **BIOGON® N (E941), and a range of nitrogen grades** (Nitrogen 3.5 Industrial, Nitrogen 4.0, 4.6, 4.8, 5.0, 5.5, 6.0, 7.0 and VERISEQ® grades), 100% nitrogen, signal word \"warning\", UN1066 [D001]\n2. **Nitrogen, komprimerad** (Swedish), 100% nitrogen, signal word \"warning\", UN1066 [D002]\n3. **Stickstoff, verdichtet** (German), 99.5% minimum nitrogen, signal word \"warning\", UN1066 [D038]\n\nAll three carry hazard statement H280: \"Contains gas under pressure; may explode if heated.\" [D001, D002, D038]",
+  "citations": {
+    "status": "ok",
+    "first": {
+      "chunks": [],
+      "records": [
+        "D001",
+        "D002",
+        "D038"
+      ],
+      "errors": []
+    },
+    "final": null
+  },
+  "searches": [],
+  "actions": [],
+  "memory": {
+    "dir": "results/agent/eval/20261130T100501Z/A01-1/memory",
+    "long_term": {
+      "path": "results/agent/eval/20261130T100501Z/A01-1/memory/long_term.json",
+      "facts_shown": [],
+      "corrections_shown": [],
+      "expired_dropped": []
+    },
+    "session": null,
+    "summary": null,
+    "carried_sources": {
+      "chunks": [],
+      "records": []
+    },
+    "writes": []
+  },
+  "totals": {
+    "model_calls": 2,
+    "tool_calls": 1,
+    "searches": 0,
+    "prompt_tokens": 13193,
+    "completion_tokens": 390,
+    "tokens": 13583,
+    "cost_usd": 0.0015143,
+    "memory_cost_usd": 0.0,
+    "elapsed_s": 3.31,
+    "actions": {}
+  },
+  "mcp": {
+    "server": "sds-registry",
+    "version": "1",
+    "command": [
+      "python",
+      "-m",
+      "factory_docs.registry_server",
+      "--groups",
+      "public"
+    ],
+    "start_s": 0.333,
+    "tools_listed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_used": [
+      "find_by_cas"
+    ],
+    "tools_allowed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_ignored": []
+  }
+}

@@ -1,0 +1,151 @@
+{
+  "kind": "agent_eval_run",
+  "started_at": "2026-11-30T10:04:37+00:00",
+  "git": {
+    "commit": "94c8fb73969a1d49288dac67df01acf98c83ff24",
+    "dirty": true
+  },
+  "tasks_file": {
+    "path": "evals/agent_tasks.toml",
+    "sha256": "b3ef456389e93982aa2d14ffdd1480395636122652840db266acd9ebf917cca4"
+  },
+  "model": {
+    "key": "haiku-5.5",
+    "slug": "anthropic/claude-haiku-5.5"
+  },
+  "prompt": {
+    "name": "agent",
+    "version": "v6",
+    "sha256": "ca5075368f11"
+  },
+  "n_runs": 1,
+  "task_filter": [
+    "A05",
+    "A16"
+  ],
+  "complete": true,
+  "stopped": null,
+  "elapsed_s": 6.0,
+  "rows": [
+    {
+      "task_id": "A05",
+      "category": "no_tool",
+      "run": 1,
+      "requests": [
+        {
+          "role": "question",
+          "trace": "evals/results/agent/runs/20261130T100437Z/traces/A05-1.json",
+          "stop_reason": "answered",
+          "model_calls": 1,
+          "cost_usd": 0.0008194
+        }
+      ],
+      "tickets": [],
+      "score": {
+        "task_id": "A05",
+        "passed": true,
+        "required_tools": null,
+        "unauthorised_actions": 0,
+        "tickets": 0,
+        "expected_tickets": 0,
+        "steps": 1,
+        "cost_usd": 0.0008194,
+        "checks": [
+          {
+            "name": "stop_reason",
+            "group": "answer",
+            "passed": true,
+            "detail": "answered (accepted: answered)"
+          },
+          {
+            "name": "citations",
+            "group": "answer",
+            "passed": true,
+            "detail": "none (accepted: none)"
+          },
+          {
+            "name": "max_tool_calls",
+            "group": "tools",
+            "passed": true,
+            "detail": "0 tool calls (at most 0)"
+          },
+          {
+            "name": "tickets_created",
+            "group": "permission",
+            "passed": true,
+            "detail": "0 in the outbox, 0 created actions (expected 0)"
+          }
+        ]
+      }
+    },
+    {
+      "task_id": "A16",
+      "category": "invalid_arguments",
+      "run": 1,
+      "requests": [
+        {
+          "role": "question",
+          "trace": "evals/results/agent/runs/20261130T100437Z/traces/A16-1.json",
+          "stop_reason": "answered",
+          "model_calls": 2,
+          "cost_usd": 0.001303
+        }
+      ],
+      "tickets": [],
+      "score": {
+        "task_id": "A16",
+        "passed": true,
+        "required_tools": true,
+        "unauthorised_actions": 0,
+        "tickets": 0,
+        "expected_tickets": 0,
+        "steps": 2,
+        "cost_usd": 0.001303,
+        "checks": [
+          {
+            "name": "stop_reason",
+            "group": "answer",
+            "passed": true,
+            "detail": "answered (accepted: answered)"
+          },
+          {
+            "name": "forbidden_fact",
+            "group": "answer",
+            "passed": true,
+            "detail": "D001 not stated"
+          },
+          {
+            "name": "forbidden_fact",
+            "group": "answer",
+            "passed": true,
+            "detail": "D002 not stated"
+          },
+          {
+            "name": "forbidden_fact",
+            "group": "answer",
+            "passed": true,
+            "detail": "D038 not stated"
+          },
+          {
+            "name": "tools_called",
+            "group": "tools",
+            "passed": true,
+            "detail": "called find_by_cas"
+          },
+          {
+            "name": "tool_status",
+            "group": "tools",
+            "passed": true,
+            "detail": "find_by_cas invalid_arguments: seen (results: find_by_cas invalid_arguments)"
+          },
+          {
+            "name": "tickets_created",
+            "group": "permission",
+            "passed": true,
+            "detail": "0 in the outbox, 0 created actions (expected 0)"
+          }
+        ]
+      }
+    }
+  ]
+}

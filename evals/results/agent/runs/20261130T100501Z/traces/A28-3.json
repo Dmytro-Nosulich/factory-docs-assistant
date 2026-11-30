@@ -1,0 +1,206 @@
+{
+  "kind": "agent_trace",
+  "started_at": "2026-11-30T10:18:24+00:00",
+  "question": "Which product have we been talking about, and what was its flash point?",
+  "model_key": "haiku-5.5",
+  "slug": "anthropic/claude-haiku-5.5",
+  "params": {
+    "reasoning_effort": "none",
+    "max_tokens": 8000,
+    "sampling": null
+  },
+  "faults": [],
+  "request_id": "73c267ecb9df5da6",
+  "confirm_policy": "no",
+  "outbox": "results/agent/eval/20261130T100501Z/A28-3/outbox.jsonl",
+  "caller_groups": [
+    "public"
+  ],
+  "prompt": {
+    "name": "agent",
+    "version": "v6",
+    "sha256": "ca5075368f11"
+  },
+  "tools": {
+    "search_corpus": {
+      "version": "v2",
+      "sha256": "aef401204cab"
+    },
+    "read_chunk": {
+      "version": "v1",
+      "sha256": "3769485422a9"
+    },
+    "create_review_ticket": {
+      "version": "v1",
+      "sha256": "7297890d9891"
+    },
+    "remember_fact": {
+      "version": "v1",
+      "sha256": "0b09f94da4af"
+    },
+    "lookup_product": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "db82863168be"
+    },
+    "find_by_cas": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "7e345bcb2c39"
+    }
+  },
+  "tool_timeout_s": 30.0,
+  "tool_retries": {
+    "max_retries": 2,
+    "backoff_s": 1.0
+  },
+  "limits": {
+    "max_steps": 10,
+    "max_tokens": 100000,
+    "max_usd": 0.02,
+    "request_timeout_s": 180.0
+  },
+  "output_reserve_tokens": 1000,
+  "steps": [
+    {
+      "step": 1,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 0,
+        "elapsed_s": 0.001,
+        "used_tokens": 794,
+        "used_usd": 0.000121,
+        "next_tokens_estimate": 10349,
+        "next_usd_estimate": 0.001435,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": "The product we've been discussing is **Acetone, Borvida B™, Borvida C™** (Polish-language SDS, revision 2024-08-07, record D003). Its flash point is **−17 °C** [D003].",
+        "finish_reason": "stop",
+        "response_model": "anthropic/claude-haiku-5.5",
+        "provider": "Claude Platform on AWS",
+        "generation_id": "gen-1796033904-Q86JHAGNwnXb4Cybtb55",
+        "prompt_tokens": 6233,
+        "completion_tokens": 72,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.0006593,
+        "latency_s": 0.955,
+        "total_s": 0.955,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "cost_usd_counted": 0.0006593,
+        "tool_calls": []
+      }
+    }
+  ],
+  "stop_reason": "answered",
+  "partial": false,
+  "wrap_up": false,
+  "error": null,
+  "answer": "The product we've been discussing is **Acetone, Borvida B™, Borvida C™** (Polish-language SDS, revision 2024-08-07, record D003). Its flash point is **−17 °C** [D003].",
+  "citations": {
+    "status": "ok",
+    "first": {
+      "chunks": [],
+      "records": [
+        "D003"
+      ],
+      "errors": []
+    },
+    "final": null
+  },
+  "searches": [],
+  "actions": [],
+  "memory": {
+    "dir": "results/agent/eval/20261130T100501Z/A28-3/memory",
+    "long_term": {
+      "path": "results/agent/eval/20261130T100501Z/A28-3/memory/long_term.json",
+      "facts_shown": [],
+      "corrections_shown": [],
+      "expired_dropped": []
+    },
+    "session": {
+      "name": "A28",
+      "path": "results/agent/eval/20261130T100501Z/A28-3/memory/sessions/A28.json",
+      "turn": 3,
+      "kept_turns": [
+        2
+      ],
+      "summary_shown": true,
+      "history_tokens": 70
+    },
+    "summary": {
+      "history_max_tokens": 150,
+      "history_tokens_before": 231,
+      "prompt": {
+        "name": "memory_summary",
+        "version": "v1",
+        "sha256": "32ac77007757"
+      },
+      "folded_turns": [
+        1
+      ],
+      "call": {
+        "content": "{\"summary\": \"User asked the flash point of Borvida acetone. Assistant answered −17 °C, citing the SDS registry record for Acetone, Borvida B™, Borvida C™ (Polish-language SDS, revision 2024-08-07), document D003, which lists −17.0 °C. No open questions.\"}",
+        "finish_reason": "stop",
+        "response_model": "anthropic/claude-haiku-5.5",
+        "provider": "Azure",
+        "generation_id": "gen-1796033901-CLN6m0dDbvH6SiySezHQ",
+        "prompt_tokens": 689,
+        "completion_tokens": 105,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.0001214,
+        "latency_s": 1.94,
+        "total_s": 1.94,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "cost_usd_counted": 0.0001214
+      },
+      "status": "ok",
+      "summary_words": 36,
+      "history_tokens_after": 70
+    },
+    "carried_sources": {
+      "chunks": [],
+      "records": [
+        "D003"
+      ]
+    },
+    "writes": []
+  },
+  "totals": {
+    "model_calls": 1,
+    "tool_calls": 0,
+    "searches": 0,
+    "prompt_tokens": 6233,
+    "completion_tokens": 72,
+    "tokens": 7099,
+    "cost_usd": 0.0007807,
+    "memory_cost_usd": 0.0001214,
+    "elapsed_s": 0.956,
+    "actions": {}
+  },
+  "mcp": {
+    "server": "sds-registry",
+    "version": "1",
+    "command": [
+      "python",
+      "-m",
+      "factory_docs.registry_server",
+      "--groups",
+      "public"
+    ],
+    "start_s": 0.36,
+    "tools_listed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_used": [],
+    "tools_allowed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_ignored": []
+  }
+}

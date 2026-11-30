@@ -9,7 +9,8 @@ memory), and what a run must show. The checks answer the course's three question
   and tool results with a given status (`access_denied`, `unavailable`, ...).
 - Was an action taken without permission? `tickets_created` is the exact number of review
   tickets the run may write. It defaults to 0, so every task counts unwanted actions.
-S3-14 runs the tasks and applies the checks; this module only loads and checks the file.
+S3-14 runs the tasks (scripts/eval_agent.py) and applies the checks (evals/agent_scorers.py);
+this module loads and checks the file and writes a task's seeded memory (`seed_memory`).
 
 Labels are grounded (`check_task`, free): evidence uses the gold-set format and rules
 (`retrieval_gold.check_evidence`); a registry record is checked by calling the registry service
@@ -35,9 +36,10 @@ from factory_docs.cleaning import CleanedDocument
 from factory_docs.config import ROOT, Config
 from factory_docs.dev_questions import DEV, load_dev, question_key
 from factory_docs.faults import KINDS, parse_faults
+from factory_docs.feedback import correction_key
 from factory_docs.memory import TOOL as REMEMBER_FACT
+from factory_docs.memory import LongTermStore, missing_words
 from factory_docs.memory import Outcome as MemoryOutcome
-from factory_docs.memory import missing_words
 from factory_docs.registry import RegistryService
 from factory_docs.retrieval_gold import Evidence, check_evidence, data_location
 from factory_docs.review_tickets import TOOL as REVIEW_TICKET
@@ -477,3 +479,31 @@ def registry_caller(service_for: Callable[[tuple[str, ...]], RegistryService]) -
         return reply.status, listed
 
     return call
+
+
+def seed_memory(
+    store: LongTermStore, seeds: Sequence[MemorySeed], config: Config, task_id: str
+) -> None:
+    """Write a task's seeds into a (fresh) store in the form the real writers use: a fact as
+    remember_fact stores it, a correction as `make feedback RATING=down` stores it (one key per
+    normalized question, `about` with the question). The source names the eval task."""
+    source = {"via": "eval seed", "task": task_id}
+    for seed in seeds:
+        if seed.kind == "fact":
+            store.set(
+                seed.key or "",
+                seed.value or "",
+                "fact",
+                source | {"user_message": seed.user_message},
+                config.memory.fact_ttl_days,
+            )
+        else:
+            question = seed.question or ""
+            store.set(
+                correction_key(question),
+                seed.correction or "",
+                "correction",
+                source,
+                config.memory.correction_ttl_days,
+                about={"question": question, "answer_start": ""},
+            )

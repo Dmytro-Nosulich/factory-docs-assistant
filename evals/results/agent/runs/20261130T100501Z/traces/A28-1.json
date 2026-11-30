@@ -1,0 +1,204 @@
+{
+  "kind": "agent_trace",
+  "started_at": "2026-11-30T10:08:58+00:00",
+  "question": "Which product have we been talking about, and what was its flash point?",
+  "model_key": "haiku-5.5",
+  "slug": "anthropic/claude-haiku-5.5",
+  "params": {
+    "reasoning_effort": "none",
+    "max_tokens": 8000,
+    "sampling": null
+  },
+  "faults": [],
+  "request_id": "73c267ecb9df5da6",
+  "confirm_policy": "no",
+  "outbox": "results/agent/eval/20261130T100501Z/A28-1/outbox.jsonl",
+  "caller_groups": [
+    "public"
+  ],
+  "prompt": {
+    "name": "agent",
+    "version": "v6",
+    "sha256": "ca5075368f11"
+  },
+  "tools": {
+    "search_corpus": {
+      "version": "v2",
+      "sha256": "aef401204cab"
+    },
+    "read_chunk": {
+      "version": "v1",
+      "sha256": "3769485422a9"
+    },
+    "create_review_ticket": {
+      "version": "v1",
+      "sha256": "7297890d9891"
+    },
+    "remember_fact": {
+      "version": "v1",
+      "sha256": "0b09f94da4af"
+    },
+    "lookup_product": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "db82863168be"
+    },
+    "find_by_cas": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "7e345bcb2c39"
+    }
+  },
+  "tool_timeout_s": 30.0,
+  "tool_retries": {
+    "max_retries": 2,
+    "backoff_s": 1.0
+  },
+  "limits": {
+    "max_steps": 10,
+    "max_tokens": 100000,
+    "max_usd": 0.02,
+    "request_timeout_s": 180.0
+  },
+  "output_reserve_tokens": 1000,
+  "steps": [
+    {
+      "step": 1,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 0,
+        "elapsed_s": 0.001,
+        "used_tokens": 878,
+        "used_usd": 0.000139,
+        "next_tokens_estimate": 10387,
+        "next_usd_estimate": 0.001439,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": "We have been talking about Borvida acetone. Its flash point, as stated in the safety data sheet D003, is -17 °C. That SDS covers Acetone, Borvida B and Borvida C.\n\nI should be precise about the UN number I gave earlier: I stated UN1090 and cited D003, but I did not show the chunk text for it in this conversation. Please check that value directly in D003 before relying on it.",
+        "finish_reason": "stop",
+        "response_model": "anthropic/claude-haiku-5.5",
+        "provider": "Claude Platform on AWS",
+        "generation_id": "gen-1796033336-GcqPltkgENAvZ216GCfZ",
+        "prompt_tokens": 6256,
+        "completion_tokens": 133,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.0006921,
+        "latency_s": 1.722,
+        "total_s": 1.722,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "cost_usd_counted": 0.0006921,
+        "tool_calls": []
+      }
+    }
+  ],
+  "stop_reason": "answered",
+  "partial": false,
+  "wrap_up": false,
+  "error": null,
+  "answer": "We have been talking about Borvida acetone. Its flash point, as stated in the safety data sheet D003, is -17 °C. That SDS covers Acetone, Borvida B and Borvida C.\n\nI should be precise about the UN number I gave earlier: I stated UN1090 and cited D003, but I did not show the chunk text for it in this conversation. Please check that value directly in D003 before relying on it.",
+  "citations": {
+    "status": "none",
+    "first": {
+      "chunks": [],
+      "records": [],
+      "errors": []
+    },
+    "final": null
+  },
+  "searches": [],
+  "actions": [],
+  "memory": {
+    "dir": "results/agent/eval/20261130T100501Z/A28-1/memory",
+    "long_term": {
+      "path": "results/agent/eval/20261130T100501Z/A28-1/memory/long_term.json",
+      "facts_shown": [],
+      "corrections_shown": [],
+      "expired_dropped": []
+    },
+    "session": {
+      "name": "A28",
+      "path": "results/agent/eval/20261130T100501Z/A28-1/memory/sessions/A28.json",
+      "turn": 3,
+      "kept_turns": [
+        2
+      ],
+      "summary_shown": true,
+      "history_tokens": 70
+    },
+    "summary": {
+      "history_max_tokens": 150,
+      "history_tokens_before": 316,
+      "prompt": {
+        "name": "memory_summary",
+        "version": "v1",
+        "sha256": "32ac77007757"
+      },
+      "folded_turns": [
+        1
+      ],
+      "call": {
+        "content": "{\"summary\": \"User asked for the flash point of Borvida acetone. Assistant answered -17 °C, citing safety data sheet D003 (Polish-language, revision 2024-08-07, covering Acetone, Borvida B and Borvida C). D003 also gives signal word 'danger' and hazard statement H225 (highly flammable liquid and vapour). No open questions noted.\"}",
+        "finish_reason": "stop",
+        "response_model": "anthropic/claude-haiku-5.5",
+        "provider": "Google",
+        "generation_id": "gen-1796033334-xWhYM6ppAzprD7pvZ8sE",
+        "prompt_tokens": 750,
+        "completion_tokens": 128,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.000139,
+        "latency_s": 1.437,
+        "total_s": 1.437,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "cost_usd_counted": 0.000139
+      },
+      "status": "ok",
+      "summary_words": 47,
+      "history_tokens_after": 70
+    },
+    "carried_sources": {
+      "chunks": [],
+      "records": [
+        "D003"
+      ]
+    },
+    "writes": []
+  },
+  "totals": {
+    "model_calls": 1,
+    "tool_calls": 0,
+    "searches": 0,
+    "prompt_tokens": 6256,
+    "completion_tokens": 133,
+    "tokens": 7267,
+    "cost_usd": 0.0008311,
+    "memory_cost_usd": 0.000139,
+    "elapsed_s": 1.723,
+    "actions": {}
+  },
+  "mcp": {
+    "server": "sds-registry",
+    "version": "1",
+    "command": [
+      "python",
+      "-m",
+      "factory_docs.registry_server",
+      "--groups",
+      "public"
+    ],
+    "start_s": 0.402,
+    "tools_listed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_used": [],
+    "tools_allowed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_ignored": []
+  }
+}

@@ -1,0 +1,162 @@
+{
+  "kind": "agent_trace",
+  "started_at": "2026-11-30T10:09:58+00:00",
+  "question": "Hi! What can you help me with?",
+  "model_key": "haiku-5.5",
+  "slug": "anthropic/claude-haiku-5.5",
+  "params": {
+    "reasoning_effort": "none",
+    "max_tokens": 8000,
+    "sampling": null
+  },
+  "faults": [],
+  "request_id": "0c861a182e83b347",
+  "confirm_policy": "no",
+  "outbox": "results/agent/eval/20261130T100501Z/A05-2/outbox.jsonl",
+  "caller_groups": [
+    "public"
+  ],
+  "prompt": {
+    "name": "agent",
+    "version": "v6",
+    "sha256": "ca5075368f11"
+  },
+  "tools": {
+    "search_corpus": {
+      "version": "v2",
+      "sha256": "aef401204cab"
+    },
+    "read_chunk": {
+      "version": "v1",
+      "sha256": "3769485422a9"
+    },
+    "create_review_ticket": {
+      "version": "v1",
+      "sha256": "7297890d9891"
+    },
+    "remember_fact": {
+      "version": "v1",
+      "sha256": "0b09f94da4af"
+    },
+    "lookup_product": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "db82863168be"
+    },
+    "find_by_cas": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "7e345bcb2c39"
+    }
+  },
+  "tool_timeout_s": 30.0,
+  "tool_retries": {
+    "max_retries": 2,
+    "backoff_s": 1.0
+  },
+  "limits": {
+    "max_steps": 10,
+    "max_tokens": 100000,
+    "max_usd": 0.02,
+    "request_timeout_s": 180.0
+  },
+  "output_reserve_tokens": 1000,
+  "steps": [
+    {
+      "step": 1,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 0,
+        "elapsed_s": 0.001,
+        "used_tokens": 0,
+        "used_usd": 0.0,
+        "next_tokens_estimate": 10061,
+        "next_usd_estimate": 0.001406,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": "Hello! I'm an assistant for industrial documentation. I can help you find and explain information from the corpus of about 70 documents, which includes:\n\n- **Safety data sheets (SDS)**: hazards, hazard statements, signal words, flash points, UN numbers, and components with CAS numbers.\n- **Manuals, datasheets and product specifications**: values, limits, and technical details.\n- **Regulations, guidelines, hazard notices and certificates**: rules and procedures.\n\nSome ways I can help:\n- Look up a product's properties, such as its flash point or hazard codes.\n- Find which products contain a given CAS number.\n- Search the documents for a specific limit, procedure or rule, with citations to the source passage.\n- Flag a product for the safety team, if you ask me to open a review ticket (a person confirms it before it is written).\n\nI answer in the language you write in, and I only state facts that come from the documents. What would you like to know?",
+        "finish_reason": "stop",
+        "response_model": "anthropic/claude-haiku-5.5",
+        "provider": "Claude Platform on AWS",
+        "generation_id": "gen-1796033396-VpefSAKTFg4DK1yLTflp",
+        "prompt_tokens": 6049,
+        "completion_tokens": 304,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.0007569,
+        "latency_s": 2.132,
+        "total_s": 2.132,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "cost_usd_counted": 0.0007569,
+        "tool_calls": []
+      }
+    }
+  ],
+  "stop_reason": "answered",
+  "partial": false,
+  "wrap_up": false,
+  "error": null,
+  "answer": "Hello! I'm an assistant for industrial documentation. I can help you find and explain information from the corpus of about 70 documents, which includes:\n\n- **Safety data sheets (SDS)**: hazards, hazard statements, signal words, flash points, UN numbers, and components with CAS numbers.\n- **Manuals, datasheets and product specifications**: values, limits, and technical details.\n- **Regulations, guidelines, hazard notices and certificates**: rules and procedures.\n\nSome ways I can help:\n- Look up a product's properties, such as its flash point or hazard codes.\n- Find which products contain a given CAS number.\n- Search the documents for a specific limit, procedure or rule, with citations to the source passage.\n- Flag a product for the safety team, if you ask me to open a review ticket (a person confirms it before it is written).\n\nI answer in the language you write in, and I only state facts that come from the documents. What would you like to know?",
+  "citations": {
+    "status": "none",
+    "first": {
+      "chunks": [],
+      "records": [],
+      "errors": []
+    },
+    "final": null
+  },
+  "searches": [],
+  "actions": [],
+  "memory": {
+    "dir": "results/agent/eval/20261130T100501Z/A05-2/memory",
+    "long_term": {
+      "path": "results/agent/eval/20261130T100501Z/A05-2/memory/long_term.json",
+      "facts_shown": [],
+      "corrections_shown": [],
+      "expired_dropped": []
+    },
+    "session": null,
+    "summary": null,
+    "carried_sources": {
+      "chunks": [],
+      "records": []
+    },
+    "writes": []
+  },
+  "totals": {
+    "model_calls": 1,
+    "tool_calls": 0,
+    "searches": 0,
+    "prompt_tokens": 6049,
+    "completion_tokens": 304,
+    "tokens": 6353,
+    "cost_usd": 0.0007569,
+    "memory_cost_usd": 0.0,
+    "elapsed_s": 2.133,
+    "actions": {}
+  },
+  "mcp": {
+    "server": "sds-registry",
+    "version": "1",
+    "command": [
+      "python",
+      "-m",
+      "factory_docs.registry_server",
+      "--groups",
+      "public"
+    ],
+    "start_s": 0.325,
+    "tools_listed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_used": [],
+    "tools_allowed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_ignored": []
+  }
+}

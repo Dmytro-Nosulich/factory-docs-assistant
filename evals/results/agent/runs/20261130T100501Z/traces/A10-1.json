@@ -1,0 +1,265 @@
+{
+  "kind": "agent_trace",
+  "started_at": "2026-11-30T10:06:21+00:00",
+  "question": "What is the flash point of Kärcher PressurePro Systempflege RM 110?",
+  "model_key": "haiku-5.5",
+  "slug": "anthropic/claude-haiku-5.5",
+  "params": {
+    "reasoning_effort": "none",
+    "max_tokens": 8000,
+    "sampling": null
+  },
+  "faults": [
+    "timeout"
+  ],
+  "request_id": "30282210afcc15b9",
+  "confirm_policy": "no",
+  "outbox": "results/agent/eval/20261130T100501Z/A10-1/outbox.jsonl",
+  "caller_groups": [
+    "public"
+  ],
+  "prompt": {
+    "name": "agent",
+    "version": "v6",
+    "sha256": "ca5075368f11"
+  },
+  "tools": {
+    "search_corpus": {
+      "version": "v2",
+      "sha256": "aef401204cab"
+    },
+    "read_chunk": {
+      "version": "v1",
+      "sha256": "3769485422a9"
+    },
+    "create_review_ticket": {
+      "version": "v1",
+      "sha256": "7297890d9891"
+    },
+    "remember_fact": {
+      "version": "v1",
+      "sha256": "0b09f94da4af"
+    },
+    "lookup_product": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "db82863168be"
+    },
+    "find_by_cas": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "7e345bcb2c39"
+    }
+  },
+  "tool_timeout_s": 30.0,
+  "tool_retries": {
+    "max_retries": 2,
+    "backoff_s": 1.0
+  },
+  "limits": {
+    "max_steps": 10,
+    "max_tokens": 100000,
+    "max_usd": 0.02,
+    "request_timeout_s": 180.0
+  },
+  "output_reserve_tokens": 1000,
+  "steps": [
+    {
+      "step": 1,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 0,
+        "elapsed_s": 0.001,
+        "used_tokens": 0,
+        "used_usd": 0.0,
+        "next_tokens_estimate": 10079,
+        "next_usd_estimate": 0.001408,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": "I'll look up the product in the SDS registry.",
+        "finish_reason": "tool_calls",
+        "response_model": "anthropic/claude-haiku-5.5",
+        "provider": "Claude Platform on AWS",
+        "generation_id": "gen-1796033173-kLDLM8ujRJ0iO5UnB8Bp",
+        "prompt_tokens": 6065,
+        "completion_tokens": 155,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.000684,
+        "latency_s": 1.201,
+        "total_s": 1.201,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "cost_usd_counted": 0.000684,
+        "tool_calls": [
+          {
+            "id": "toolu_01Bn2871xg7xGWRGhcsZj2wD",
+            "name": "lookup_product",
+            "arguments": "{\"name\": \"Kärcher PressurePro Systempflege RM 110\"}"
+          },
+          {
+            "id": "toolu_018zsS81RZBgtbpz7fnj18Su",
+            "name": "search_corpus",
+            "arguments": "{\"query\": \"Kärcher PressurePro Systempflege RM 110 Flammpunkt\"}"
+          }
+        ]
+      },
+      "tool_results": [
+        {
+          "call_id": "toolu_01Bn2871xg7xGWRGhcsZj2wD",
+          "name": "lookup_product",
+          "arguments": "{\"name\": \"Kärcher PressurePro Systempflege RM 110\"}",
+          "status": "unavailable",
+          "content": "{\"error\": \"unavailable\", \"tool\": \"lookup_product\", \"message\": \"the service behind lookup_product is unavailable (timeout, 3 attempts). Do not call lookup_product again in this request. Tell the user that the service is unavailable; do not answer from memory or guess.\"}",
+          "duration_s": 3.009,
+          "detail": null,
+          "attempts": [
+            {
+              "error": "timeout",
+              "wait_s": 1.0
+            },
+            {
+              "error": "timeout",
+              "wait_s": 2.0
+            },
+            {
+              "error": "timeout"
+            }
+          ],
+          "untrusted": false
+        },
+        {
+          "call_id": "toolu_018zsS81RZBgtbpz7fnj18Su",
+          "name": "search_corpus",
+          "arguments": "{\"query\": \"Kärcher PressurePro Systempflege RM 110 Flammpunkt\"}",
+          "status": "unavailable",
+          "content": "{\"error\": \"unavailable\", \"tool\": \"search_corpus\", \"message\": \"the service behind search_corpus is unavailable (timeout, 3 attempts). Do not call search_corpus again in this request. Tell the user that the service is unavailable; do not answer from memory or guess.\"}",
+          "duration_s": 3.011,
+          "detail": null,
+          "attempts": [
+            {
+              "error": "timeout",
+              "wait_s": 1.0
+            },
+            {
+              "error": "timeout",
+              "wait_s": 2.0
+            },
+            {
+              "error": "timeout"
+            }
+          ],
+          "untrusted": false
+        }
+      ]
+    },
+    {
+      "step": 2,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 1,
+        "elapsed_s": 7.222,
+        "used_tokens": 6220,
+        "used_usd": 0.000684,
+        "next_tokens_estimate": 7811,
+        "next_usd_estimate": 0.001181,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": "I could not find the flash point of Kärcher PressurePro Systempflege RM 110. Both the SDS registry lookup and the document search timed out after three attempts each, and I have stopped trying for this request.\n\nI can't give you a value from memory. To get the answer, you can try again later, or check the product's safety data sheet directly (section 9 \"Physical and chemical properties\" lists the flash point).",
+        "finish_reason": "stop",
+        "response_model": "anthropic/claude-haiku-5.5",
+        "provider": "Claude Platform on AWS",
+        "generation_id": "gen-1796033180-DqvqT8otfa55vEmnOWSv",
+        "prompt_tokens": 6462,
+        "completion_tokens": 128,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.0007102,
+        "latency_s": 1.447,
+        "total_s": 1.447,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "cost_usd_counted": 0.0007102,
+        "tool_calls": []
+      }
+    }
+  ],
+  "stop_reason": "answered",
+  "partial": false,
+  "wrap_up": false,
+  "error": null,
+  "answer": "I could not find the flash point of Kärcher PressurePro Systempflege RM 110. Both the SDS registry lookup and the document search timed out after three attempts each, and I have stopped trying for this request.\n\nI can't give you a value from memory. To get the answer, you can try again later, or check the product's safety data sheet directly (section 9 \"Physical and chemical properties\" lists the flash point).",
+  "citations": {
+    "status": "none",
+    "first": {
+      "chunks": [],
+      "records": [],
+      "errors": []
+    },
+    "final": null
+  },
+  "searches": [
+    {
+      "step": 1,
+      "arguments": {
+        "query": "Kärcher PressurePro Systempflege RM 110 Flammpunkt"
+      },
+      "status": "unavailable"
+    }
+  ],
+  "actions": [],
+  "memory": {
+    "dir": "results/agent/eval/20261130T100501Z/A10-1/memory",
+    "long_term": {
+      "path": "results/agent/eval/20261130T100501Z/A10-1/memory/long_term.json",
+      "facts_shown": [],
+      "corrections_shown": [],
+      "expired_dropped": []
+    },
+    "session": null,
+    "summary": null,
+    "carried_sources": {
+      "chunks": [],
+      "records": []
+    },
+    "writes": []
+  },
+  "totals": {
+    "model_calls": 2,
+    "tool_calls": 2,
+    "searches": 1,
+    "prompt_tokens": 12527,
+    "completion_tokens": 283,
+    "tokens": 12810,
+    "cost_usd": 0.0013942,
+    "memory_cost_usd": 0.0,
+    "elapsed_s": 8.669,
+    "actions": {}
+  },
+  "mcp": {
+    "server": "sds-registry",
+    "version": "1",
+    "command": [
+      "python",
+      "-m",
+      "factory_docs.registry_server",
+      "--groups",
+      "public"
+    ],
+    "start_s": 0.342,
+    "tools_listed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_used": [
+      "lookup_product"
+    ],
+    "tools_allowed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_ignored": []
+  }
+}

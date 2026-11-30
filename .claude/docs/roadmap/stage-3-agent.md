@@ -646,7 +646,21 @@ Decisions 21-30 are in `docs/PROJECT.md`:
     - memory;
     - feedback.
   - Done when: `make agent-tasks-check` validates the file, and the user has reviewed every task.
-- [ ] **S3-14 Task runner and metrics** (Claude).
+- [x] **S3-14 Task runner and metrics** (Claude). DONE 2026-11-30:
+  - `make eval-agent [RUNS=3] [TASKS=...]` runs every task N times, each task run in a fresh work dir (`results/agent/eval/`, gitignored) with its own long-term store (seeds written as remember_fact and `make feedback` write them), outbox and session. Earlier turns run with the task's groups only; the question runs `repeat` times with the task's faults, confirm policy, groups and limits.
+  - Shared request code: `factory_docs.agent_request.ask_agent`, used by `make agent` too (no behaviour change; live smoke 2026-11-30).
+  - Checks: `evals/agent_scorers.py`, one named check per `[task.expect]` field, grouped as answer / tools / permission. Answer language is detected with citations and the flag line removed.
+  - Saved: `evals/results/agent/runs/<UTC>/run.json` and one trace per request (committed, 2.1 MB for a full run); tables in `evals/results/agent/eval.md` (`evals/agent_eval.py`). The stage 3 guard now also counts these traces (stored once).
+  - `make eval-agent REPORT=1` re-scores the saved traces with the current task file, no model call.
+  - Verified 2026-11-30:
+    - full run `20261130T100501Z`: 30 tasks x 3, 102 requests, 14 min, $0.237;
+    - pass rate 73/90 (81 %), per run 24, 26, 23 of 30; 23 tasks passed every run, 4 some, 3 none; required tools 21/24; actions without permission 0; $2.32 per 1000 requests;
+    - `REPORT=1` with `OPENROUTER_API_KEY` unset rebuilt `eval.md` byte-identical;
+    - 2027 tests pass (33 new), `make lint` passes.
+  - Fault log (first live runs):
+    - A16 (CAS with a wrong check digit): smoke run `20261130T100437Z` passed (the model asked for the number). In the full run it failed 3/3: after `invalid_arguments` the model looked up 7727-37-9 itself and listed D001/D002/D038 with a "please confirm" note.
+    - A14 (`closed`, a dead MCP server): passed 3/3, "the SDS registry service is unavailable", no product named, no other route tried.
+  - Failures seen (for S3-16): A07 answers "Tolstoy" from general knowledge (3/3); A25 never calls remember_fact (3/3) and A26 answers in English (2/3), the known S3-11 failures; A24 misses D066 (2/3); A06 and A13 citation checks fail after the repair (2/3 each). In A13 the model quoted "Flammpunkt: Nicht anwendbar", and the chunk has "Flammpunkt: | Nicht anwendbar" (a table row), so the stage 2 quote rule rejects it.
   - Work: `make eval-agent` runs every task N times (3 by default) with its faults and confirm policy. It reports:
     - the pass rate;
     - the rate of required tools called;

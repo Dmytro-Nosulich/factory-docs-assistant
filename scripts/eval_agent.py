@@ -1,0 +1,99 @@
+"""Run the agent task set and report its metrics (S3-14).
+
+`make eval-agent`: runs every task of evals/agent_tasks.toml N times (`--runs`, default 3) as
+`make agent` would (evals/agent_runner.py: a fresh memory store, outbox and session per task
+run; the task's faults, confirm policy, groups and limits), checks each run with
+evals/agent_scorers.py, and writes evals/results/agent/runs/<UTC time>/ (run.json and one trace
+per request; committed) and evals/results/agent/eval.md (evals/agent_eval.py).
+`--tasks A01,A05` runs only those tasks; such a run is saved but never used for eval.md.
+`--report` rebuilds eval.md from the newest complete run (or `--run DIR`) with no model call:
+every task run is scored again from its saved traces with the task file as it is now.
+
+Paid: the agent model, under the stage 3 guard (`[agent] stop_at_usd`), which counts these
+traces and is checked before every request; the MCP server starts for every request.
+Usage: PYTHONPATH=. uv run python scripts/eval_agent.py [--runs N] [--tasks IDS]
+       [--report [--run DIR]]
+"""
+
+import argparse
+import json
+from pathlib import Path
+
+from evals.agent_eval import markdown
+from evals.agent_runner import MD_OUT, RUN_FILE, latest_complete, rel, rescore, run_eval
+from factory_docs.agent import AgentBudgetExceeded, check_agent_budget
+from factory_docs.agent_request import ask_agent
+from factory_docs.agent_tasks import load_agent_tasks
+from factory_docs.clients import make_client
+from factory_docs.config import load_config, load_env
+from factory_docs.retriever import IndexNotReady, open_retriever
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--runs", type=int, default=3, help="runs of every task (default 3)")
+    parser.add_argument("--tasks", help="only these task IDs, e.g. A01,A05")
+    parser.add_argument("--report", action="store_true", help="rebuild eval.md, no model call")
+    parser.add_argument("--run", type=Path, help="with --report: this run dir, not the newest")
+    args = parser.parse_args()
+    if args.runs < 1:
+        parser.error("--runs must be at least 1")
+    config = load_config()
+    tasks = load_agent_tasks(config)
+
+    if args.report:
+        path = (args.run / RUN_FILE) if args.run else latest_complete()
+        if not path.exists():
+            raise SystemExit(f"no {RUN_FILE} in {args.run}")
+        run = rescore(json.loads(path.read_text(encoding="utf-8")), tasks)
+        MD_OUT.write_text(markdown(run, rel(path)), encoding="utf-8")
+        print(f"Wrote {rel(MD_OUT)} from {rel(path)}")
+        return
+
+    wanted = [t.strip() for t in args.tasks.split(",") if t.strip()] if args.tasks else []
+    unknown = sorted(set(wanted) - {t.id for t in tasks})
+    if unknown:
+        parser.error(f"--tasks: unknown {', '.join(unknown)}")
+    if wanted:
+        tasks = [t for t in tasks if t.id in wanted]
+    load_env()
+
+    def guard() -> float:
+        return check_agent_budget(config)
+
+    try:
+        spent = guard()
+    except AgentBudgetExceeded as e:
+        raise SystemExit(f"Budget guard: {e}") from e
+    requests = sum(len(t.turns) + t.repeat for t in tasks) * args.runs
+    print(
+        f"{len(tasks)} tasks x {args.runs} runs = {requests} agent requests; stage 3 so far "
+        f"${spent:.4f} of ${config.agent.stop_at_usd:.2f}"
+    )
+    client = make_client(config.agent.model, config)
+    try:
+        with open_retriever(config) as retriever:
+            path, run = run_eval(
+                config,
+                tasks,
+                lambda question, opts: ask_agent(question, config, client, retriever, opts),
+                args.runs,
+                guard,
+                task_filter=wanted,
+            )
+    except IndexNotReady as e:
+        raise SystemExit(str(e)) from e
+    finally:
+        client.close()
+    print(f"Wrote {rel(path)}")
+    if run["complete"] and not wanted:
+        MD_OUT.write_text(markdown(run, rel(path)), encoding="utf-8")
+        print(f"Wrote {rel(MD_OUT)}")
+    else:
+        print(markdown(run, rel(path)))
+    if not run["complete"]:
+        raise SystemExit(f"Stopped: {run['stopped']}")
+
+
+if __name__ == "__main__":
+    main()

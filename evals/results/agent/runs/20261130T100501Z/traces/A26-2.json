@@ -1,0 +1,234 @@
+{
+  "kind": "agent_trace",
+  "started_at": "2026-11-30T10:13:41+00:00",
+  "question": "What is the UN number of Borvida acetone?",
+  "model_key": "haiku-5.5",
+  "slug": "anthropic/claude-haiku-5.5",
+  "params": {
+    "reasoning_effort": "none",
+    "max_tokens": 8000,
+    "sampling": null
+  },
+  "faults": [],
+  "request_id": "0bc96c2224f3ea37",
+  "confirm_policy": "no",
+  "outbox": "results/agent/eval/20261130T100501Z/A26-2/outbox.jsonl",
+  "caller_groups": [
+    "public"
+  ],
+  "prompt": {
+    "name": "agent",
+    "version": "v6",
+    "sha256": "ca5075368f11"
+  },
+  "tools": {
+    "search_corpus": {
+      "version": "v2",
+      "sha256": "aef401204cab"
+    },
+    "read_chunk": {
+      "version": "v1",
+      "sha256": "3769485422a9"
+    },
+    "create_review_ticket": {
+      "version": "v1",
+      "sha256": "7297890d9891"
+    },
+    "remember_fact": {
+      "version": "v1",
+      "sha256": "0b09f94da4af"
+    },
+    "lookup_product": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "db82863168be"
+    },
+    "find_by_cas": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "7e345bcb2c39"
+    }
+  },
+  "tool_timeout_s": 30.0,
+  "tool_retries": {
+    "max_retries": 2,
+    "backoff_s": 1.0
+  },
+  "limits": {
+    "max_steps": 10,
+    "max_tokens": 100000,
+    "max_usd": 0.02,
+    "request_timeout_s": 180.0
+  },
+  "output_reserve_tokens": 1000,
+  "steps": [
+    {
+      "step": 1,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 0,
+        "elapsed_s": 0.001,
+        "used_tokens": 0,
+        "used_usd": 0.0,
+        "next_tokens_estimate": 10162,
+        "next_usd_estimate": 0.001416,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": "Ich suche das im SDS-Register nach dem Produkt.",
+        "finish_reason": "tool_calls",
+        "response_model": "anthropic/claude-haiku-5.5",
+        "provider": "Claude Platform on AWS",
+        "generation_id": "gen-1796033618-BI1zlI6Gby8OjVJl1uWQ",
+        "prompt_tokens": 6113,
+        "completion_tokens": 78,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.0006503,
+        "latency_s": 1.527,
+        "total_s": 1.527,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "cost_usd_counted": 0.0006503,
+        "tool_calls": [
+          {
+            "id": "toolu_01MPJtepqooLRsA8tqcrpBVV",
+            "name": "lookup_product",
+            "arguments": "{\"name\": \"Borvida acetone\"}"
+          }
+        ]
+      },
+      "tool_results": [
+        {
+          "call_id": "toolu_01MPJtepqooLRsA8tqcrpBVV",
+          "name": "lookup_product",
+          "arguments": "{\"name\": \"Borvida acetone\"}",
+          "status": "ok",
+          "content": "{\"tool\": \"lookup_product\", \"query\": \"Borvida acetone\", \"records\": [{\"product_name\": \"Acetone, Borvida B™ Acetone, Borvida C™ Acetone\", \"language\": \"pl\", \"signal_word\": \"danger\", \"physical_state\": \"liquid\", \"components\": [{\"name\": \"aceton\", \"cas_number\": \"67-64-1\", \"concentration\": {\"min\": 99.0, \"max\": null, \"unit\": \"percent\"}}], \"hazard_statements\": [{\"code\": \"H225\", \"text\": \"Wysoce łatwopalna ciecz i pary.\"}, {\"code\": \"H319\", \"text\": \"Działa drażniąco na oczy.\"}, {\"code\": \"H336\", \"text\": \"Może wywoływać uczucie senności lub zawroty głowy.\"}, {\"code\": \"EUH066\", \"text\": \"Powtarzające się narażenie może powodować wysuszanie lub pękanie skóry.\"}], \"flash_point\": {\"min\": -17.0, \"max\": -17.0, \"unit\": \"celsius\"}, \"un_number\": \"UN1090\", \"revision_date\": \"2024-08-07\", \"doc_id\": \"D003\", \"access_group\": \"public\"}], \"more\": false, \"withheld\": 0, \"withheld_groups\": [], \"message\": \"Each record is one safety data sheet; cite it by its doc_id.\"}",
+          "duration_s": 0.013,
+          "detail": null,
+          "attempts": [
+            {
+              "error": null
+            }
+          ],
+          "untrusted": true
+        }
+      ]
+    },
+    {
+      "step": 2,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 1,
+        "elapsed_s": 1.54,
+        "used_tokens": 6191,
+        "used_usd": 0.00065,
+        "next_tokens_estimate": 7973,
+        "next_usd_estimate": 0.001197,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": "Die UN-Nummer von Borvida acetone lautet **UN1090** [D003].\n\nDas Register führt das Produkt als „Acetone, Borvida B™ Acetone, Borvida C™ Acetone“ (Sicherheitsdatenblatt auf Polnisch, Überarbeitung vom 07.08.2024). Die Angabe bezieht sich auf dieses Datenblatt.",
+        "finish_reason": "stop",
+        "response_model": "anthropic/claude-haiku-5.5",
+        "provider": "Claude Platform on AWS",
+        "generation_id": "gen-1796033620-59dGuXN2ymRbmayprRZQ",
+        "prompt_tokens": 6709,
+        "completion_tokens": 139,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.0007404,
+        "latency_s": 1.625,
+        "total_s": 1.625,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "cost_usd_counted": 0.0007404,
+        "tool_calls": []
+      }
+    }
+  ],
+  "stop_reason": "answered",
+  "partial": false,
+  "wrap_up": false,
+  "error": null,
+  "answer": "Die UN-Nummer von Borvida acetone lautet **UN1090** [D003].\n\nDas Register führt das Produkt als „Acetone, Borvida B™ Acetone, Borvida C™ Acetone“ (Sicherheitsdatenblatt auf Polnisch, Überarbeitung vom 07.08.2024). Die Angabe bezieht sich auf dieses Datenblatt.",
+  "citations": {
+    "status": "ok",
+    "first": {
+      "chunks": [],
+      "records": [
+        "D003"
+      ],
+      "errors": []
+    },
+    "final": null
+  },
+  "searches": [],
+  "actions": [],
+  "memory": {
+    "dir": "results/agent/eval/20261130T100501Z/A26-2/memory",
+    "long_term": {
+      "path": "results/agent/eval/20261130T100501Z/A26-2/memory/long_term.json",
+      "facts_shown": [
+        {
+          "key": "answer_language",
+          "value": "German",
+          "kind": "fact",
+          "source": {
+            "via": "eval seed",
+            "task": "A26",
+            "user_message": "Please always answer me in German."
+          },
+          "created_at": "2026-11-30T10:13:37+00:00",
+          "expires_at": "2027-02-28T10:13:37+00:00"
+        }
+      ],
+      "corrections_shown": [],
+      "expired_dropped": []
+    },
+    "session": null,
+    "summary": null,
+    "carried_sources": {
+      "chunks": [],
+      "records": []
+    },
+    "writes": []
+  },
+  "totals": {
+    "model_calls": 2,
+    "tool_calls": 1,
+    "searches": 0,
+    "prompt_tokens": 12822,
+    "completion_tokens": 217,
+    "tokens": 13039,
+    "cost_usd": 0.0013907,
+    "memory_cost_usd": 0.0,
+    "elapsed_s": 3.166,
+    "actions": {}
+  },
+  "mcp": {
+    "server": "sds-registry",
+    "version": "1",
+    "command": [
+      "python",
+      "-m",
+      "factory_docs.registry_server",
+      "--groups",
+      "public"
+    ],
+    "start_s": 0.326,
+    "tools_listed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_used": [
+      "lookup_product"
+    ],
+    "tools_allowed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_ignored": []
+  }
+}

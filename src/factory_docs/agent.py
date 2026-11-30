@@ -63,7 +63,8 @@ shown, what was written (`writes`, the remember_fact tool's live list) and what 
 Every request writes a trace (results/agent/traces/<UTC time>.json, gitignored): the model,
 prompt and tool description versions, the limits, each model call (tokens, cost, timing, the
 limit check), each tool call (arguments, status, the text sent back, the traceback, duration),
-the stop reason and the totals. The traces are under the stage 3 budget guard (decision 29).
+the stop reason and the totals. The traces are under the stage 3 budget guard (decision 29),
+and so are the task-set traces of `make eval-agent` in evals/results/agent/runs/ (S3-14).
 """
 
 import json
@@ -83,7 +84,7 @@ from factory_docs.agent_citations import (
     record_ids,
     seen_sources,
 )
-from factory_docs.config import Config, OpenRouterModel, run_params
+from factory_docs.config import ROOT, Config, OpenRouterModel, run_params
 from factory_docs.cost import tokens_usd
 from factory_docs.extract import prompt_info
 from factory_docs.models import ModelCallError, ModelResponse, ToolChatClient, ToolTurn
@@ -93,6 +94,7 @@ from factory_docs.tools import ToolRegistry, ToolResult, error_text
 
 AGENT = RESULTS / "agent"
 TRACES = AGENT / "traces"
+EVAL_RUNS = ROOT / "evals" / "results" / "agent" / "runs"  # `make eval-agent` (S3-14), committed
 OUTPUT_RESERVE = 1000  # tokens assumed for the next reply in the limit check (untuned)
 CHARS_PER_TOKEN = 2  # for the limit check; see the module docstring
 CHUNK_ID = re.compile(r"\bD\d{3}-s-\d{4}\b")
@@ -583,10 +585,11 @@ def trace_header(config: Config, model_key: str, faults: Sequence[str] = ()) -> 
     }
 
 
-def save_trace(trace: dict, traces_dir: Path = TRACES) -> Path:
-    """Write one trace as results/agent/traces/<UTC time>.json; never overwrites a file."""
+def save_trace(trace: dict, traces_dir: Path = TRACES, name: str | None = None) -> Path:
+    """Write one trace as results/agent/traces/<UTC time>.json (or <name>.json, S3-14: the task
+    runner names traces after the task); never overwrites a file."""
     traces_dir.mkdir(parents=True, exist_ok=True)
-    stamp = f"{datetime.now(UTC):%Y%m%dT%H%M%SZ}"
+    stamp = name or f"{datetime.now(UTC):%Y%m%dT%H%M%SZ}"
     path = traces_dir / f"{stamp}.json"
     n = 1
     while path.exists():
@@ -604,24 +607,29 @@ def record_spent(record: dict) -> float:
     return sum(((c or {}).get("response") or {}).get("cost_usd") or 0.0 for c in calls)
 
 
-def spent_on_agent(agent_dir: Path = AGENT) -> float:
-    """Reported cost of every log under results/agent/: the stage 3 guard total (decision 29)."""
-    if not agent_dir.exists():
-        return 0.0
+def spent_on_agent(agent_dir: Path = AGENT, eval_runs: Path = EVAL_RUNS) -> float:
+    """Reported cost of every log under results/agent/ and of every trace of a task-set run in
+    evals/results/agent/runs/<run>/traces/ (S3-14; committed, so they are stored once and still
+    counted): the stage 3 guard total (decision 29). A run's run.json is not a log."""
+    paths = list(agent_dir.rglob("*.json")) if agent_dir.exists() else []
+    if eval_runs.exists():
+        paths += eval_runs.glob("*/traces/*.json")
     total = 0.0
-    for path in agent_dir.rglob("*.json"):
+    for path in paths:
         record = json.loads(path.read_text(encoding="utf-8"))
         if isinstance(record, dict):
             total += record_spent(record)
     return total
 
 
-def check_agent_budget(config: Config, agent_dir: Path = AGENT) -> float:
+def check_agent_budget(
+    config: Config, agent_dir: Path = AGENT, eval_runs: Path = EVAL_RUNS
+) -> float:
     """The stage 3 spending so far; raises AgentBudgetExceeded at or over the guard."""
-    spent = spent_on_agent(agent_dir)
+    spent = spent_on_agent(agent_dir, eval_runs)
     if spent >= config.agent.stop_at_usd:
         raise AgentBudgetExceeded(
-            f"results/agent/ already cost ${spent:.4f}, the [agent] stop_at_usd guard is "
-            f"${config.agent.stop_at_usd:.2f}"
+            f"the stage 3 logs (results/agent/ and the task-set traces) already cost "
+            f"${spent:.4f}, the [agent] stop_at_usd guard is ${config.agent.stop_at_usd:.2f}"
         )
     return spent

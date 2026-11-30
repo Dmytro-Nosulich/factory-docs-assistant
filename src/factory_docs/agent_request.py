@@ -1,0 +1,152 @@
+"""One agent request with everything around the loop (S3-14): tickets, memory, the MCP server.
+
+`make agent` (scripts/agent.py) and the task runner (`make eval-agent`, scripts/eval_agent.py)
+both call `ask_agent`, so a task runs exactly as a person's request does. The caller opens the
+model client and the retriever (the runner keeps them for every task, so the embedding and
+reranker models load once), and checks the stage 3 budget guard. Per request this function:
+- builds the review-ticket handler (S3-06) with the confirm policy, request ID and outbox;
+- loads long-term memory and the session, folding old turns into the summary when the history
+  is over the cap (S3-11; one paid call), and binds remember_fact to the question;
+- starts our MCP server with the caller's groups (S3-08) and gives the allowlisted tools to the
+  model next to the corpus tools, with the faults injected into every tool (S3-05);
+- runs the loop (agent.run_agent), adds the `mcp` block to the trace, saves the trace and, for a
+  session, the new turn.
+"""
+
+from collections.abc import Callable, Sequence
+from contextlib import AbstractContextManager
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from factory_docs.agent import TRACES, AgentRun, Limits, Prices, run_agent, save_trace, trace_header
+from factory_docs.config import ROOT, Config
+from factory_docs.corpus_tools import agent_registry
+from factory_docs.faults import Fault
+from factory_docs.mcp_client import McpConnection, mcp_agent_tools, server_parameters
+from factory_docs.memory import (
+    LONG_TERM,
+    LongTermStore,
+    add_turn,
+    compact,
+    load_session,
+    memory_context,
+    memory_dir_for,
+    writer_for,
+)
+from factory_docs.prompts import load_prompt
+from factory_docs.retriever import Retriever
+from factory_docs.review_tickets import ConfirmPolicy, ReviewTickets, review_tickets_for
+
+
+def mcp_connection(config: Config, groups: Sequence[str]) -> McpConnection:
+    """Our registry server for one request, started with the caller's groups."""
+    return McpConnection(server_parameters(groups), config.tools.timeout_s)
+
+
+@dataclass(frozen=True)
+class RequestOptions:
+    """How to run one request. None means the config default (groups: `[registry]
+    caller_groups`, memory_dir: `[memory] dir`, outbox: `[tools] outbox`, history cap:
+    `[memory] history_max_tokens`); session None means no dialog."""
+
+    limits: Limits
+    confirm: ConfirmPolicy
+    faults: Sequence[Fault] = ()
+    request_id: str | None = None
+    groups: Sequence[str] | None = None
+    session: str | None = None
+    history_max_tokens: int | None = None
+    memory_dir: Path | None = None
+    outbox: Path | None = None
+    traces_dir: Path = TRACES
+    trace_name: str | None = None  # default: the UTC time (agent.save_trace)
+
+
+@dataclass(frozen=True)
+class RequestResult:
+    run: AgentRun
+    tickets: ReviewTickets
+    trace_path: Path
+    groups: list[str] = field(default_factory=list)
+
+
+def shown(path: Path) -> str:
+    """A path from the repo root when inside it (as traces and sessions record paths)."""
+    try:
+        return str(path.relative_to(ROOT))
+    except ValueError:
+        return str(path)
+
+
+def ask_agent(
+    question: str,
+    config: Config,
+    client,
+    retriever: Retriever,
+    opts: RequestOptions,
+    connect: Callable[[Config, Sequence[str]], AbstractContextManager] = mcp_connection,
+) -> RequestResult:
+    """Answer one question as `make agent` does; never raises for a model or tool failure (the
+    trace says what happened). Raises ValueError for a bad session name and McpStartError when
+    the server does not start. connect: starts the MCP server (a test passes a fake)."""
+    settings = config.agent
+    groups = list(opts.groups) if opts.groups else list(config.registry.caller_groups)
+    prompt = load_prompt(settings.prompt, settings.prompt_version)
+    prices = Prices.of(config.models[settings.model])
+    tickets = review_tickets_for(config, opts.confirm, question, opts.request_id, opts.outbox)
+    header = trace_header(config, settings.model, [f.describe() for f in opts.faults])
+    memory_dir = memory_dir_for(config, opts.memory_dir)
+    store = LongTermStore(memory_dir / LONG_TERM)
+    session = load_session(memory_dir, opts.session) if opts.session else None
+    compaction = None
+    if session is not None:
+        cap = opts.history_max_tokens or config.memory.history_max_tokens
+        summary_prompt = load_prompt(
+            config.memory.summary_prompt, config.memory.summary_prompt_version
+        )
+        compaction = compact(
+            session, client, summary_prompt, prices, cap, config.memory.summary_max_words
+        )
+    writer = writer_for(config, store, question, tickets.request_id, session)
+    memory = memory_context(
+        memory_dir, store, writer, session, compaction, config.memory.max_corrections_shown
+    )
+    with (
+        connect(config, groups) as connection,
+        agent_registry(
+            config,
+            retriever,
+            tickets,
+            opts.faults,
+            mcp_tools=mcp_agent_tools(connection, settings.mcp_tools),
+            caller_groups=groups,
+            memory=writer,
+        ) as registry,
+    ):
+        listed = [t.name for t in connection.tools]
+        run = run_agent(
+            question,
+            client,
+            registry,
+            prompt,
+            opts.limits,
+            prices,
+            header=header | tickets.header() | {"caller_groups": groups},
+            actions=tickets.actions,
+            memory=memory,
+        )
+        used = [
+            r["name"]
+            for step in run.trace["steps"]
+            for r in step.get("tool_results", [])
+            if r["name"] in settings.mcp_tools
+        ]
+        run.trace["mcp"] = connection.info(list(dict.fromkeys(used))) | {
+            "tools_allowed": settings.mcp_tools,
+            "tools_ignored": [n for n in listed if n not in settings.mcp_tools],
+        }
+    path = save_trace(run.trace, opts.traces_dir, opts.trace_name)
+    if session is not None:
+        add_turn(session, question, run, shown(path), memory.carried)
+        session.save()
+    return RequestResult(run, tickets, path, groups)
