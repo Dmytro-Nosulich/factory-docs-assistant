@@ -720,7 +720,18 @@ Decisions 21-30 are in `docs/PROJECT.md`:
   - Done when: the user has reviewed it.
 
 ## Phase F: Course step 4, reflection, and submission
-- [ ] **S3-17 REFLECTION.md** (Both).
+- [x] **S3-17 REFLECTION.md** (Both). DONE 2026-11-30, confirmed by the user (user's choices: 5 episodes, the review statement "plans, decisions, results"):
+  - `REFLECTION.md` has a setup section linking `.claude/CLAUDE.md`, PROJECT.md and the roadmap, and 5 episodes:
+    1. S2-13 to S2-14, "What is the weather in Zimbabwe?": answer prompt v2, the score gate and `make eval-refusal`.
+    2. S2-10 / S2-12, fixed vs structure: the agent's recommendation reversed, and its by-eye count (13/15) replaced by a script (15/15 vs 4/15).
+    3. S2-20, the CI failure demo: the first demo reached `develop` and was caught by the unit tests, so it was reverted and redone as a broken prompt that only the gate sees.
+    4. S3-11 to S3-12, memory and feedback: `remember_fact` never called, so feedback became code.
+    5. S3-07 to S3-08, the denial bypass through the search index, closed in code.
+
+    Then how the code was checked, and the limits of that review. Historical numbers link to their result file at the task commit.
+  - `tests/test_reflection.py`: 3-5 episodes, the CLAUDE.md link, every relative link exists, every web link is this repo with a full hash, and every linked commit and file at its commit exists (skipped in CI's shallow clone).
+  - Verified 2026-11-30: 2059 tests pass, 5 of them new, and `make lint` passes. Three deliberate breaks were caught (a wrong hash, a file not at its commit, a missing trace). No paid calls.
+  - Links to commits after S3-11 resolve on GitHub only after `develop` is pushed.
   - Work: 3-5 concrete episodes from stages 1-3, each with:
     - what was asked;
     - what the coding agent did well;
