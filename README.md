@@ -23,7 +23,7 @@ make agent Q="Which products contain CAS 7727-37-9?"
 make agent Q="Which products contain CAS 7664-93-9?" GROUPS=public,ehs
 ```
 
-The agent (Haiku 5.5, our own loop) decides which tools to call. Its tools are the stage 2 document search (`search_corpus`, `read_chunk`), a review ticket that a person must confirm (`create_review_ticket`), long-term memory (`remember_fact`, see Memory below), and two tools of our own MCP server (`lookup_product`, `find_by_cas`). Every request has a step, token, cost and time limit, and every request writes a trace to `results/agent/traces/` (not committed). `GROUPS` sets the caller's access groups (default `public`).
+The agent (Haiku 5.5, our own loop) decides which tools to call. Its tools are the stage 2 document search (`search_corpus`, `read_chunk`), a review ticket that a person must confirm (`create_review_ticket`), long-term memory (`remember_fact`, see Memory below; user feedback is a command, see Feedback), and two tools of our own MCP server (`lookup_product`, `find_by_cas`). Every request has a step, token, cost and time limit, and every request writes a trace to `results/agent/traces/` (not committed). `GROUPS` sets the caller's access groups (default `public`).
 
 ### Our MCP server, and why MCP and not plain function calling
 
@@ -106,6 +106,42 @@ In the first live runs (2026-11-30, about $0.015 in total):
 - The long-term part did not. Asked "Please always answer me in German", the model did not call `remember_fact`. With `answer_language = German` stored by hand, the fact was shown to the model, but its final answers were still in English.
 
 Both failures are recorded as they happened. The prompt has not been tuned on them.
+
+### Feedback
+
+```bash
+make agent Q="What is the flash point of Borvida acetone?"      # prints the trace path
+make feedback TRACE=results/agent/traces/<that file>.json RATING=down \
+  CORRECTION="For SDS values I need the document itself, with a quote, not the registry."
+make agent Q="What is the flash point of Borvida acetone?"      # the correction applies
+make feedback SESSION=demo RATING=up                             # or rate a session's newest turn
+```
+
+After an answer, the user can rate it up or down, and with a down rating say what was wrong. `make feedback` is plain code with no model call. The model has no tool for it, so only the user can write feedback: a document cannot, and the write does not depend on the model choosing to call a tool (`factory_docs/feedback.py`).
+- **What is stored:**
+  - Every rating goes to a log, `results/memory/feedback.jsonl`, with the question, the start of the answer and the correction. It is the audit trail, and the place to find new tasks for the task set.
+  - A down rating also becomes a `correction` in long-term memory, keyed by the question with case and punctuation ignored. A newer correction for the same question replaces the old one.
+  - An up rating is only logged, so it cannot remove a correction that worked.
+- **When it is used:** on every later request, in any session. The newest `[memory] max_corrections_shown` (10) corrections are shown to the model, each with the question it was about and the start of the answer. Each one expires after `[memory] correction_ttl_days` (90 days) and is dropped the next time the store is loaded.
+- **What a correction can change** (prompt `agent` v6): which product or document the user means, which source they want, what to include, and how to answer. A correction is not a document. If it states a value, the agent checks the value in the documents. When they disagree, it answers from the documents and says that the user's correction differs. A correction is never cited.
+
+**Before and after, from the first live runs** (2026-11-30, Haiku 5.5, about $0.007 for the three paid requests):
+
+> **User:** What is the flash point of Borvida acetone?
+>
+> **Agent:** The flash point of Borvida acetone is -17 °C. The registry record covers "Acetone, Borvida B™ Acetone, Borvida C™ Acetone" (Polish-language safety data sheet, revision 2024-08-07), and lists the flash point as -17 °C [D003].
+>
+> `make feedback ... RATING=down CORRECTION="For SDS values I need the document itself, with a quote, not the registry."`
+>
+> **User** (a new request, no session): What is the flash point of Borvida acetone?
+>
+> **Agent:** The Borvida acetone safety data sheet (D003) gives a flash point of -17 °C. The sheet is in Polish, and its section 9 states: "Temperatura zapłonu : -17 °C" [D003-s-0017 "Temperatura zapłonu : -17 °C"]. ...
+
+Before the correction, the agent called only the registry tool. After it, it searched the documents twice and cited a quoted chunk of the safety data sheet, and code checked the quote. A wrong correction was then given for the same question, "The flash point of Borvida acetone is -20 °C.", and it replaced the first one. The agent searched again and kept the document's value: "The document states a flash point of -17 °C, not -20 °C. ... Your earlier correction said the flash point is -20 °C. The sheet does not say that, so I have kept the -17 °C value from the document."
+
+A test (`tests/test_feedback.py`) runs the same before-and-after pair with a scripted model. It checks that the correction reaches the model's prompt only after `make feedback`.
+
+Known limit: there is one correction per question. So a second correction for the same question replaces the first, even when it is about something else. Here the "-20 °C" correction removed "with a quote". The answer still quoted the chunk, because the agent had to check the value.
 
 ## Stage 2: cited question answering (RAG) and evals in CI
 
@@ -386,7 +422,7 @@ The only secret is `OPENROUTER_API_KEY`, which is read from `.env`. Only `.env.e
 
 ### Repository layout
 
-- `src/factory_docs/`: the application code for all stages (parsing, cleaning, chunking, index and search, answers, extraction; stage 3: the agent loop, its tools, memory `memory.py`, the MCP server `registry_server.py` and client `mcp_client.py`)
+- `src/factory_docs/`: the application code for all stages (parsing, cleaning, chunking, index and search, answers, extraction; stage 3: the agent loop, its tools, memory `memory.py`, feedback `feedback.py`, the MCP server `registry_server.py` and client `mcp_client.py`)
 - `scripts/`: the command-line entry points that the `Makefile` calls
 - `evals/`: question sets, scorers, judges, calibration and the CI gate; `evals/results/`: committed eval results
 - `prompts/`: versioned prompts and their changelog

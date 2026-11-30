@@ -437,6 +437,21 @@ never edited after it has been measured: a change is a new version.
   only guard.
 - Measured effect: none yet (S3-13). First live runs in the S3-11 DONE note.
 
+## agent v6 (2026-11-30)
+- What: v5 plus the corrections rule (S3-12). The memory block may now list the user's
+  corrections to earlier answers (from `make feedback`), each with the question it was about and
+  the start of the answer. The agent follows a correction for the same or a similar question
+  (the product or document meant, the source, what to include, the form). A fact stated in a
+  correction is checked with the tools; when the documents disagree, the answer comes from the
+  documents and says that it differs from the correction. A correction is never cited. The
+  memory rule names corrections; every other rule is unchanged.
+- Why: the course asks that user feedback changes later answers. The storing, the replacement,
+  the expiry and the cap are code (`factory_docs.feedback`, `factory_docs.memory`); the prompt
+  only says how to use a correction. The fact rule is the user's choice (2026-11-30): a user's
+  claim does not replace a safety data sheet value. v5 would show the same corrections with no
+  rule for them, so use v6 or later with feedback.
+- Measured effect: none yet (S3-13). First live runs in the S3-12 DONE note.
+
 ## memory_summary v1 (2026-11-30)
 - What: the first summary prompt (S3-11). It gets the current summary and the oldest turns of a
   session, and returns JSON `{"summary": ...}` of at most `[memory] summary_max_words` words that

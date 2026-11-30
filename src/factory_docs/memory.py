@@ -3,8 +3,9 @@
 Everything lives under `[memory] dir` (gitignored): `long_term.json` and `sessions/<name>.json`.
 
 Long-term memory: facts about the user, kept across requests and sessions.
-- What: one entry per key: key, value, kind (`fact`; `correction` is S3-12's), source (the
-  session, the turn and the request ID it came from), created_at and expires_at.
+- What: one entry per key: key, value, kind (`fact`, or `correction` from feedback), source
+  (the session, the turn and the request ID it came from), created_at and expires_at; a
+  correction also has `about` (the question and the start of the answer it corrects).
 - When: only through the `remember_fact` tool, which the model calls when the user states a
   lasting preference or fact about themselves (prompt agent v5). Code accepts the write only for
   a key in `[memory] fact_keys`, and only when every word of the value is in the user's own
@@ -28,6 +29,12 @@ Short-term memory: the dialog of one session (`make agent SESSION=name`).
   stays. A folded turn is removed from the session file, and its sources go with it, so a fact
   from it must be searched again to be cited. If the summary call fails, the turns are dropped
   without a summary (the old summary stays), and the trace says so.
+
+Feedback (S3-12, factory_docs.feedback): `make feedback` (code, no model call) rates an earlier
+answer and may correct it. A down rating is stored here as one `correction` entry per question,
+and the newest `max_corrections_shown` corrections are shown in the memory block with the
+question they were about. They tell the model what the user wants from its answers; they are not
+document facts and are never cited (prompt agent v6).
 
 Known limits: the files are for one process at a time (no lock); a value the user did say can
 still be written for the wrong key; and the summary is model-written, so it can lose or bend a
@@ -116,9 +123,18 @@ class Entry:
     source: dict
     created_at: str
     expires_at: str
+    about: dict | None = None  # a correction's question and answer start (S3-12)
 
     def expired(self, now: datetime) -> bool:
         return now >= datetime.fromisoformat(self.expires_at)
+
+
+def entry_dict(entry: Entry) -> dict:
+    """An entry as JSON; `about` only when it is set, so a fact keeps its S3-11 form."""
+    data = asdict(entry)
+    if data["about"] is None:
+        del data["about"]
+    return data
 
 
 class LongTermStore:
@@ -138,7 +154,7 @@ class LongTermStore:
         return [Entry(**e) for e in data.get("entries", [])]
 
     def _write(self, entries: list[Entry]) -> None:
-        write_json(self.path, {"entries": [asdict(e) for e in entries]})
+        write_json(self.path, {"entries": [entry_dict(e) for e in entries]})
 
     def load(self) -> list[Entry]:
         """The entries that have not expired; expired ones are removed from the file."""
@@ -155,7 +171,13 @@ class LongTermStore:
         return next((e for e in self.entries if e.key == key), None)
 
     def set(
-        self, key: str, value: str, kind: Kind, source: dict, ttl_days: int
+        self,
+        key: str,
+        value: str,
+        kind: Kind,
+        source: dict,
+        ttl_days: int,
+        about: dict | None = None,
     ) -> tuple[Entry, Entry | None]:
         """Store a value for a key; returns the new entry and the one it replaced, if any."""
         self.entries = self.load()  # the file as it is now, expired entries dropped
@@ -167,6 +189,7 @@ class LongTermStore:
             source=source,
             created_at=stamp(now),
             expires_at=stamp(now + timedelta(days=ttl_days)),
+            about=about,
         )
         old = self.get(key)
         self.entries = [e for e in self.entries if e.key != key] + [entry]
@@ -180,6 +203,30 @@ def entry_line(entry: Entry) -> str:
 
 def facts_block(entries: Sequence[Entry]) -> str:
     return "\n".join(entry_line(e) for e in entries if e.kind == "fact")
+
+
+CORRECTIONS_HEADER = (
+    "Corrections this user gave to your earlier answers (newest first; they say what the user "
+    "wants from your answers, they are not document facts, never cite them):"
+)
+NO_CORRECTION_TEXT = "rated wrong, no correction given"
+
+
+def corrections_shown(entries: Sequence[Entry], max_shown: int | None = None) -> list[Entry]:
+    """The corrections, newest first (a later entry in the file wins a tie), at most max_shown
+    (None: all)."""
+    corrections = [(e.created_at, i, e) for i, e in enumerate(entries) if e.kind == "correction"]
+    newest = [e for _, _, e in sorted(corrections, key=lambda c: (c[0], c[1]), reverse=True)]
+    return newest if max_shown is None else newest[:max_shown]
+
+
+def correction_line(entry: Entry) -> str:
+    about = entry.about or {}
+    question = about.get("question", "?")
+    answer = about.get("answer_start", "")
+    said = f' (you answered: "{answer}"; rated wrong)' if answer else " (rated wrong)"
+    text = entry.value or NO_CORRECTION_TEXT
+    return f'- {entry.created_at[:10]}, about "{question}"{said}: {text}'
 
 
 # --- remember_fact --------------------------------------------------------------------------
@@ -488,15 +535,23 @@ def compact(
 # --- one request ---------------------------------------------------------------------------
 
 
-def memory_block(entries: Sequence[Entry], summary: str | None) -> str:
-    """The text for the prompt's `{{memory}}`."""
+def memory_block(
+    entries: Sequence[Entry], summary: str | None, max_corrections: int | None = None
+) -> str:
+    """The text for the prompt's `{{memory}}`. The corrections section (S3-12) is there only
+    when there are corrections, so a block without them is the S3-11 block."""
     facts = facts_block(entries)
-    if not facts and not summary:
+    corrections = corrections_shown(entries, max_corrections)
+    if not facts and not summary and not corrections:
         return NO_MEMORY
     parts = [
         "What this user told you in earlier requests (long-term memory):",
         facts or "(nothing stored)",
         "",
+    ]
+    if corrections:
+        parts += [CORRECTIONS_HEADER, *(correction_line(e) for e in corrections), ""]
+    parts += [
         "Summary of the earlier turns of this conversation (written by a model, not a source):",
         summary or "(none)",
     ]
@@ -509,15 +564,20 @@ def memory_context(
     writer: MemoryWriter,
     session: Session | None = None,
     compaction: Compaction | None = None,
+    max_corrections: int | None = None,
 ) -> MemoryContext:
-    """What memory brings to one request, with the trace's `memory` section."""
+    """What memory brings to one request, with the trace's `memory` section. max_corrections
+    caps the corrections shown (`[memory] max_corrections_shown`; None: all)."""
     carried = session.carried() if session else Seen()
     record = {
         "dir": shown(memory_dir),
         "long_term": {
             "path": shown(store.path),
-            "facts_shown": [asdict(e) for e in store.entries if e.kind == "fact"],
-            "expired_dropped": [asdict(e) for e in store.dropped],
+            "facts_shown": [entry_dict(e) for e in store.entries if e.kind == "fact"],
+            "corrections_shown": [
+                entry_dict(e) for e in corrections_shown(store.entries, max_corrections)
+            ],
+            "expired_dropped": [entry_dict(e) for e in store.dropped],
         },
         "session": None,
         "summary": compaction.record if compaction else None,
@@ -533,7 +593,7 @@ def memory_context(
             "history_tokens": history_tokens(session.turns),
         }
     return MemoryContext(
-        block=memory_block(store.entries, session.summary if session else None),
+        block=memory_block(store.entries, session.summary if session else None, max_corrections),
         history=tuple(session.history()) if session else (),
         carried=carried,
         record=record,

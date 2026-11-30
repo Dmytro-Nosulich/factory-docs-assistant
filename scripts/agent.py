@@ -22,7 +22,9 @@ log lines (stderr) start with "sds-registry:". Memory (S3-11, factory_docs.memor
 long-term facts in `[memory] dir` (or --memory-dir) are shown to the model, and remember_fact
 may add one. --session continues a dialog: its earlier turns are sent, the oldest folded into a
 summary first when they are over `[memory] history_max_tokens` (or --history-max-tokens; one
-more paid call), and this turn is saved after the answer. Paid: one model call per step.
+more paid call), and this turn is saved after the answer. Corrections from `make feedback`
+(S3-12) are shown too, the newest `[memory] max_corrections_shown`. Paid: one model call per
+step.
 """
 
 import argparse
@@ -123,7 +125,9 @@ def main() -> None:
             session, client, summary_prompt, prices, cap, config.memory.summary_max_words
         )
     writer = writer_for(config, store, args.question, tickets.request_id, session)
-    memory = memory_context(memory_dir, store, writer, session, compaction)
+    memory = memory_context(
+        memory_dir, store, writer, session, compaction, config.memory.max_corrections_shown
+    )
     connection = McpConnection(server_parameters(groups), config.tools.timeout_s)
     try:
         with (
@@ -211,6 +215,9 @@ def main() -> None:
     m = run.trace["memory"]
     facts = ", ".join(f"{f['key']}={f['value']}" for f in m["long_term"]["facts_shown"])
     print(f"Memory: long-term facts shown: {facts or 'none'}")
+    for c in m["long_term"]["corrections_shown"]:
+        about = (c.get("about") or {}).get("question", "?")
+        print(f"memory: correction shown, about {about!r}: {c['value'] or '(rated wrong)'}")
     for e in m["long_term"]["expired_dropped"]:
         print(f"memory: expired and dropped {e['key']}={e['value']} (expired {e['expires_at']})")
     for w in m["writes"]:

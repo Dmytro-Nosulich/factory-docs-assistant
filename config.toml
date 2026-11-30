@@ -277,7 +277,7 @@ remember_fact = "v1"
 [agent]
 model = "haiku-5.5"          # decision 22
 prompt = "agent"
-prompt_version = "v5"        # S3-11: memory rules (v4, S3-10: versions rule; v3, S3-09: retrieval rules, quoted citations)
+prompt_version = "v6"        # S3-12: corrections rule (v5, S3-11: memory rules; v4, S3-10: versions rule; v3, S3-09: retrieval rules, quoted citations)
 max_steps = 10
 max_tokens = 100000
 max_usd = 0.02
@@ -312,6 +312,11 @@ find_by_cas = "v1"
 # they are estimated at history_max_tokens or less (2 characters per token, as the agent's limit
 # check); the oldest turns are then folded into one summary of at most summary_max_words words
 # by one call of the summary prompt on the [agent] model. The newest earlier turn always stays.
+# Feedback (S3-12; factory_docs.feedback): `make feedback` (code, no model call) logs every rating to
+# dir/feedback.jsonl, and a down rating becomes one `correction` entry per question (normalized),
+# a newer one replacing the old. Corrections expire correction_ttl_days after they were stored;
+# the newest max_corrections_shown are shown to the model, and a correction text may be at most
+# correction_max_chars characters.
 # Starting values, not tuned.
 [memory]
 dir = "results/memory"
@@ -321,3 +326,6 @@ history_max_tokens = 3000
 summary_max_words = 150
 summary_prompt = "memory_summary"
 summary_prompt_version = "v1"
+max_corrections_shown = 10
+correction_ttl_days = 90
+correction_max_chars = 300

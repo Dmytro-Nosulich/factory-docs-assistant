@@ -2,7 +2,8 @@
 
 Usage: uv run python scripts/memory.py [--session NAME] [--memory-dir PATH]
 Long-term: every entry of `[memory] dir`/long_term.json with its kind, source, created and
-expiry dates. Loading the store drops expired entries, as the agent does, and this lists them.
+expiry dates, and for a correction (S3-12, `make feedback`) the question it is about. Loading
+the store drops expired entries, as the agent does, and this lists them.
 Session: its summary (the folded turns), and each kept turn with its question, the start of its
 answer, and the sources it carries. Free: no model calls.
 """
@@ -32,6 +33,8 @@ def main() -> None:
         where = ", ".join(f"{k} {v}" for k, v in e.source.items() if v is not None)
         print(f"  {e.key} = {e.value}  [{e.kind}; stored {e.created_at}; expires {e.expires_at}]")
         print(f"    source: {where or 'none'}")
+        if e.about:
+            print(f"    about: {e.about.get('question')!r}, answer {e.about.get('answer_start')!r}")
     if not args.session:
         return
     try:

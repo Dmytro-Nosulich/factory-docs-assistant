@@ -311,7 +311,9 @@ class MemorySettings(Settings):
     long-term store and the session files. fact_keys are the only keys remember_fact may write,
     and each fact expires fact_ttl_days after it was stored. A session's earlier turns are sent
     while they are estimated at history_max_tokens or less; older turns are folded into a
-    summary of at most summary_max_words words by the summary prompt, on the agent model."""
+    summary of at most summary_max_words words by the summary prompt, on the agent model.
+    Feedback (S3-12): a correction expires correction_ttl_days after it was stored, the newest
+    max_corrections_shown are shown to the model, and its text has at most correction_max_chars."""
 
     dir: str
     fact_keys: list[Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]{0,31}$")]] = Field(min_length=1)
@@ -320,6 +322,9 @@ class MemorySettings(Settings):
     summary_max_words: int = Field(gt=0)
     summary_prompt: str
     summary_prompt_version: str
+    max_corrections_shown: int = Field(gt=0)
+    correction_ttl_days: int = Field(gt=0)
+    correction_max_chars: int = Field(gt=0)
 
     @model_validator(mode="after")
     def distinct(self) -> "MemorySettings":

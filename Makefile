@@ -1,4 +1,4 @@
-.PHONY: run run-rag model-info tool-smoke tool agent memory registry mcp-server mcp-call samples cost eval judge eval-gate answer-errors report-summary calibration-answers calibrate-judge run-extraction repair texts parse clean-corpus ingest compare-embeddings compare-rerankers index search ask retrieval-gold-check dev-questions-check test-set-check eval-retrieval eval-refusal section-labels golden-check extract-one metrics comparison errors test lint format
+.PHONY: run run-rag model-info tool-smoke tool agent memory feedback registry mcp-server mcp-call samples cost eval judge eval-gate answer-errors report-summary calibration-answers calibrate-judge run-extraction repair texts parse clean-corpus ingest compare-embeddings compare-rerankers index search ask retrieval-gold-check dev-questions-check test-set-check eval-retrieval eval-refusal section-labels golden-check extract-one metrics comparison errors test lint format
 
 # Stage 3 one-command run: the agent pipeline, added in S3-15. Until then it only points to the
 # stage 2 and stage 1 runs (S3-01).
@@ -62,6 +62,15 @@ agent:
 # make memory [SESSION=name] [MEMORY_DIR=path]
 memory:
 	uv run python scripts/memory.py $(if $(SESSION),--session "$(SESSION)") \
+		$(if $(MEMORY_DIR),--memory-dir "$(MEMORY_DIR)")
+
+# Rate an earlier answer, and correct it (S3-12); free. A down rating is stored as a correction
+# in long-term memory, and the agent sees it on later requests; every rating is logged.
+# make feedback (SESSION=name [TURN=n] | TRACE=path) RATING=up|down [CORRECTION="..."] [MEMORY_DIR=path]
+feedback:
+	uv run python scripts/feedback.py $(if $(SESSION),--session "$(SESSION)") \
+		$(if $(TURN),--turn $(TURN)) $(if $(TRACE),--trace "$(TRACE)") --rating "$(RATING)" \
+		$(if $(CORRECTION),--correction "$(CORRECTION)") \
 		$(if $(MEMORY_DIR),--memory-dir "$(MEMORY_DIR)")
 
 # Our MCP server, the SDS registry (S3-07, decision 23); all free, no model calls.

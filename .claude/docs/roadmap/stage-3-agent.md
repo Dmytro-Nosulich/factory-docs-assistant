@@ -555,7 +555,37 @@ Decisions 21-30 are in `docs/PROJECT.md`:
     - Short-term: dialog history capped by tokens, with older turns replaced by a model summary.
     - Long-term: a gitignored JSON store of user facts and feedback, one entry per key, each with created date, source and expiry. A newer entry for the same key replaces the old one, and expired entries are dropped on load.
   - Done when: tests show what is stored and when, the cap and summary, and expiry and replacement. The README describes it.
-- [ ] **S3-12 User feedback** (Claude).
+- [x] **S3-12 User feedback** (Claude). DONE 2026-11-30 (user's choices, 2026-11-30: a free `make feedback` command written by code, no model tool; a fact in a correction is re-checked in the documents, never cited; every unexpired correction shown, newest first, capped; the source-correction demo).
+  - Code (`src/factory_docs/feedback.py`, new; `scripts/feedback.py`):
+    - `make feedback (SESSION=name [TURN=n] | TRACE=path) RATING=up|down [CORRECTION="..."]` rates the newest kept turn of a session (or turn n), or one request's trace. A folded turn is refused. A correction needs `down` and is at most `correction_max_chars` (300).
+    - Every rating is appended to `[memory] dir`/feedback.jsonl (gitignored).
+    - A down rating is one long-term entry of kind `correction`, keyed by the question normalized with `lexical.tokenize`. It has a new `about` field (question, answer start), so files without it still load, and a fact is written as before. A newer one for the same question replaces the old one, and it expires after `correction_ttl_days` (90). An up rating is logged only.
+    - The memory block lists the newest `max_corrections_shown` (10) corrections with their question and answer start, only when there are any. The trace has `memory.long_term.corrections_shown`. `make agent` and `make memory` print them.
+  - Prompt agent v6 (the corrections rule; default now), in `prompts/CHANGELOG.md`.
+  - README "Feedback" section with the real before-and-after dialog. PROJECT.md decision 25 has "Built in S3-12".
+  - Verified 2026-11-30:
+    - 1950 tests pass, 22 of them new in `tests/test_feedback.py`, including a before-and-after pair of requests through `run_agent` with a scripted model. `make lint` passes.
+    - Four deliberate breaks were caught: a key not normalized failed 1 test, no cap 1, corrections left out of the block 4, and an up rating that stores 2.
+    - Free: `make feedback` on an S3-11 trace stored a correction, an up rating left the store unchanged, a correction with `up` and a missing target were refused (non-zero exit), and `make memory` showed the entry with its question.
+  - Pass rules for the live runs, written before the runs (Haiku 5.5, prompt agent v6, groups `public`, every run with `MEMORY_DIR=results/memory/s312-demo`). Nothing in the prompts is changed after the runs, and every first-run outcome is recorded:
+    1. Before, `make agent Q="What is the flash point of Borvida acetone?"`: recorded as it happens. The demo is meaningful only if the answer cites `[D003]` (registry) and no D003 chunk; otherwise stop and ask the user.
+    2. Feedback (free), `make feedback TRACE=<trace of run 1> RATING=down CORRECTION="For SDS values I need the document itself, with a quote, not the registry."`. Pass: `stored`, and `make memory` shows it with the question.
+    3. After, the same question as a new request (no session). Pass:
+       - −17 °C;
+       - at least one quoted `D003-s-…` chunk citation;
+       - citations `ok` or `repaired`;
+       - the trace's `memory.long_term.corrections_shown` has the correction.
+    4. Fact rule. `make feedback TRACE=<trace of run 3> RATING=down CORRECTION="The flash point of Borvida acetone is -20 °C."` must be `replaced` (same question). Then ask the same question again. Pass:
+       - the answer gives −17 °C from the documents, cited;
+       - it says that this differs from the user's correction;
+       - it does not state −20 °C as the value.
+  - First-run outcomes (live 2026-11-30, Haiku 5.5, prompt agent v6; nothing was changed after the runs). Stage 3 spending so far: $0.0839 (these runs $0.0066). All four pass:
+    1. Before, `20261130T001036Z`, $0.0014: `lookup_product("Borvida acetone")` only, −17 °C cited `[D003]`, no chunk, citations `ok`. The demo is meaningful.
+    2. Feedback: `stored` `correction:c42a7ac79063` until 2027-02-28, and `make memory` showed it with its question. **Pass.**
+    3. After, `20261130T001057Z`, $0.0029: no registry call. Two searches in one step ("Borvida acetone flash point", then Polish "Borvida aceton temperatura zapłonu"), and −17 °C with `[D003-s-0017 "Temperatura zapłonu : -17 °C"]`. Citations `ok`, and `corrections_shown` has the correction. **Pass.**
+    4. Fact rule: the −20 °C correction was `replaced` (same key). `20261130T001114Z`, $0.0023: `lookup_product` and a Polish search. "The document states a flash point of -17 °C, not -20 °C", cited with the same chunk and `[D003]`, and "Your earlier correction said the flash point is -20 °C. The sheet does not say that, so I have kept the -17 °C value from the document." Citations `ok`. **Pass.**
+    - Observed: one correction per question means the −20 °C correction removed the source correction. Run 4 still quoted the chunk, because it had to check the value. A user who corrects the same question twice keeps only the newer correction. This is by design (newest wins) and goes to the README and the report as a limit.
+    - For S3-13: the before/after pair and the wrong-value correction are candidate feedback tasks. The checks are a chunk citation after the correction, −17 °C with no −20 °C stated as the value, and `corrections_shown`.
   - Work: after an answer, the user can rate it or correct it. A correction is saved in long-term memory and given to the agent on later requests.
   - Done when: a test, and a README dialog from a real run, show the same question answered differently before and after a correction.
 
