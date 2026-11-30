@@ -740,7 +740,16 @@ Decisions 21-30 are in `docs/PROJECT.md`:
 
     Also how the code was checked: tests, diff review, fixes after live runs. Link to `.claude/CLAUDE.md`.
   - Done when: the user has confirmed every episode is accurate.
-- [ ] **S3-18 Final README and clean-clone test** (Both).
+- [x] **S3-18 Final README and clean-clone test** (Both). DONE 2026-11-30 (user's choices: the user pushes `develop`, nothing from the clone is copied back, the README gives headline numbers with links):
+  - Clean clone: `git clone -b develop` from GitHub (ccfad08) into the scratchpad, with no `.venv`, no model cache and no index.
+    - Without `.env`: `make run` stopped at preflight in 7 s ("OPENROUTER_API_KEY is not set").
+    - First run with `.env`: exit 2 after 832 s. The OpenRouter key reached its own limit (HTTP 402, `openrouter_key_limit`) during the first task-set run; CI run 46431218491 for the same push used the same key at the same time. 67 of 102 task requests got the 402, `make eval-agent` still wrote a 25/90 run ($0.0843) without failing, and `make agent-samples` failed on the model errors. Found: `make eval-agent` does not fail when most requests are model errors (not changed).
+    - The user raised the key's limit to $8. A new clone of ccfad08: `make run` exited 0 in 1367 s (22.8 min), with the 1.7 GB model download, the index build (195.7 + 167.7 s) and $0.2799 (eval $0.2677 + samples $0.0122; the clone's stage 3 guard went from $0.4626 to $0.7425). The first `uv run` (preflight before the timer) installed the environment, so it is not in the time.
+    - Eval run `20261130T141104Z`: 70/90 (78 %; 23, 24, 23), required tools 21/24, 0 actions without permission, 102 requests, $2.62 per 1000 requests. Against the S3-15 run: A30 0/3 (was 3/3; all three stopped at max_tokens after 3 searches, with the right −17 °C in the wrap-up answer), A03 1/3 (was 3/3; citation check), A16 0/3, A26 1/3, A06 1/3, A13 2/3, A24 2/3. Nothing tuned on it.
+    - The 4 sample dialogs passed their checks. `git status` in the clone: `REPORT.md`, `eval.md`, `index_build.json` (build times) and the new run folder, as expected. Nothing copied back; the repo's guard does not see the clone's $0.28 or the failed run's $0.08.
+  - README: stage 3 row in the stage table; "Stage 3: an agent with tools" with quick start (the 8 `make run` steps), the clone's time and cost, sample A02 from the clone log, how it works (parts table, tools table with description files), limits, faults and the review ticket (task IDs per case), the existing MCP, retrieval, memory and feedback text (dated live-run lists replaced by task IDs), task set and results (the two committed runs and the clone run), other commands, known limits. "Both stages" became "All stages" (stage 3 config, three guards, registry DB, REFLECTION.md, `.claude/`).
+  - New `tests/test_readme.py`: relative links and anchors, backticked repo paths (exist or gitignored), and `make` targets. Deliberate breaks caught: a wrong anchor, a wrong path, a wrong target in a code block and in inline code.
+  - Verified 2026-11-30: 2063 tests pass (4 new), `make lint` passes, `make section-labels` leaves the README byte-identical.
   - Work: the README covers the agent, its tools, how to run the agent and the MCP server, why MCP, memory and feedback, and the measured numbers.
   - Done when: a clone of `develop` from GitHub runs `make run` to exit 0.
 - [ ] **S3-19 Submit** (Me).
