@@ -133,6 +133,11 @@ Each stage builds on the previous one. Do not design later stages in detail unti
       - Versions in code and prompt: every chunk the corpus tools return has `superseded_by`, read from the index (search_corpus v2). Prompt agent v4 adds the versions rule.
       - The stage 2 files that `make run-rag` regenerates with D078 are committed, with a dated note in `docs/reports/stage-2.md`. The submitted state is the tag.
   - **Task set (decision 27):** about 20 tasks in `evals/agent_tasks.toml`, drafted by Claude and reviewed by the user, as in S2-16. REPORT.md says so.
+    - **Built in S3-13 (2026-11-30, user's choices):**
+      - 30 tasks in 15 categories, each with deterministic checks; `tickets_created` defaults to 0, so every task counts actions without permission. `make agent-tasks-check` validates the file and grounds every label in the corpus and the registry (free).
+      - Long-term facts and corrections are seeded by code before a run; earlier session turns are asked live.
+      - Fault, denial, injection, conflict, memory and feedback tasks reuse the question and flags of their logged first run, so the fault table's "first run" column maps to one task.
+      - The two S3-11 memory failures (no `remember_fact` call, stored language ignored) are kept as tasks.
   - **Repo layout (decision 28):**
     - `make run` becomes the stage 3 pipeline.
     - The stage 2 pipeline moves to `make run-rag`, which CI runs (agent eval in CI is stretch).

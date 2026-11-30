@@ -1,4 +1,4 @@
-.PHONY: run run-rag model-info tool-smoke tool agent memory feedback registry mcp-server mcp-call samples cost eval judge eval-gate answer-errors report-summary calibration-answers calibrate-judge run-extraction repair texts parse clean-corpus ingest compare-embeddings compare-rerankers index search ask retrieval-gold-check dev-questions-check test-set-check eval-retrieval eval-refusal section-labels golden-check extract-one metrics comparison errors test lint format
+.PHONY: run run-rag model-info tool-smoke tool agent memory feedback registry mcp-server mcp-call samples cost eval judge eval-gate answer-errors report-summary calibration-answers calibrate-judge run-extraction repair texts parse clean-corpus ingest compare-embeddings compare-rerankers index search ask retrieval-gold-check dev-questions-check test-set-check agent-tasks-check eval-retrieval eval-refusal section-labels golden-check extract-one metrics comparison errors test lint format
 
 # Stage 3 one-command run: the agent pipeline, added in S3-15. Until then it only points to the
 # stage 2 and stage 1 runs (S3-01).
@@ -191,6 +191,11 @@ dev-questions-check:
 # least 20 questions in all four categories, every label grounded in the corpus (S2-16)
 test-set-check:
 	uv run python scripts/check_test_set.py
+
+# Check evals/agent_tasks.toml: fields match each category, at least 15 tasks with every category
+# and fault kind, every label grounded in the corpus and the registry; free, no model call (S3-13)
+agent-tasks-check:
+	uv run python scripts/check_agent_tasks.py
 
 # Recall@k and MRR of every setup in [retrieval_eval] on both chunkings, for the retrieval gold
 # set; writes evals/results/ and the retrieval section of docs/reports/stage-2.md (S2-10)

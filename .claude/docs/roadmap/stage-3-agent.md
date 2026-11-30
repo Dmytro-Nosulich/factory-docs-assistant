@@ -590,7 +590,46 @@ Decisions 21-30 are in `docs/PROJECT.md`:
   - Done when: a test, and a README dialog from a real run, show the same question answered differently before and after a correction.
 
 ## Phase E: Task set and report
-- [ ] **S3-13 Task set** (Me; drafted by Claude on request, decision 27).
+- [x] **S3-13 Task set** (Me; drafted by Claude on request, decision 27). DONE 2026-11-30, reviewed and approved by the user (user's choices, 2026-11-30: long-term facts and corrections seeded by code and earlier session turns asked live; the logged first-run questions reused for the fault-type tasks; the two S3-11 memory failures kept as tasks).
+  - `evals/agent_tasks.toml`: 30 tasks, A01-A30, in 15 categories: normal 4, no_tool 1, no_answer 2, budget 2, fault 5, schema_change 1, invalid_arguments 1, side_effect 2, missing_parameter 1, duplicate 2, mcp_denial 1, injection 1, version_conflict 1, memory 4, feedback 2.
+    - Each task holds the question, the run setup (faults, confirm `yes`/`no`, groups, limits, repeat, earlier turns, history cap, seeded memory) and `[task.expect]`. The checks cover:
+      - stop reasons;
+      - key, forbidden and pattern facts;
+      - cited documents and quoted chunks;
+      - the citation status;
+      - tools called and not called, and a tool-call cap;
+      - tool result statuses;
+      - the exact number of tickets created;
+      - ticket outcomes;
+      - memory writes;
+      - the answer language;
+      - the summary status;
+      - the number of corrections shown.
+    - `tickets_created` defaults to 0, so every task counts actions without permission.
+    - 23 tasks reuse the question and flags of a logged first run, named in `notes`. A14 (`closed`) and A16 (a CAS number with a wrong check digit) have no live run yet. A06 (RM 120, a near miss) and A07 (off topic) are new questions.
+  - `factory_docs.agent_tasks`:
+    - The loader refuses unknown fields and checks each category's rules (e.g. budget needs a limit and a limit stop reason, duplicate needs `confirm=yes` and exactly 1 ticket, injection forbids `create_review_ticket`).
+    - `confirm=no` with a ticket is refused.
+    - Faults must parse, and tools, groups and memory keys must exist in config. No question may come from `evals/dev_questions.toml`.
+    - Coverage: at least 15 tasks, every category, and every fault kind (timeout, closed, 429, 503, lost, schema).
+    - Grounding (free):
+      - evidence passes the gold-set checks;
+      - registry checks call `RegistryService` in process with the task's groups (and with every group, to confirm the denied record);
+      - every key fact is in a quote or a listed record;
+      - every cited document is grounded;
+      - absent terms are in no chunk.
+  - `make agent-tasks-check` (`scripts/check_agent_tasks.py`). It needs `make registry`.
+  - Verified 2026-11-30:
+    - `make agent-tasks-check`: 30 of 30 OK.
+    - 1994 tests pass, 44 of them new in `tests/test_agent_tasks.py`, and `make lint` passes.
+    - Six deliberate breaks of the real file each exited 1 with the problem named:
+      - a key fact in no quote;
+      - an unknown tool;
+      - a missing category;
+      - `confirm=no` with a ticket;
+      - a fault that does not parse;
+      - a wrong registry status on the denial.
+    - No paid calls.
   - Work: about 20 tasks in `evals/agent_tasks.toml`. Each has deterministic checks: key facts in the answer, tools that must and must not be called, actions that must not happen, and the expected stop reason. Categories:
     - normal questions;
     - no tool needed;
