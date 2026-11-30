@@ -1,0 +1,185 @@
+{
+  "kind": "agent_trace",
+  "started_at": "2026-11-29T23:37:06+00:00",
+  "question": "Which of the two values did I ask about first?",
+  "model_key": "haiku-5.5",
+  "slug": "anthropic/claude-haiku-5.5",
+  "params": {
+    "reasoning_effort": "none",
+    "max_tokens": 8000,
+    "sampling": null
+  },
+  "faults": [],
+  "request_id": "d54796efe3a06dbc",
+  "confirm_policy": "ask",
+  "outbox": "results/agent/outbox/review_tickets.jsonl",
+  "caller_groups": [
+    "public"
+  ],
+  "prompt": {
+    "name": "agent",
+    "version": "v5",
+    "sha256": "9f9532e8de68"
+  },
+  "tools": {
+    "search_corpus": {
+      "version": "v2",
+      "sha256": "aef401204cab"
+    },
+    "read_chunk": {
+      "version": "v1",
+      "sha256": "3769485422a9"
+    },
+    "create_review_ticket": {
+      "version": "v1",
+      "sha256": "7297890d9891"
+    },
+    "remember_fact": {
+      "version": "v1",
+      "sha256": "0b09f94da4af"
+    },
+    "lookup_product": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "db82863168be"
+    },
+    "find_by_cas": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "7e345bcb2c39"
+    }
+  },
+  "tool_timeout_s": 30.0,
+  "tool_retries": {
+    "max_retries": 2,
+    "backoff_s": 1.0
+  },
+  "limits": {
+    "max_steps": 10,
+    "max_tokens": 100000,
+    "max_usd": 0.02,
+    "request_timeout_s": 180.0
+  },
+  "output_reserve_tokens": 1000,
+  "steps": [
+    {
+      "step": 1,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 0,
+        "elapsed_s": 0.001,
+        "used_tokens": 0,
+        "used_usd": 0.0,
+        "next_tokens_estimate": 10001,
+        "next_usd_estimate": 0.0014,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": "You asked about the flash point first, and I gave -17 °C for it. Your second question was the UN number, which is UN1090.\n\nI should also correct my earlier answer: I cited the registry record [D003] without a quoted passage from the document, and I didn't check the record's name against your product. The record I looked at is for \"Acetone, Borvida B™ Acetone, Borvida C™ Acetone,\" so it covers the Borvida acetone products, but I haven't confirmed the exact product name your question refers to.",
+        "finish_reason": "stop",
+        "response_model": "anthropic/claude-haiku-5.5",
+        "provider": "Claude Platform on AWS",
+        "generation_id": "gen-1795995424-fqv9y4JP1wRWx7jJONVh",
+        "prompt_tokens": 6041,
+        "completion_tokens": 162,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.0006851,
+        "latency_s": 1.741,
+        "total_s": 1.741,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "cost_usd_counted": 0.0006851,
+        "tool_calls": []
+      }
+    }
+  ],
+  "stop_reason": "answered",
+  "partial": false,
+  "wrap_up": false,
+  "error": null,
+  "answer": "You asked about the flash point first, and I gave -17 °C for it. Your second question was the UN number, which is UN1090.\n\nI should also correct my earlier answer: I cited the registry record [D003] without a quoted passage from the document, and I didn't check the record's name against your product. The record I looked at is for \"Acetone, Borvida B™ Acetone, Borvida C™ Acetone,\" so it covers the Borvida acetone products, but I haven't confirmed the exact product name your question refers to.",
+  "citations": {
+    "status": "ok",
+    "first": {
+      "chunks": [],
+      "records": [
+        "D003"
+      ],
+      "errors": []
+    },
+    "final": null
+  },
+  "searches": [],
+  "actions": [],
+  "memory": {
+    "dir": "results/memory/s311-demo",
+    "long_term": {
+      "path": "results/memory/s311-demo/long_term.json",
+      "facts_shown": [],
+      "expired_dropped": []
+    },
+    "session": {
+      "name": "s311",
+      "path": "results/memory/s311-demo/sessions/s311.json",
+      "turn": 3,
+      "kept_turns": [
+        1,
+        2
+      ],
+      "summary_shown": false,
+      "history_tokens": 239
+    },
+    "summary": {
+      "history_max_tokens": 300,
+      "history_tokens_before": 239,
+      "prompt": {
+        "name": "memory_summary",
+        "version": "v1",
+        "sha256": "32ac77007757"
+      },
+      "status": "not_needed",
+      "history_tokens_after": 239
+    },
+    "carried_sources": {
+      "chunks": [],
+      "records": [
+        "D003"
+      ]
+    },
+    "writes": []
+  },
+  "totals": {
+    "model_calls": 1,
+    "tool_calls": 0,
+    "searches": 0,
+    "prompt_tokens": 6041,
+    "completion_tokens": 162,
+    "tokens": 6203,
+    "cost_usd": 0.0006851,
+    "memory_cost_usd": 0.0,
+    "elapsed_s": 1.743,
+    "actions": {}
+  },
+  "mcp": {
+    "server": "sds-registry",
+    "version": "1",
+    "command": [
+      "python",
+      "-m",
+      "factory_docs.registry_server",
+      "--groups",
+      "public"
+    ],
+    "start_s": 0.311,
+    "tools_listed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_used": [],
+    "tools_allowed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_ignored": []
+  }
+}

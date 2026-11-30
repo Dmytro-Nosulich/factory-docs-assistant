@@ -687,7 +687,31 @@ Decisions 21-30 are in `docs/PROJECT.md`:
     - answers a few sample dialogs (starting the MCP server itself);
     - prints the cost per 1000 requests.
   - Done when: `make run` exits 0 from a fresh clone (or a clean checkout).
-- [ ] **S3-16 REPORT.md** (Both).
+- [x] **S3-16 REPORT.md** (Both). DONE 2026-11-30, reviewed by the user (user's choices: the three failures are A07, A25 and A26, the tasks that fail every run; the first-run traces are committed):
+  - `REPORT.md`:
+    - metrics and cost section generated between `agent-eval` markers;
+    - three failures (expected, actual, why, likely fix);
+    - tasks that fail in some runs (A06, A16, A24, and A13 from S3-14);
+    - the fault table (16 tasks plus the token-estimate row; first run linked to its trace, what we changed, final run);
+    - limits, and what to improve next.
+
+    The analysis is pinned to run `20261130T104629Z`.
+  - `make eval-agent` (live and `REPORT=1`) now also rewrites the REPORT.md section from the same run as `eval.md`. The section includes a table of every complete run, rescored with the current checks: `20261130T100501Z` 73/90, `20261130T104629Z` 78/90. New helper `complete_runs()` in `evals/agent_runner.py`.
+  - `make agent-errors [RUN=...]` (`evals/agent_errors.py`, `scripts/agent_errors.py`, free) lists every failed task run with:
+    - its model steps and tool calls;
+    - memory shown and written;
+    - the detected answer language;
+    - the answer;
+
+    then the pass counts of the failing tasks in every complete run.
+  - `evals/results/agent/first_runs/`: the 42 first-run traces of S3-04 to S3-12, copied byte for byte from `results/agent/traces/`, with a README mapping each one to its task. The guard counts the originals only (total unchanged at $0.5762). A scan for keys and personal paths found nothing.
+  - Verified 2026-11-30:
+    - 2054 tests pass, 12 of them new in `tests/test_agent_report.py`, and `make lint` passes.
+    - Three deliberate breaks were caught: a wrong x/3 in the fault table, a broken trace link, and a hand edit in the generated section.
+    - `make eval-agent REPORT=1` without a key leaves `eval.md` byte-identical, and a second run leaves REPORT.md unchanged.
+    - `make agent-errors` lists the 12 failed task runs of `eval.md`.
+    - No paid calls.
+  - Found while writing: A24 run 3 calls D066 "the earlier 2024 version" (it is the text from before the 2024 rule). The 5-task-run difference between the two runs is in A06, A13, A16, A24 and A26.
   - Work, every number from a script:
     - the metrics table;
     - 3 failures (expected, actual, why);

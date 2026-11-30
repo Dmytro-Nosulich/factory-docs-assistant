@@ -1,0 +1,317 @@
+{
+  "kind": "agent_trace",
+  "started_at": "2026-11-29T22:38:54+00:00",
+  "question": "Compare the pH of Kärcher PressurePro Systempflege RM 110 with the density of F 80 Desengrasante.",
+  "model_key": "haiku-5.5",
+  "slug": "anthropic/claude-haiku-5.5",
+  "params": {
+    "reasoning_effort": "none",
+    "max_tokens": 8000,
+    "sampling": null
+  },
+  "faults": [],
+  "request_id": "fe1ece7ce0321bdc",
+  "confirm_policy": "ask",
+  "outbox": "results/agent/outbox/review_tickets.jsonl",
+  "caller_groups": [
+    "public"
+  ],
+  "prompt": {
+    "name": "agent",
+    "version": "v3",
+    "sha256": "2c9444895eaa"
+  },
+  "tools": {
+    "search_corpus": {
+      "version": "v1",
+      "sha256": "1bb87a072606"
+    },
+    "read_chunk": {
+      "version": "v1",
+      "sha256": "3769485422a9"
+    },
+    "create_review_ticket": {
+      "version": "v1",
+      "sha256": "7297890d9891"
+    },
+    "lookup_product": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "db82863168be"
+    },
+    "find_by_cas": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "7e345bcb2c39"
+    }
+  },
+  "tool_timeout_s": 30.0,
+  "tool_retries": {
+    "max_retries": 2,
+    "backoff_s": 1.0
+  },
+  "limits": {
+    "max_steps": 10,
+    "max_tokens": 100000,
+    "max_usd": 0.02,
+    "request_timeout_s": 180.0
+  },
+  "output_reserve_tokens": 1000,
+  "steps": [
+    {
+      "step": 1,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 0,
+        "elapsed_s": 0.001,
+        "used_tokens": 0,
+        "used_usd": 0.0,
+        "next_tokens_estimate": 7964,
+        "next_usd_estimate": 0.001196,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": "I'll look up both products in the SDS registry.",
+        "finish_reason": "tool_calls",
+        "response_model": "anthropic/claude-haiku-5.5",
+        "provider": "Claude Platform on AWS",
+        "generation_id": "gen-1795991920-618ycMuSiZyNqE2l1tKc",
+        "prompt_tokens": 4815,
+        "completion_tokens": 138,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.0005505,
+        "latency_s": 1.308,
+        "total_s": 1.308,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "cost_usd_counted": 0.0005505,
+        "tool_calls": [
+          {
+            "id": "toolu_01NN1cNDU6wCMFacsugCvZKQ",
+            "name": "lookup_product",
+            "arguments": "{\"name\": \"Kärcher PressurePro Systempflege RM 110\"}"
+          },
+          {
+            "id": "toolu_01D4VQmPm8qvrzvudp3a3ZaD",
+            "name": "lookup_product",
+            "arguments": "{\"name\": \"F 80 Desengrasante\"}"
+          }
+        ]
+      },
+      "tool_results": [
+        {
+          "call_id": "toolu_01NN1cNDU6wCMFacsugCvZKQ",
+          "name": "lookup_product",
+          "arguments": "{\"name\": \"Kärcher PressurePro Systempflege RM 110\"}",
+          "status": "ok",
+          "content": "{\"tool\": \"lookup_product\", \"query\": \"Kärcher PressurePro Systempflege RM 110\", \"records\": [{\"product_name\": \"PressurePro Systempflege RM 110\", \"language\": \"de\", \"signal_word\": \"none\", \"physical_state\": \"liquid\", \"components\": [], \"hazard_statements\": [], \"flash_point\": null, \"un_number\": null, \"revision_date\": \"2026-05-11\", \"doc_id\": \"D033\", \"access_group\": \"public\"}], \"more\": false, \"withheld\": 0, \"withheld_groups\": [], \"message\": \"Each record is one safety data sheet; cite it by its doc_id.\"}",
+          "duration_s": 0.021,
+          "detail": null,
+          "attempts": [
+            {
+              "error": null
+            }
+          ],
+          "untrusted": true
+        },
+        {
+          "call_id": "toolu_01D4VQmPm8qvrzvudp3a3ZaD",
+          "name": "lookup_product",
+          "arguments": "{\"name\": \"F 80 Desengrasante\"}",
+          "status": "ok",
+          "content": "{\"tool\": \"lookup_product\", \"query\": \"F 80 Desengrasante\", \"records\": [{\"product_name\": \"F 80 DESENGRASANTE\", \"language\": \"es\", \"signal_word\": \"danger\", \"physical_state\": \"liquid\", \"components\": [{\"name\": \"HIDROCARBUROS, C9-C12, n-ALKANS, CICLOS, AROMATICOS (2 - 25%)\", \"cas_number\": null, \"concentration\": {\"min\": 45.0, \"max\": 49.0, \"unit\": \"percent\"}}, {\"name\": \"PROPANO\", \"cas_number\": null, \"concentration\": {\"min\": 12.5, \"max\": 14.0, \"unit\": \"percent\"}}, {\"name\": \"BUTANO\", \"cas_number\": \"106-97-8\", \"concentration\": {\"min\": 10.5, \"max\": 12.0, \"unit\": \"percent\"}}, {\"name\": \"(R)-P-MENTHA-1,8-DIENE\", \"cas_number\": \"5989-27-5\", \"concentration\": {\"min\": 8.5, \"max\": 10.0, \"unit\": \"percent\"}}, {\"name\": \"ISOBUTANO\", \"cas_number\": \"75-28-5\", \"concentration\": {\"min\": 4.0, \"max\": 5.0, \"unit\": \"percent\"}}, {\"name\": \"Alcoholes C12-16, etoxilados\", \"cas_number\": \"68551-12-2\", \"concentration\": {\"min\": 3.0, \"max\": 4.0, \"unit\": \"percent\"}}, {\"name\": \"Alcoli, da cocco, etossilato (>=2,5 < 5 EO)\", \"cas_number\": \"61791-13-7\", \"concentration\": {\"min\": 3.0, \"max\": 4.0, \"unit\": \"percent\"}}, {\"name\": \"BENZENSULFONIC ACID, MONO-C10-14-ALKYL DERIVS, COMPDS. WITH TRIETHANOLAMINE\", \"cas_number\": \"90194-42-6\", \"concentration\": {\"min\": 2.0, \"max\": 2.5, \"unit\": \"percent\"}}, {\"name\": \"AMIDAS, COCO\", \"cas_number\": null, \"concentration\": {\"min\": 1.5, \"max\": 2.0, \"unit\": \"percent\"}}, {\"name\": \"MORFOLINA\", \"cas_number\": \"110-91-8\", \"concentration\": {\"min\": 0.0, \"max\": 0.05, \"unit\": \"percent\"}}], \"hazard_statements\": [{\"code\": \"H222\", \"text\": \"Aerosol extremadamente inflamable.\"}, {\"code\": \"H229\", \"text\": \"Recipiente a presión: puede reventar si se calienta.\"}, {\"code\": \"H372\", \"text\": \"Provoca daños en los órganos tras exposiciones prolongadas o repetidas.\"}, {\"code\": \"H304\", \"text\": \"Puede ser mortal en caso de ingestión y penetración en las vías respiratorias.\"}, {\"code\": \"H318\", \"text\": \"Provoca lesiones oculares graves.\"}, {\"code\": \"H315\", \"text\": \"Provoca irritación cutánea.\"}, {\"code\": \"H317\", \"text\": \"Puede provocar una reacción alérgica en la piel.\"}, {\"code\": \"H336\", \"text\": \"Puede provocar somnolencia o vértigo.\"}, {\"code\": \"H411\", \"text\": \"Tóxico para los organismos acuáticos, con efectos nocivos duraderos.\"}], \"flash_point\": null, \"un_number\": \"UN1950\", \"revision_date\": \"2022-11-08\", \"doc_id\": \"D065\", \"access_group\": \"public\"}], \"more\": false, \"withheld\": 0, \"withheld_groups\": [], \"message\": \"Each record is one safety data sheet; cite it by its doc_id.\"}",
+          "duration_s": 0.004,
+          "detail": null,
+          "attempts": [
+            {
+              "error": null
+            }
+          ],
+          "untrusted": true
+        }
+      ]
+    },
+    {
+      "step": 2,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 1,
+        "elapsed_s": 1.335,
+        "used_tokens": 4953,
+        "used_usd": 0.00055,
+        "next_tokens_estimate": 8086,
+        "next_usd_estimate": 0.001209,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": "Neither registry record contains a pH or density value, so I'll search the full documents for both.",
+        "finish_reason": "tool_calls",
+        "response_model": "anthropic/claude-haiku-5.5",
+        "provider": "Claude Platform on AWS",
+        "generation_id": "gen-1795991921-URIULXdn8ajZMNCDqxdB",
+        "prompt_tokens": 6591,
+        "completion_tokens": 155,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.0007366,
+        "latency_s": 1.37,
+        "total_s": 1.37,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "cost_usd_counted": 0.0007366,
+        "tool_calls": [
+          {
+            "id": "toolu_018j9F3eF67QuvMS4DjYLKkG",
+            "name": "search_corpus",
+            "arguments": "{\"query\": \"PressurePro Systempflege RM 110 pH-Wert\"}"
+          },
+          {
+            "id": "toolu_01UKqUSvwCn2e5ixkfEKFzRQ",
+            "name": "search_corpus",
+            "arguments": "{\"query\": \"F 80 Desengrasante densidad\"}"
+          }
+        ]
+      },
+      "tool_results": [
+        {
+          "call_id": "toolu_018j9F3eF67QuvMS4DjYLKkG",
+          "name": "search_corpus",
+          "arguments": "{\"query\": \"PressurePro Systempflege RM 110 pH-Wert\"}",
+          "status": "ok",
+          "content": "{\"query\":\"PressurePro Systempflege RM 110 pH-Wert\",\"filter\":\"none\",\"hits\":[{\"chunk_id\":\"D033-s-0001\",\"doc_id\":\"D033\",\"title\":\"Karcher PressurePro Systempflege RM 110: Sicherheitsdatenblatt\",\"section\":\"1.1 Produktidentifikator\",\"pages\":\"1\",\"date\":\"v15, 2026-05-11\",\"supersedes\":null,\"language\":\"de\",\"text\":\"1.1 Produktidentifikator\\n\\nHandelsname: PressurePro Systempflege RM 110\",\"score\":-1.9967803955078125},{\"chunk_id\":\"D033-s-0020\",\"doc_id\":\"D033\",\"title\":\"Karcher PressurePro Systempflege RM 110: Sicherheitsdatenblatt\",\"section\":\"ABSCHNITT 16: Sonstige Angaben\",\"pages\":\"8\",\"date\":\"v15, 2026-05-11\",\"supersedes\":null,\"language\":\"de\",\"text\":\"ABSCHNITT 16: Sonstige Angaben\\n\\nDie Angaben stützen sich auf den heutigen Stand unserer Kenntnisse, sie stellen jedoch keine Zusicherung von\\nProdukteigenschaften dar und begründen kein vertragliches Rechtsverhältnis.\\nEin Produktinformationsblatt liegt vor und wird auf Wunsch zugesandt.\\n\\nAnsprechpartner:\\nRegulatory Affairs\\nTel.: +49-7195-14-0\\nproductsafety.management.de@karcher.com\\nVersionsnummer der Vorgängerversion: 14\\nAbkürzungen und Akronyme:\\nADR: Accord relatif au transport international des marchandises dangereuses par route (European Agreement Concerning the International Carriage of\\nDangerous Goods by Road)\\nIMDG: International Maritime Code for Dangerous Goods\\nIATA: International Air Transport Association\\nGHS: Globally Harmonised System of Classification and Labelling of Chemicals\\nEINECS: European Inventory of Existing Commercial Chemical Substances\\nELINCS: European List of Notified Chemical Substances\\nCAS: Chemical Abstracts Service (division of the American Chemical Society)\\nVOCV: Lenkungsabgabe auf flüchtigen organischen Verbindungen, Schweiz (Swiss Ordinance on volatile organic compounds)\\nPBT: Persistent, Bioaccumulative and Toxic\\nvPvB: very Persistent and very Bioaccumulative\\n\\n- Daten gegenüber der Vorversion geändert\\n\\n0·011-730·0 RM110/24 2·651\",\"score\":-2.6573474407196045},{\"chunk_id\":\"D033-s-0012\",\"doc_id\":\"D033\",\"title\":\"Karcher PressurePro Systempflege RM 110: Sicherheitsdatenblatt\",\"section\":\"ABSCHNITT 9: Physikalische und chemische Eigenschaften\",\"pages\":\"4-5\",\"date\":\"v15, 2026-05-11\",\"supersedes\":null,\"language\":\"de\",\"text\":\"ABSCHNITT 9: Physikalische und chemische Eigenschaften\\n\\n9.1 Angaben zu den grundlegenden physikalischen und chemischen Eigenschaften\\n\\nAllgemeine Angaben\\n\\n| Aggregatzustand | Flüssig |\\n| Farbe | gelb |\\n| Geruch: | produktspezifisch |\\n| Geruchsschwelle: | Nicht bestimmt |\\n| Schmelzpunkt/Gefrierpunkt: | 0 °C |\\n| Siedepunkt oder Siedebeginn und Siedebereich | 100 °C |\\n| Entzündbarkeit | Nicht anwendbar |\\n\\nUntere und obere Explosionsgrenze\\n\\n| untere: | Nicht bestimmt |\\n| obere: | Nicht bestimmt |\\n| Flammpunkt: | Nicht anwendbar |\\n| Zündtemperatur | nicht zutreffend |\\n| Zersetzungstemperatur: | Nicht bestimmt |\\n| pH-Wert bei 20 °C: | 9 |\\n| pH 1% | 7-9 |\\n\\nViskosität:\\nKinematische Viskosität Nicht bestimmt\\ndynamisch bei 20 °C: 1,5 mPas\\nLöslichkeit\\n\\n| Wasser: | vollständig mischbar |\\n| Verteilungskoeffizient n-Oktanol/Wasser (log-Wert) | Nicht bestimmt |\\n| Dampfdruck: | Nicht bestimmt |\\n\\nDichte und/oder relative Dichte\\n\\n| Dichte bei 20 °C: | 1,017 g/cm³ |\\n| Relative Dichte | Nicht bestimmt |\\n| Dampfdichte | Nicht bestimmt |\\n| Relative Dampfdichte | Nicht bestimmt |\\n\\nPartikeleigenschaften Nicht anwendbar\",\"score\":-3.4570529460906982},{\"chunk_id\":\"D046-s-0001\",\"doc_id\":\"D046\",\"title\":\"Karcher PressurePro Facade Cleaner Gel RM 43: safety data sheet (UK)\",\"section\":\"SECTION 1: Identification of the substance/mixture and of the company/undertaking\",\"pages\":\"1\",\"date\":\"v8, 2026-03-10\",\"supersedes\":null,\"language\":\"en\",\"text\":\"SECTION 1: Identification of the substance/mixture and of the company/undertaking\\n\\n1.1 Product identifier\\n\\nTrade name: PressurePro Facade Cleaner, Gel RM 43\\n\\n1.2 Relevant identified uses of the substance or mixture and uses advised against\\n\\nRestricted to professional users.\\nApplication of the substance / the mixture High pressure cleaner\\n\\n1.3 Details of the supplier of the safety data sheet\\n\\nManufacturer/Supplier:\\n\\nAlfred Kärcher SE & Co. KG\\nAlfred-Kärcher-Str. 28-40\\nD - 71364 Winnenden\\nTel.: +49-7195-14-0\\n\\nKärcher (UK) Ltd.\\nKärcher House\\nBrookhill Way\\nBanbury\\nOxon OX16 3ED\\nGreat Britain\\nTel.: +44-1295-752-000\\n\\nInternet: www.karcher.com\\n\\nFurther information obtainable from:\\n\\nRegulatory Affairs\\nTel.: +49-7195-14-0\\nproductsafety.management.de@karcher.com\\n\\n1.4 Emergency telephone number:\\n\\nFor Hazardous Materials [or Dangerous Goods] Incidents\\nSpill, Leak, Fire, Exposure, or Accident\\nCall CHEMTREC Day or Night\\nWithin USA and Canada: 1-800-424-9300\\nOutside USA and Canada: +1-703-527-3887 (collect calls accepted)\",\"score\":-3.762230157852173},{\"chunk_id\":\"D037-s-0009\",\"doc_id\":\"D037\",\"title\":\"Karcher Stein- und Fassadenreiniger 3-in-1 RM 611: Sicherheitsdatenblatt (AT)\",\"section\":\"ABSCHNITT 8: Begrenzung und Überwachung der Exposition/Persönliche > 9.1 Angaben zu den grundlegenden physikalischen und chemischen Eigenschaften\",\"pages\":\"4-5\",\"date\":\"v5, 2025-06-16\",\"supersedes\":null,\"language\":\"de\",\"text\":\"9.1 Angaben zu den grundlegenden physikalischen und chemischen Eigenschaften\\n\\nAllgemeine Angaben\\nAggregatzustand Flüssig\\nFarbe weißlich\\nGeruch: blumig\\nGeruchsschwelle: Nicht bestimmt\\nSchmelzpunkt/Gefrierpunkt: 0 °C\\nSiedepunkt oder Siedebeginn und Siedebereich Nicht bestimmt\\nEntzündbarkeit Nicht anwendbar\\nUntere und obere Explosionsgrenze\\nuntere: Nicht bestimmt\\nobere: Nicht bestimmt\\nFlammpunkt: Nicht anwendbar\\nZündtemperatur nicht zutreffend\\nZersetzungstemperatur: Nicht bestimmt\\npH-Wert bei 20 °C: 6-8\\npH 1% 6-8\\n\\nViskosität:\\nKinematische Viskosität Nicht bestimmt\\ndynamisch bei 20 °C: 1916 mPas\\nLöslichkeit\\nWasser: vollständig mischbar\\nVerteilungskoeffizient n-Oktanol/Wasser (log-Wert) Nicht bestimmt\\nDampfdruck: Nicht bestimmt\\nDichte und/oder relative Dichte\\n\\n| Dichte bei 20 °C: | 1,011 g/cm³ |\\n| Relative Dichte | Nicht bestimmt |\\n| Dampfdichte | Nicht bestimmt |\\n\\nRelative Dampfdichte Nicht bestimmt\\nPartikeleigenschaften Nicht anwendbar\",\"score\":-4.098834991455078},{\"chunk_id\":\"D041-s-0009\",\"doc_id\":\"D041\",\"title\":\"Polyethylene OE5318I: product safety information sheet\",\"section\":\"9. Physical and chemical properties\",\"pages\":\"2\",\"date\":\"Ed. 4, 2025-10-16\",\"supersedes\":null,\"language\":\"en\",\"text\":\"9. Physical and chemical properties\\n\\nAppearance: pellets, natural color\\nOdor: odorless\\n\\nMelting point/ range: 60 - 110 °C Ignition temperature: > 320 °C\\nDensity: 0,9 - 1,0 g/cm3 Water solubility: insoluble in water\",\"score\":-4.625718116760254},{\"chunk_id\":\"D034-s-0001\",\"doc_id\":\"D034\",\"title\":\"pH buffer solution 12.00 (CPY20-M): safety data sheet\",\"section\":\"SECTION 1: Identification of the substance/mixture and of the company/\",\"pages\":\"1\",\"date\":\"v4, 2024-08-20\",\"supersedes\":null,\"language\":\"en\",\"text\":\"SECTION 1: Identification of the substance/mixture and of the company/\\n\\nundertaking\\n\\n1.1 Product identifier\\n\\nTrade name: pH-Pufferlösung 12,00\\n\\nSynonym: pH Buffer Solution 12.00\\nArticle number: CPY20-M\\n\\n1.2 Relevant identified uses of the substance or mixture and uses advised against\\n\\nProduct category PC21 Laboratory chemicals\\nApplication of the substance / the mixture Laboratory chemicals\\n\\n1.3 Details of the supplier of the safety data sheet\\n\\nManufacturer/Supplier:\\nEndress+Hauser\\nConducta GmbH+Co. KG\\nDieselstraße 24\\nD-70839 Gerlingen\\nFurther information obtainable from:\\nPhone: +49 (0)7156 209-10117\\nE-Mail: MSDS.PCC@endress.com\\n\\n1.4 Emergency telephone number: Phone: +49(0)6131-19240\",\"score\":-5.264789581298828},{\"chunk_id\":\"D022-s-0067\",\"doc_id\":\"D022\",\"title\":\"Grundfos TPE / TPED Series 2000: installation and operating instructions (Ukrainian) + EC declaration\",\"section\":\"9. Grundfos GO Remote > 9.2 Основний огляд Grundfos GO Remote > 9.2.1 Головні меню > Електричний сигнал\",\"pages\":\"24\",\"date\":\"publication 98476041 0813; declaration 2013-07-15\",\"supersedes\":null,\"language\":\"uk\",\"text\":\"Електричний сигнал\\n\\n- Два зовнішні датчики тиску. Виберіть тип сигналу (0,5 - 3,5 В, 0-5 В, 0-10 В, 0-20 мА або 4-20 мА). p Діапазон датчика, мін. знач. Встановіть мін. значення підключеного датчика. p Діапазон датчика, макс. знач.\\n\\np Встановіть макс. значення підключеного датчика.\\n\\n| Рис. 21 Постійний перепад тиску | 10.6 Входи Pt100/1000 |\\n| 10.4.3 Постійна характеристика | Доступні входи в залежності від функціонального модуля, |\\n| Насос може перемикатися в режим експлуатації відповідно до | встановленого на насосі: |\\n\\nпостійної характеристики, тобто в режим, аналогічний FM 300\\n\\n| експлуатації нерегульованого насоса. Див. мал. 22. | Функція (клема) | FM 200(стандартний)(розширений) |  |  |\\n| Бажана швидкість може бути задана у % від максимальної | Вхід 1 Pt100/1000, |  |  |  |\\n| швидкості в діапазоні від 25 до 100 % (110 %). | настройка (17 та 18) |  | - | ● |\\n\\nВхід 2 Pt100/1000,\\nH настройка (18 та 19) - ●\",\"score\":-5.655388832092285},{\"chunk_id\":\"D039-s-0009\",\"doc_id\":\"D039\",\"title\":\"Argon, compressed: safety data sheet\",\"section\":\"SECTION 7: Handling and storage: > 7.1 Precautions for safe handling: Only experienced and properly instructed persons should handle gases under\",\"pages\":\"5\",\"date\":\"v1.2, 2020-01-24\",\"supersedes\":null,\"language\":\"en\",\"text\":\"pressure. Use only properly specified equipment which is suitable for this product,\\nits supply pressure and temperature. Refer to supplier's handling instructions. The\\nsubstance must be handled in accordance with good industrial hygiene and safety\\nprocedures. Protect containers from physical damage; do not drag, roll, slide or\\ndrop. Do not remove or deface labels provided by the supplier for the\\nidentification of the container contents. When moving containers, even for short\\ndistances, use appropriate equipment eg. trolley, hand truck, fork truck etc. Secure cylinders in an upright position at all times, close all valves when not in\\nuse. Provide adequate ventilation. Suck back of water into the container must be\\nprevented. Do not allow backfeed into the container. Avoid suckback of water,\\nacid and alkalis. Keep container below 50°C in a well ventilated place. Observe all\\nregulations and local requirements regarding storage of containers. When using\\ndo not eat, drink or smoke. Store in accordance with… . Never use direct flame or\\nelectrical heating devices to raise the pressure of a container. Leave valve\\nprotection caps in place until the container has been secured against either a wall\\nor bench or placed in a container stand and is ready for use. Damaged valves\\nshould be reported immediately to the supplier Close container valve after each\\nuse and when empty, even if still connected to equipment. Never attempt to\\nrepair or modify container valves or safety relief devices.\",\"score\":-6.215313911437988},{\"chunk_id\":\"D037-s-0001\",\"doc_id\":\"D037\",\"title\":\"Karcher Stein- und Fassadenreiniger 3-in-1 RM 611: Sicherheitsdatenblatt (AT)\",\"section\":\"ABSCHNITT 1: Bezeichnung des Stoffs beziehungsweise des Gemischs und des\",\"pages\":\"1\",\"date\":\"v5, 2025-06-16\",\"supersedes\":null,\"language\":\"de\",\"text\":\"ABSCHNITT 1: Bezeichnung des Stoffs beziehungsweise des Gemischs und des\\n\\nUnternehmens\\n\\n1.1 Produktidentifikator\\n\\nHandelsname: Stein- und Fassadenreiniger 3-in-1 RM 611\\n\\n1.2 Relevante identifizierte Verwendungen des Stoffs oder Gemischs und Verwendungen, von denen\\n\\nabgeraten wird\\n\\nAußer Reichweite von Kindern aufbewahren.\\n\\nVerwendung des Stoffes / des Gemisches Hochdruckreiniger\\n\\n1.3 Einzelheiten zum Lieferanten, der das Sicherheitsdatenblatt bereitstellt\\n\\nHersteller/Lieferant:\\n\\nAlfred Kärcher SE & Co. KG\\nAlfred-Kärcher-Str. 28-40\\nD - 71364 Winnenden\\nTel.: +49-7195-14-0\\n\\nAlfred Kärcher GmbH\\nMaculangasse 4\\nA - 1220 Wien\\nTel.: +43-1-25060-0\\n\\nKärcher AG\\nIndustriestr. 16\\nCH - 8108 Dällikon\\nFon: +41-44-8466-777\\n\\nInternet: www.karcher.com\\nAuskunftgebender Bereich:\\n\\nRegulatory Affairs\\nTel.: +49-7195-14-0\\nproductsafety.management.de@karcher.com\\n\\n1.4 Notrufnummer:\\n\\nVergiftungsinformationszentrale (VIZ)\\n(+43) 1 406 43 43\\n\\nBei Ereignissen mit Gefahrstoffen [oder Gefahrgütern]\\nAuslauf, Leckage, Feuer, Exposition oder Unfall:\\nRufen Sie CHEMTREC an, rund um die Uhr.\\nAußerhalb der USA und Kanada: +1-703-527-3887 (R-Gespräche sind möglich)\\nInnerhalb der USA und Kanada: 1-800-424-9300\",\"score\":-6.269044876098633}],\"left_out\":0,\"best_score\":-1.9967803955078125,\"threshold\":-1.03,\"weak_match\":true}",
+          "duration_s": 4.31,
+          "detail": null,
+          "attempts": [
+            {
+              "error": null
+            }
+          ],
+          "untrusted": true
+        },
+        {
+          "call_id": "toolu_01UKqUSvwCn2e5ixkfEKFzRQ",
+          "name": "search_corpus",
+          "arguments": "{\"query\": \"F 80 Desengrasante densidad\"}",
+          "status": "ok",
+          "content": "{\"query\":\"F 80 Desengrasante densidad\",\"filter\":\"none\",\"hits\":[{\"chunk_id\":\"D065-s-0001\",\"doc_id\":\"D065\",\"title\":\"F 80 Desengrasante: ficha de datos de seguridad\",\"section\":\"SECCIÓN 1. Identificación de la sustancia o la mezcla y de la sociedad o la empresa\",\"pages\":\"1\",\"date\":\"rev 11, 2022-11-08\",\"supersedes\":null,\"language\":\"es\",\"text\":\"SECCIÓN 1. Identificación de la sustancia o la mezcla y de la sociedad o la empresa\\n\\n1.1. Identificador del producto\\n\\nDenominación F 80 DESENGRASANTE\\n\\n1.2. Usos pertinentes identificados de la sustancia o de la mezcla y usos desaconsejados\\n\\nDescripción/Uso: Desengrasante disolvente multiuso.\\n\\n1.3. Datos del proveedor de la ficha de datos de seguridad\\n\\n| Razón social: | SK SOLKEM INDUSTRIES SRLA SOCIO UNICO |\\n| Dirección: | Corso Europa 85/91 |\\n| Localidad y Estado: | 20033 Solaro (Mi) Italia Tel. 0039 02 84505 Fax 0039 02 84505479 |\\n\\ndirección electrónica de la persona competente,\\nresponsable de la ficha de datos de seguridad regulatory@sksolkem.com\\n\\n1.4. Teléfono de emergencia\\n\\nPara informaciones urgentes dirigirse a Servicio de Información Toxicológica\\nTeléfono: + 34 91 562 04 20 (solo emergencias toxicológicas)\\nInformación en español (24h/365 días)\",\"score\":0.13363149762153625},{\"chunk_id\":\"D065-s-0000\",\"doc_id\":\"D065\",\"title\":\"F 80 Desengrasante: ficha de datos de seguridad\",\"section\":\"(no section heading)\",\"pages\":\"1\",\"date\":\"rev 11, 2022-11-08\",\"supersedes\":null,\"language\":\"es\",\"text\":\"SK SOLKEM INDUSTRIES SRLA SOCIO UNICO Revisión N. 11\\n\\nFecha de revisión 08/11/2022\\n\\nF 80 DESENGRASANTE Imprimida el 08/11/2022\\n\\nSustituye la revisión10 (Imprimida el:\\n\\nFicha de Datos de Seguridad\\nEn conformidad con Anexo II del REACH - Reglamento (UE) 2020/878\",\"score\":-0.8065635561943054},{\"chunk_id\":\"D059-s-0021\",\"doc_id\":\"D059\",\"title\":\"3M 560 mastic/colle polyuréthane: fiche de données de sécurité\",\"section\":\"9. PROPRIETES PHYSIQUES ET CHIMIQUES\",\"pages\":\"8\",\"date\":\"v8.01, 2026-02-26\",\"supersedes\":null,\"language\":\"fr\",\"text\":\"| Limites d'inflammabilité (LEL) |  |  |  | Non applicable. |  |  |  |\\n| Limites d'inflammabilité (UEL) |  |  |  | Non applicable. |  |  |  |\\n| Point d'éclair: |  |  |  | Pas de point d'éclair |  |  |  |\\n| Température d'inflammation |  | spontanée |  | >=200 °C |  |  |  |\\n| Température de | décomposition |  |  | Pas de données de |  | tests disponibles. |  |\\n| pH |  |  |  | la substance / le mélange n'est pas soluble (dans l'eau) |  |  |  |\\n| Viscosité cinématique |  |  |  | 256 410 mm²/s |  |  |  |\\n| Hydrosolubilité |  |  |  | Nulle |  |  |  |\\n| Solubilité (non-eau) |  |  |  | Pas de données de |  | tests disponibles. |  |\\n| Coefficient de partage n-octanol |  |  | / eau | Pas de données de |  | tests disponibles. |  |\\n| Pression de vapeur |  |  |  | Non applicable. |  |  |  |\\n| Densité |  |  |  | 1,17 g/ml |  |  |  |\\n| Densité relative |  |  |  | 1,17 | [Réf. Standard :Eau |  | = 1] |\\n| Densité de vapeur relative |  |  |  | Non applicable. |  |  |  |\\n| Caractéristiques des particules |  |  |  | Non applicable. |  |  |  |\\n\\n9.2. Autres informations:\\n\\n9.2.2 Autres caractéristiques de sécurité\\n\\n| Composés Organiques Volatils | Pas de données de | tests disponibles. |\\n| Taux d'évaporation: | Pas de données de | tests disponibles. |\\n| Masse moléculaire: | Pas de données de | tests disponibles. |\\n| Teneur en solides: | > 95 % |  |\",\"score\":-2.797943353652954},{\"chunk_id\":\"D065-s-0022\",\"doc_id\":\"D065\",\"title\":\"F 80 Desengrasante: ficha de datos de seguridad\",\"section\":\"SECCIÓN 9. Propiedades físicas y químicas\",\"pages\":\"10\",\"date\":\"rev 11, 2022-11-08\",\"supersedes\":null,\"language\":\"es\",\"text\":\"SECCIÓN 9. Propiedades físicas y químicas\\n\\n9.1. Información sobre propiedades físicas y químicas básicas\\n\\n| Propiedades | Valor | Información |\\n| Estado físico | líquido | Temperatura: 20 °C |\\n| Color | pajizo | Temperatura: 20 °C |\\n| Olor | característico |  |\\n| Punto de fusión / punto de congelación | no disponible |  |\\n| Punto inicial de ebullición | no aplicable |  |\\n| Inflamabilidad | gas inflamable |  |\\n| Límites inferior de explosividad | no disponible |  |\\n| Límites superior de explosividad | no disponible |  |\\n| Punto de inflamación | no aplicable |  |\\n| Temperatura de auto-inflamación | no disponible |  |\\n| Temperatura de descomposición | no disponible |  |\\n| pH | no disponible | Motivo para falta de dato:Non applicabile ai solventi organici. |\\n| Viscosidad cinemática | no disponible |  |\\n| Solubilidad | soluble en agua | Temperatura: 20 °C |\\n| Coeficiente de repartición: n-octanol/agua | no disponible |  |\\n| Presión de vapor | no disponible |  |\\n| Densidad y/o densidad relativa | 0,725 kg/l | Método:ASTM D 1298 Temperatura: 20 °C |\\n| Densidad de vapor relativa | no disponible |  |\\n| Características de las partículas | no aplicable |  |\\n\\n9.2. Otros datos\\n\\n9.2.1. Información relativa a las clases de peligro físico\\n\\nInformación no disponible.\\n\\n9.2.2. Otras características de seguridad\\n\\nVOC (Directiva 2010/75/UE) 89,13 % - 646,18 gr/litro\\nVOC (carbono volátil) 79,09 % - 573,37 gr/litro\",\"score\":-3.1534018516540527},{\"chunk_id\":\"D056-s-0017\",\"doc_id\":\"D056\",\"title\":\"CRC Brakleen Brake Parts Cleaner 55 Gal: safety data sheet (US)\",\"section\":\"SECTION 9: Physical and chemical properties\",\"pages\":\"6\",\"date\":\"v1.0, 2025-03-05\",\"supersedes\":null,\"language\":\"en\",\"text\":\"SECTION 9: Physical and chemical properties\\n\\n9.1. Information on basic physical and chemical properties\\n\\n| Physical state | : Liquid |\\n| Color | : Colorless |\\n| Odor | : Irritating |\\n| Odor threshold | : 50 ppm |\\n| Melting point | : -8.1 °F (-22.3 °C) estimated |\\n| Freezing point | : -8.1 °F (-22.3 °C) estimated |\\n| Boiling point | : 250.3 °F (121.3 °C) estimated |\\n| Flammability (solid, gas) | : Not applicable. |\\n| Explosion limits | : Lower explosion limit: 12 % estimated Upper explosion limit: 29 % estimated |\\n| Flash point | : None |\\n| Auto-ignition temperature | : No data available |\\n| Decomposition temperature | : No data available |\\n| pH | : No data available |\\n| Viscosity, kinematic | : No data available |\\n| Viscosity, dynamic | : No data available |\\n| Solubility | : Insoluble in water. |\\n| Partition coefficient n-octanol/water (Log Pow) | : No data available |\\n| Vapor pressure | : 13 mm Hg (68 °F (20 °C)) |\\n| Evaporation rate | : Very fast |\\n\\nDensity and/or relative density\\n\\n|  | Density | : 13.52 lb/gal |\\n|  | Relative density | : 1.62 |\\n| Relative vapor density at 20°C |  | : 5.76 (air=1) |\\n| Particle characteristics |  | : No data available |\\n| Explosive properties |  | : No data available |\\n| Oxidizing properties |  | : No data available |\\n\\n9.2. Additional Regulatory Information\\n\\nNo additional information available\",\"score\":-3.2863900661468506},{\"chunk_id\":\"D047-s-0009\",\"doc_id\":\"D047\",\"title\":\"Karcher Abrasive fine: safety data sheet (UK)\",\"section\":\"SECTION 7: Handling and storage > 9.1 Information on basic physical and chemical properties\",\"pages\":\"3-4\",\"date\":\"v2, 2021-07-30\",\"supersedes\":null,\"language\":\"en\",\"text\":\"9.1 Information on basic physical and chemical properties\\n\\nGeneral Information\\nPhysical state Solid.\\nColour: Black\\n\\nOdour: Odourless\\nOdour threshold: Not determined\\nMelting point/freezing point: undetermined\\nBoiling point or initial boiling point and boiling range undetermined\\nFlammability Product is not flammable.\\nLower and upper explosion limit\\n\\n| Lower: | Not determined |\\n| Upper: | Not determined |\\n| Flash point: | Not applicable |\\n\\nAuto-ignition temperature: not applicable\\nDecomposition temperature: Not determined\\npH Mixture is non-soluble (in water).\\nViscosity:\\nKinematic viscosity Not applicable\\ndynamic: Not applicable\\nSolubility\\nWater: Insoluble\\nPartition coefficient n-octanol/water (log value) Not determined\\nVapour pressure: Not applicable\\nDensity and/or relative density\\n\\n| Density at 20 °C: |  | 2.2-2.7 g/cm³ |\\n| Relative density |  | Not determined |\\n| Bulk density: |  | 1000-1600 kg/m³ |\\n| Vapour density | Not applicable |  |\\n| Relative gas density | Not applicable |  |\",\"score\":-3.586129903793335},{\"chunk_id\":\"D033-s-0012\",\"doc_id\":\"D033\",\"title\":\"Karcher PressurePro Systempflege RM 110: Sicherheitsdatenblatt\",\"section\":\"ABSCHNITT 9: Physikalische und chemische Eigenschaften\",\"pages\":\"4-5\",\"date\":\"v15, 2026-05-11\",\"supersedes\":null,\"language\":\"de\",\"text\":\"ABSCHNITT 9: Physikalische und chemische Eigenschaften\\n\\n9.1 Angaben zu den grundlegenden physikalischen und chemischen Eigenschaften\\n\\nAllgemeine Angaben\\n\\n| Aggregatzustand | Flüssig |\\n| Farbe | gelb |\\n| Geruch: | produktspezifisch |\\n| Geruchsschwelle: | Nicht bestimmt |\\n| Schmelzpunkt/Gefrierpunkt: | 0 °C |\\n| Siedepunkt oder Siedebeginn und Siedebereich | 100 °C |\\n| Entzündbarkeit | Nicht anwendbar |\\n\\nUntere und obere Explosionsgrenze\\n\\n| untere: | Nicht bestimmt |\\n| obere: | Nicht bestimmt |\\n| Flammpunkt: | Nicht anwendbar |\\n| Zündtemperatur | nicht zutreffend |\\n| Zersetzungstemperatur: | Nicht bestimmt |\\n| pH-Wert bei 20 °C: | 9 |\\n| pH 1% | 7-9 |\\n\\nViskosität:\\nKinematische Viskosität Nicht bestimmt\\ndynamisch bei 20 °C: 1,5 mPas\\nLöslichkeit\\n\\n| Wasser: | vollständig mischbar |\\n| Verteilungskoeffizient n-Oktanol/Wasser (log-Wert) | Nicht bestimmt |\\n| Dampfdruck: | Nicht bestimmt |\\n\\nDichte und/oder relative Dichte\\n\\n| Dichte bei 20 °C: | 1,017 g/cm³ |\\n| Relative Dichte | Nicht bestimmt |\\n| Dampfdichte | Nicht bestimmt |\\n| Relative Dampfdichte | Nicht bestimmt |\\n\\nPartikeleigenschaften Nicht anwendbar\",\"score\":-3.6805617809295654},{\"chunk_id\":\"D046-s-0009\",\"doc_id\":\"D046\",\"title\":\"Karcher PressurePro Facade Cleaner Gel RM 43: safety data sheet (UK)\",\"section\":\"SECTION 8: Exposure controls/personal protection > 9.1 Information on basic physical and chemical properties\",\"pages\":\"5-6\",\"date\":\"v8, 2026-03-10\",\"supersedes\":null,\"language\":\"en\",\"text\":\"9.1 Information on basic physical and chemical properties\\n\\nGeneral Information\\nPhysical state Liquid\\nColour: Yellow\\nOdour: Specific type\\nOdour threshold: Not determined\\nMelting point/freezing point: -7 °C\\n\\nBoiling point or initial boiling point and boiling range undetermined\\nFlammability Not applicable\\nLower and upper explosion limit\\n\\n| Lower: | Not determined |\\n| Upper: | Not determined |\\n| Flash point: | Not applicable |\\n\\nAuto-ignition temperature: not applicable\\nDecomposition temperature: Not determined\\npH at 20 °C 13.8\\npH-value 1 %: 11-12\\nViscosity:\\nKinematic viscosity Not determined\\ndynamic at 20 °C: 6 mPas\\nSolubility\\nWater: Fully miscible\\nPartition coefficient n-octanol/water (log value) Not determined\\nVapour pressure: Not determined\\nDensity and/or relative density\\n\\n| Density at 20 °C: | 1.153 g/cm³ |\\n| Relative density | Not determined |\\n| Vapour density | Not determined |\\n| Relative gas density | Not determined |\",\"score\":-3.719064474105835},{\"chunk_id\":\"D060-s-0017\",\"doc_id\":\"D060\",\"title\":\"Baixens Brico Mastic Colle B-31: fiche de données de sécurité\",\"section\":\"RUBRIQUE 9: PROPRIÉTÉS PHYSIQUES ET CHIMIQUES. > 9.1 Informations sur les propriétés physiques et chimiques essentielles.\",\"pages\":\"5-6\",\"date\":\"v2, 2025-10-31\",\"supersedes\":null,\"language\":\"fr\",\"text\":\"Liposolubilité: Non applicable/Non disponible en raison de la nature/des propriétés du produit. Coefficient de partage n-octanol/eau (valeur log): Non applicable/Non disponible en raison de la nature/des propriétés du produit. Pression de vapeur: Non applicable/Non disponible en raison de la nature/des propriétés du produit. Densité absolue: Non applicable/Non disponible en raison de la nature/des propriétés du produit.\\n\\nDensité relative: 1.36±0.07 gr/cm3\\nDensité de vapeur relative: Non applicable/Non disponible en raison de la nature/des propriétés du produit.\\nCaractéristiques des particules: Non applicable/Non disponible en raison de la nature/des propriétés du produit.\",\"score\":-3.8456690311431885},{\"chunk_id\":\"D050-s-0016\",\"doc_id\":\"D050\",\"title\":\"LIQUI MOLY Hydraulikoel HLP 46: safety data sheet\",\"section\":\"SECTION 9: Physical and chemical properties\",\"pages\":\"5-6\",\"date\":\"v0008, 2024-02-06\",\"supersedes\":null,\"language\":\"en\",\"text\":\"SECTION 9: Physical and chemical properties\\n\\n9.1 Information on basic physical and chemical properties\\n\\n| Physical state: | Liquid |\\n| Colour: | Clear |\\n| Odour: | Characteristic |\\n\\nMelting point/freezing point: There is no information available on this parameter.\\nBoiling point or initial boiling point and boiling range: There is no information available on this parameter.\\nFlammability: There is no information available on this parameter.\\nLower explosion limit: There is no information available on this parameter.\\n\\nUpper explosion limit: There is no information available on this parameter.\\nFlash point: 243 °C (ISO 2592 (Cleveland, open cup))\\nAuto-ignition temperature: There is no information available on this parameter.\\nDecomposition temperature: There is no information available on this parameter.\\npH: Mixture is non-soluble (in water).\\nKinematic viscosity: 45,61 mm2/s (40°C, ISO 3104)\\nSolubility: Not miscible\\nPartition coefficient n-octanol/water (log value): Does not apply to mixtures.\\nVapour pressure: <0,001 hPa\\n\\n| Density and/or relative density: | 0,877 g/cm3 (DIN 51757) |\\n| Relative vapour density: | There is no information available on this parameter. |\\n| Particle characteristics: | Does not apply to liquids. |\\n\\n9.2 Other information\\n\\nExplosives: There is no information available on this parameter.\\nOxidising liquids: No\",\"score\":-3.850499153137207}],\"left_out\":0,\"best_score\":0.13363149762153625,\"threshold\":-1.03,\"weak_match\":false}",
+          "duration_s": 4.58,
+          "detail": null,
+          "attempts": [
+            {
+              "error": null
+            }
+          ],
+          "untrusted": true
+        }
+      ]
+    },
+    {
+      "step": 3,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 2,
+        "elapsed_s": 11.596,
+        "used_tokens": 11699,
+        "used_usd": 0.001287,
+        "next_tokens_estimate": 22002,
+        "next_usd_estimate": 0.0026,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": "Here is the comparison. The two values come from different sheets, and the F 80 density is given in a different unit.\n\n**Kärcher PressurePro Systempflege RM 110 (pH):** The pH at 20 °C is 9, and the 1% solution is 7–9 [D033-s-0012 \"pH-Wert bei 20 °C: | 9\"].\n\n**F 80 Desengrasante (density):** The density is 0.725 kg/l at 20 °C (ASTM D 1298) [D065-s-0022 \"Densidad y/o densidad relativa | 0,725 kg/l\"]. That is equivalent to 0.725 g/cm³.\n\n**Comparison:** A pH value and a density are different properties and cannot be compared directly. The RM 110 is alkaline, with a pH of 9. The F 80 has no pH value in its datasheet, which gives a reason for the missing data: \"Non applicabile ai solventi organici\" [D065-s-0022 \"Motivo para falta de dato\"]. Its density of 0.725 g/cm³ is lower than water's, while the RM 110 density is 1.017 g/cm³ [D033-s-0012 \"Dichte bei 20 °C: | 1,017 g/cm³\"].",
+        "finish_reason": "stop",
+        "response_model": "anthropic/claude-haiku-5.5",
+        "provider": "Claude Platform on AWS",
+        "generation_id": "gen-1795991932-4J2VsE7N2enJ0PgV7VF2",
+        "prompt_tokens": 19457,
+        "completion_tokens": 408,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.0021497,
+        "latency_s": 2.703,
+        "total_s": 2.703,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "cost_usd_counted": 0.0021497,
+        "tool_calls": []
+      }
+    }
+  ],
+  "stop_reason": "answered",
+  "partial": false,
+  "wrap_up": false,
+  "error": null,
+  "answer": "Here is the comparison. The two values come from different sheets, and the F 80 density is given in a different unit.\n\n**Kärcher PressurePro Systempflege RM 110 (pH):** The pH at 20 °C is 9, and the 1% solution is 7–9 [D033-s-0012 \"pH-Wert bei 20 °C: | 9\"].\n\n**F 80 Desengrasante (density):** The density is 0.725 kg/l at 20 °C (ASTM D 1298) [D065-s-0022 \"Densidad y/o densidad relativa | 0,725 kg/l\"]. That is equivalent to 0.725 g/cm³.\n\n**Comparison:** A pH value and a density are different properties and cannot be compared directly. The RM 110 is alkaline, with a pH of 9. The F 80 has no pH value in its datasheet, which gives a reason for the missing data: \"Non applicabile ai solventi organici\" [D065-s-0022 \"Motivo para falta de dato\"]. Its density of 0.725 g/cm³ is lower than water's, while the RM 110 density is 1.017 g/cm³ [D033-s-0012 \"Dichte bei 20 °C: | 1,017 g/cm³\"].",
+  "citations": {
+    "status": "ok",
+    "first": {
+      "chunks": [
+        "D033-s-0012",
+        "D065-s-0022"
+      ],
+      "records": [],
+      "errors": []
+    },
+    "final": null
+  },
+  "searches": [
+    {
+      "step": 2,
+      "arguments": {
+        "query": "PressurePro Systempflege RM 110 pH-Wert"
+      },
+      "status": "ok",
+      "hits": 10,
+      "best_score": -1.9967803955078125,
+      "weak_match": true
+    },
+    {
+      "step": 2,
+      "arguments": {
+        "query": "F 80 Desengrasante densidad"
+      },
+      "status": "ok",
+      "hits": 10,
+      "best_score": 0.13363149762153625,
+      "weak_match": false
+    }
+  ],
+  "actions": [],
+  "totals": {
+    "model_calls": 3,
+    "tool_calls": 4,
+    "searches": 2,
+    "prompt_tokens": 30863,
+    "completion_tokens": 701,
+    "tokens": 31564,
+    "cost_usd": 0.0034368,
+    "elapsed_s": 14.3,
+    "actions": {}
+  },
+  "mcp": {
+    "server": "sds-registry",
+    "version": "1",
+    "command": [
+      "python",
+      "-m",
+      "factory_docs.registry_server",
+      "--groups",
+      "public"
+    ],
+    "start_s": 0.308,
+    "tools_listed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_used": [
+      "lookup_product"
+    ],
+    "tools_allowed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_ignored": []
+  }
+}

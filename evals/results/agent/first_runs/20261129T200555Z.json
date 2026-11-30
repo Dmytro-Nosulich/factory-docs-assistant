@@ -1,0 +1,83 @@
+{
+  "kind": "agent_trace",
+  "started_at": "2026-11-29T20:05:55+00:00",
+  "question": "Hi! What can you help me with?",
+  "model_key": "haiku-5.5",
+  "slug": "anthropic/claude-haiku-5.5",
+  "params": {
+    "reasoning_effort": "none",
+    "max_tokens": 8000,
+    "sampling": null
+  },
+  "prompt": {
+    "name": "agent",
+    "version": "v1",
+    "sha256": "04a11a12ca4d"
+  },
+  "tools": {
+    "search_corpus": {
+      "version": "v1",
+      "sha256": "1bb87a072606"
+    },
+    "read_chunk": {
+      "version": "v1",
+      "sha256": "3769485422a9"
+    }
+  },
+  "tool_timeout_s": 30.0,
+  "limits": {
+    "max_steps": 10,
+    "max_tokens": 100000,
+    "max_usd": 0.02,
+    "request_timeout_s": 180.0
+  },
+  "output_reserve_tokens": 1000,
+  "steps": [
+    {
+      "step": 1,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 0,
+        "elapsed_s": 0.001,
+        "used_tokens": 0,
+        "used_usd": 0.0,
+        "next_tokens_estimate": 2251,
+        "next_usd_estimate": 0.000625,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": "Hi! I can help you find and explain information from the industrial documents in this corpus. That includes:\n\n- **Safety data sheets (SDS / product safety sheets):** hazards, handling, storage, first aid, and protective measures for substances and products.\n- **Manuals and datasheets:** product specifications, operating procedures, technical values and limits.\n- **Regulations and guidelines:** rules, requirements and compliance procedures.\n- **Certificates and declarations of conformity:** what they state and for which products.\n- **Hazard notices and plan templates:** warnings and procedural documents.\n\nThe corpus holds about 69 documents in several languages (including English, German, French, Spanish, Italian, Dutch, Polish, Swedish and Ukrainian). I'll answer in the language you ask in, and every fact I give will be cited to the specific document section it comes from. If the documents don't cover something you ask about, I'll tell you rather than guess.\n\nWhat would you like to look up?",
+        "finish_reason": "stop",
+        "response_model": "anthropic/claude-haiku-5.5",
+        "provider": "Claude Platform on AWS",
+        "generation_id": "gen-1795982752-rXWaVdVr010at44JIXke",
+        "prompt_tokens": 1989,
+        "completion_tokens": 315,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.0003564,
+        "latency_s": 2.871,
+        "total_s": 2.871,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "cost_usd_counted": 0.0003564,
+        "tool_calls": []
+      }
+    }
+  ],
+  "stop_reason": "answered",
+  "partial": false,
+  "wrap_up": false,
+  "error": null,
+  "answer": "Hi! I can help you find and explain information from the industrial documents in this corpus. That includes:\n\n- **Safety data sheets (SDS / product safety sheets):** hazards, handling, storage, first aid, and protective measures for substances and products.\n- **Manuals and datasheets:** product specifications, operating procedures, technical values and limits.\n- **Regulations and guidelines:** rules, requirements and compliance procedures.\n- **Certificates and declarations of conformity:** what they state and for which products.\n- **Hazard notices and plan templates:** warnings and procedural documents.\n\nThe corpus holds about 69 documents in several languages (including English, German, French, Spanish, Italian, Dutch, Polish, Swedish and Ukrainian). I'll answer in the language you ask in, and every fact I give will be cited to the specific document section it comes from. If the documents don't cover something you ask about, I'll tell you rather than guess.\n\nWhat would you like to look up?",
+  "totals": {
+    "model_calls": 1,
+    "tool_calls": 0,
+    "prompt_tokens": 1989,
+    "completion_tokens": 315,
+    "tokens": 2304,
+    "cost_usd": 0.0003564,
+    "elapsed_s": 2.872
+  }
+}

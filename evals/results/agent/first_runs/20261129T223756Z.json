@@ -1,0 +1,141 @@
+{
+  "kind": "agent_trace",
+  "started_at": "2026-11-29T22:37:56+00:00",
+  "question": "Hi! What can you help me with?",
+  "model_key": "haiku-5.5",
+  "slug": "anthropic/claude-haiku-5.5",
+  "params": {
+    "reasoning_effort": "none",
+    "max_tokens": 8000,
+    "sampling": null
+  },
+  "faults": [],
+  "request_id": "0c861a182e83b347",
+  "confirm_policy": "ask",
+  "outbox": "results/agent/outbox/review_tickets.jsonl",
+  "caller_groups": [
+    "public"
+  ],
+  "prompt": {
+    "name": "agent",
+    "version": "v3",
+    "sha256": "2c9444895eaa"
+  },
+  "tools": {
+    "search_corpus": {
+      "version": "v1",
+      "sha256": "1bb87a072606"
+    },
+    "read_chunk": {
+      "version": "v1",
+      "sha256": "3769485422a9"
+    },
+    "create_review_ticket": {
+      "version": "v1",
+      "sha256": "7297890d9891"
+    },
+    "lookup_product": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "db82863168be"
+    },
+    "find_by_cas": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "7e345bcb2c39"
+    }
+  },
+  "tool_timeout_s": 30.0,
+  "tool_retries": {
+    "max_retries": 2,
+    "backoff_s": 1.0
+  },
+  "limits": {
+    "max_steps": 10,
+    "max_tokens": 100000,
+    "max_usd": 0.02,
+    "request_timeout_s": 180.0
+  },
+  "output_reserve_tokens": 1000,
+  "steps": [
+    {
+      "step": 1,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 0,
+        "elapsed_s": 0.001,
+        "used_tokens": 0,
+        "used_usd": 0.0,
+        "next_tokens_estimate": 7930,
+        "next_usd_estimate": 0.001193,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": "Hi! I'm an assistant for industrial documentation. I can help you find and explain information from the corpus of about 69 public industrial documents, which includes:\n\n- **Safety data sheets (SDS)**: hazards, hazard statements, signal words, flash points, UN numbers, and the components and CAS numbers listed in section 3.\n- **Manuals, datasheets and product specifications**: values, limits, operating and handling procedures.\n- **Regulations, guidelines, certificates and declarations of conformity**: rules and requirements as stated in the documents.\n- **Hazard notices and process guides**: procedures and warnings.\n\nSome ways to use me:\n- \"What is the flash point of [product]?\"\n- \"Which products contain CAS number [number]?\"\n- \"What does the document say about [topic]?\"\n\nI answer from the documents and cite the source for each fact. If a document doesn't state something, I'll tell you. I can also open a review ticket for the safety team if you ask me to, though I'll need the product name and the reason for the review.\n\nWhat would you like to look up?",
+        "finish_reason": "stop",
+        "response_model": "anthropic/claude-haiku-5.5",
+        "provider": "Claude Platform on AWS",
+        "generation_id": "gen-1795991874-qzRDJ3JTuBGGqna3PezW",
+        "prompt_tokens": 4784,
+        "completion_tokens": 342,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.0006494,
+        "latency_s": 2.751,
+        "total_s": 2.751,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "cost_usd_counted": 0.0006494,
+        "tool_calls": []
+      }
+    }
+  ],
+  "stop_reason": "answered",
+  "partial": false,
+  "wrap_up": false,
+  "error": null,
+  "answer": "Hi! I'm an assistant for industrial documentation. I can help you find and explain information from the corpus of about 69 public industrial documents, which includes:\n\n- **Safety data sheets (SDS)**: hazards, hazard statements, signal words, flash points, UN numbers, and the components and CAS numbers listed in section 3.\n- **Manuals, datasheets and product specifications**: values, limits, operating and handling procedures.\n- **Regulations, guidelines, certificates and declarations of conformity**: rules and requirements as stated in the documents.\n- **Hazard notices and process guides**: procedures and warnings.\n\nSome ways to use me:\n- \"What is the flash point of [product]?\"\n- \"Which products contain CAS number [number]?\"\n- \"What does the document say about [topic]?\"\n\nI answer from the documents and cite the source for each fact. If a document doesn't state something, I'll tell you. I can also open a review ticket for the safety team if you ask me to, though I'll need the product name and the reason for the review.\n\nWhat would you like to look up?",
+  "citations": {
+    "status": "none",
+    "first": {
+      "chunks": [],
+      "records": [],
+      "errors": []
+    },
+    "final": null
+  },
+  "searches": [],
+  "actions": [],
+  "totals": {
+    "model_calls": 1,
+    "tool_calls": 0,
+    "searches": 0,
+    "prompt_tokens": 4784,
+    "completion_tokens": 342,
+    "tokens": 5126,
+    "cost_usd": 0.0006494,
+    "elapsed_s": 2.752,
+    "actions": {}
+  },
+  "mcp": {
+    "server": "sds-registry",
+    "version": "1",
+    "command": [
+      "python",
+      "-m",
+      "factory_docs.registry_server",
+      "--groups",
+      "public"
+    ],
+    "start_s": 0.305,
+    "tools_listed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_used": [],
+    "tools_allowed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_ignored": []
+  }
+}

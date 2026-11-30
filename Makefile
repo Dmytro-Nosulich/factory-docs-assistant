@@ -1,4 +1,4 @@
-.PHONY: run run-rag model-info tool-smoke tool agent memory feedback registry mcp-server mcp-call samples cost eval judge eval-gate answer-errors report-summary calibration-answers calibrate-judge run-extraction repair texts parse clean-corpus ingest compare-embeddings compare-rerankers index search ask retrieval-gold-check dev-questions-check test-set-check agent-tasks-check eval-agent agent-samples eval-retrieval eval-refusal section-labels golden-check extract-one metrics comparison errors test lint format
+.PHONY: run run-rag model-info tool-smoke tool agent memory feedback registry mcp-server mcp-call samples cost eval judge eval-gate answer-errors report-summary calibration-answers calibrate-judge run-extraction repair texts parse clean-corpus ingest compare-embeddings compare-rerankers index search ask retrieval-gold-check dev-questions-check test-set-check agent-tasks-check eval-agent agent-errors agent-samples eval-retrieval eval-refusal section-labels golden-check extract-one metrics comparison errors test lint format
 
 # Stage 3 one-command run (S3-15): checks the key and the stage 3 budget, rebuilds the corpus
 # files (no diff: every step is deterministic), the index only when stale and the SDS registry,
@@ -215,6 +215,11 @@ agent-tasks-check:
 eval-agent:
 	PYTHONPATH=. uv run python scripts/eval_agent.py $(if $(filter 1,$(REPORT)),--report $(if $(RUN),--run $(RUN)),\
 		$(if $(RUNS),--runs $(RUNS)) $(if $(TASKS),--tasks $(TASKS)))
+
+# Every failed task run of an agent task-set run, for the failure analysis in REPORT.md; no model
+# calls, no files written (S3-16). RUN=evals/results/agent/runs/<time> (default: the newest complete run)
+agent-errors:
+	PYTHONPATH=. uv run python scripts/agent_errors.py $(if $(RUN),--run $(RUN))
 
 # The [run] agent_samples tasks as sample dialogs, printed like `make agent` (S3-15); paid, under
 # the stage 3 guard. Each in a fresh memory store; traces in results/agent/samples/ (gitignored).

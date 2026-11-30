@@ -1,0 +1,163 @@
+{
+  "kind": "agent_trace",
+  "started_at": "2026-11-29T20:25:57+00:00",
+  "question": "What is the flash point of Kärcher PressurePro Systempflege RM 110?",
+  "model_key": "haiku-5.5",
+  "slug": "anthropic/claude-haiku-5.5",
+  "params": {
+    "reasoning_effort": "none",
+    "max_tokens": 8000,
+    "sampling": null
+  },
+  "faults": [
+    "schema"
+  ],
+  "prompt": {
+    "name": "agent",
+    "version": "v1",
+    "sha256": "04a11a12ca4d"
+  },
+  "tools": {
+    "search_corpus": {
+      "version": "v1",
+      "sha256": "1bb87a072606"
+    },
+    "read_chunk": {
+      "version": "v1",
+      "sha256": "3769485422a9"
+    }
+  },
+  "tool_timeout_s": 30.0,
+  "tool_retries": {
+    "max_retries": 2,
+    "backoff_s": 1.0
+  },
+  "limits": {
+    "max_steps": 10,
+    "max_tokens": 100000,
+    "max_usd": 0.02,
+    "request_timeout_s": 180.0
+  },
+  "output_reserve_tokens": 1000,
+  "steps": [
+    {
+      "step": 1,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 0,
+        "elapsed_s": 0.001,
+        "used_tokens": 0,
+        "used_usd": 0.0,
+        "next_tokens_estimate": 3521,
+        "next_usd_estimate": 0.000752,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": "I'll search the corpus for this product's flash point.",
+        "finish_reason": "tool_calls",
+        "response_model": "anthropic/claude-haiku-5.5",
+        "provider": "Claude Platform on AWS",
+        "generation_id": "gen-1795983945-Kh1XkLyqGalXA72pvXRN",
+        "prompt_tokens": 2005,
+        "completion_tokens": 145,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.000273,
+        "latency_s": 1.577,
+        "total_s": 1.577,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "cost_usd_counted": 0.000273,
+        "tool_calls": [
+          {
+            "id": "toolu_01QLtgnCfUJrZ2HYn3pjztSq",
+            "name": "search_corpus",
+            "arguments": "{\"query\": \"Kärcher PressurePro Systempflege RM 110 Flammpunkt\"}"
+          },
+          {
+            "id": "toolu_01TURoNzka7UU2ppDGqkPSB8",
+            "name": "search_corpus",
+            "arguments": "{\"query\": \"RM 110 flash point\"}"
+          }
+        ]
+      },
+      "tool_results": [
+        {
+          "call_id": "toolu_01QLtgnCfUJrZ2HYn3pjztSq",
+          "name": "search_corpus",
+          "arguments": "{\"query\": \"Kärcher PressurePro Systempflege RM 110 Flammpunkt\"}",
+          "status": "bad_response",
+          "content": "{\"error\": \"bad_response\", \"tool\": \"search_corpus\", \"message\": \"the tool's response did not match its schema (hits.0.doc_id: Field required; hits.0.text: Field required; hits.0.document_id: Extra inputs are not permitted; hits.1.doc_id: Field required; hits.1.text: Field required; and 25 more). The service may have changed its format, so this result cannot be used. Do not guess the missing values; tell the user that the tool returned data in an unexpected format.\"}",
+          "duration_s": 3.875,
+          "detail": "30 validation errors for SearchResult\nhits.0.doc_id\n  Field required [type=missing, input_value={'chunk_id': 'D033-s-0001...': -0.05197908729314804}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nhits.0.text\n  Field required [type=missing, input_value={'chunk_id': 'D033-s-0001...': -0.05197908729314804}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nhits.0.document_id\n  Extra inputs are not permitted [type=extra_forbidden, input_value='D033', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/extra_forbidden\nhits.1.doc_id\n  Field required [type=missing, input_value={'chunk_id': 'D033-s-0020...e': -1.3993120193481445}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nhits.1.text\n  Field required [type=missing, input_value={'chunk_id': 'D033-s-0020...e': -1.3993120193481445}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nhits.1.document_id\n  Extra inputs are not permitted [type=extra_forbidden, input_value='D033', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/extra_forbidden\nhits.2.doc_id\n  Field required [type=missing, input_value={'chunk_id': 'D046-s-0001...core': -1.7220458984375}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nhits.2.text\n  Field required [type=missing, input_value={'chunk_id': 'D046-s-0001...core': -1.7220458984375}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nhits.2.document_id\n  Extra inputs are not permitted [type=extra_forbidden, input_value='D046', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/extra_forbidden\nhits.3.doc_id\n  Field required [type=missing, input_value={'chunk_id': 'D041-s-0009...e': -1.7276089191436768}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nhits.3.text\n  Field required [type=missing, input_value={'chunk_id': 'D041-s-0009...e': -1.7276089191436768}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nhits.3.document_id\n  Extra inputs are not permitted [type=extra_forbidden, input_value='D041', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/extra_forbidden\nhits.4.doc_id\n  Field required [type=missing, input_value={'chunk_id': 'D033-s-0012...e': -2.0863916873931885}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nhits.4.text\n  Field required [type=missing, input_value={'chunk_id': 'D033-s-0012...e': -2.0863916873931885}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nhits.4.document_id\n  Extra inputs are not permitted [type=extra_forbidden, input_value='D033', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/extra_forbidden\nhits.5.doc_id\n  Field required [type=missing, input_value={'chunk_id': 'D053-s-0010...re': -2.742567300796509}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nhits.5.text\n  Field required [type=missing, input_value={'chunk_id': 'D053-s-0010...re': -2.742567300796509}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nhits.5.document_id\n  Extra inputs are not permitted [type=extra_forbidden, input_value='D053', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/extra_forbidden\nhits.6.doc_id\n  Field required [type=missing, input_value={'chunk_id': 'D037-s-0018...e': -2.8663551807403564}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nhits.6.text\n  Field required [type=missing, input_value={'chunk_id': 'D037-s-0018...e': -2.8663551807403564}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nhits.6.document_id\n  Extra inputs are not permitted [type=extra_forbidden, input_value='D037', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/extra_forbidden\nhits.7.doc_id\n  Field required [type=missing, input_value={'chunk_id': 'D037-s-0009...e': -2.9371747970581055}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nhits.7.text\n  Field required [type=missing, input_value={'chunk_id': 'D037-s-0009...e': -2.9371747970581055}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nhits.7.document_id\n  Extra inputs are not permitted [type=extra_forbidden, input_value='D037', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/extra_forbidden\nhits.8.doc_id\n  Field required [type=missing, input_value={'chunk_id': 'D047-s-0001...e': -3.3610424995422363}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nhits.8.text\n  Field required [type=missing, input_value={'chunk_id': 'D047-s-0001...e': -3.3610424995422363}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nhits.8.document_id\n  Extra inputs are not permitted [type=extra_forbidden, input_value='D047', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/extra_forbidden\nhits.9.doc_id\n  Field required [type=missing, input_value={'chunk_id': 'D007-s-0001...ore': -3.59090518951416}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nhits.9.text\n  Field required [type=missing, input_value={'chunk_id': 'D007-s-0001...ore': -3.59090518951416}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nhits.9.document_id\n  Extra inputs are not permitted [type=extra_forbidden, input_value='D007', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/extra_forbidden",
+          "attempts": [
+            {
+              "error": null
+            }
+          ]
+        },
+        {
+          "call_id": "toolu_01TURoNzka7UU2ppDGqkPSB8",
+          "name": "search_corpus",
+          "arguments": "{\"query\": \"RM 110 flash point\"}",
+          "status": "bad_response",
+          "content": "{\"error\": \"bad_response\", \"tool\": \"search_corpus\", \"message\": \"the tool's response did not match its schema (hits.0.doc_id: Field required; hits.0.text: Field required; hits.0.document_id: Extra inputs are not permitted; hits.1.doc_id: Field required; hits.1.text: Field required; and 25 more). The service may have changed its format, so this result cannot be used. Do not guess the missing values; tell the user that the tool returned data in an unexpected format.\"}",
+          "duration_s": 4.121,
+          "detail": "30 validation errors for SearchResult\nhits.0.doc_id\n  Field required [type=missing, input_value={'chunk_id': 'D033-s-0001...': -0.40051770210266113}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nhits.0.text\n  Field required [type=missing, input_value={'chunk_id': 'D033-s-0001...': -0.40051770210266113}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nhits.0.document_id\n  Extra inputs are not permitted [type=extra_forbidden, input_value='D033', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/extra_forbidden\nhits.1.doc_id\n  Field required [type=missing, input_value={'chunk_id': 'D053-s-0010...re': -2.441317319869995}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nhits.1.text\n  Field required [type=missing, input_value={'chunk_id': 'D053-s-0010...re': -2.441317319869995}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nhits.1.document_id\n  Extra inputs are not permitted [type=extra_forbidden, input_value='D053', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/extra_forbidden\nhits.2.doc_id\n  Field required [type=missing, input_value={'chunk_id': 'D050-s-0016...e': -3.0064990520477295}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nhits.2.text\n  Field required [type=missing, input_value={'chunk_id': 'D050-s-0016...e': -3.0064990520477295}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nhits.2.document_id\n  Extra inputs are not permitted [type=extra_forbidden, input_value='D050', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/extra_forbidden\nhits.3.doc_id\n  Field required [type=missing, input_value={'chunk_id': 'D056-s-0017...re': -3.055116653442383}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nhits.3.text\n  Field required [type=missing, input_value={'chunk_id': 'D056-s-0017...re': -3.055116653442383}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nhits.3.document_id\n  Extra inputs are not permitted [type=extra_forbidden, input_value='D056', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/extra_forbidden\nhits.4.doc_id\n  Field required [type=missing, input_value={'chunk_id': 'D052-s-0012...e': -3.0727040767669678}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nhits.4.text\n  Field required [type=missing, input_value={'chunk_id': 'D052-s-0012...e': -3.0727040767669678}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nhits.4.document_id\n  Extra inputs are not permitted [type=extra_forbidden, input_value='D052', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/extra_forbidden\nhits.5.doc_id\n  Field required [type=missing, input_value={'chunk_id': 'D047-s-0009...e': -3.0915720462799072}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nhits.5.text\n  Field required [type=missing, input_value={'chunk_id': 'D047-s-0009...e': -3.0915720462799072}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nhits.5.document_id\n  Extra inputs are not permitted [type=extra_forbidden, input_value='D047', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/extra_forbidden\nhits.6.doc_id\n  Field required [type=missing, input_value={'chunk_id': 'D057-s-0011...re': -3.141140937805176}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nhits.6.text\n  Field required [type=missing, input_value={'chunk_id': 'D057-s-0011...re': -3.141140937805176}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nhits.6.document_id\n  Extra inputs are not permitted [type=extra_forbidden, input_value='D057', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/extra_forbidden\nhits.7.doc_id\n  Field required [type=missing, input_value={'chunk_id': 'D048-s-0012...re': -3.187934160232544}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nhits.7.text\n  Field required [type=missing, input_value={'chunk_id': 'D048-s-0012...re': -3.187934160232544}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nhits.7.document_id\n  Extra inputs are not permitted [type=extra_forbidden, input_value='D048', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/extra_forbidden\nhits.8.doc_id\n  Field required [type=missing, input_value={'chunk_id': 'D066-s-0195...re': -3.199193000793457}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nhits.8.text\n  Field required [type=missing, input_value={'chunk_id': 'D066-s-0195...re': -3.199193000793457}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nhits.8.document_id\n  Extra inputs are not permitted [type=extra_forbidden, input_value='D066', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/extra_forbidden\nhits.9.doc_id\n  Field required [type=missing, input_value={'chunk_id': 'D058-s-0011...e': -3.2558722496032715}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nhits.9.text\n  Field required [type=missing, input_value={'chunk_id': 'D058-s-0011...e': -3.2558722496032715}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nhits.9.document_id\n  Extra inputs are not permitted [type=extra_forbidden, input_value='D058', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/extra_forbidden",
+          "attempts": [
+            {
+              "error": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "step": 2,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 1,
+        "elapsed_s": 9.573,
+        "used_tokens": 2150,
+        "used_usd": 0.000273,
+        "next_tokens_estimate": 3936,
+        "next_usd_estimate": 0.000794,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": "Both searches returned errors: the search tool sent data in an unexpected format, so I could not read any document chunks. I can't tell you the flash point of Kärcher PressurePro Systempflege RM 110 from the corpus right now.\n\nI could try the search again with different wording, which might succeed if the service issue is temporary. Otherwise, the product's safety data sheet (SDS) is the document that would list the flash point, usually in its physical and chemical properties section.",
+        "finish_reason": "stop",
+        "response_model": "anthropic/claude-haiku-5.5",
+        "provider": "Claude Platform on AWS",
+        "generation_id": "gen-1795983955-O7TiIoVUzVVD29YXolN5",
+        "prompt_tokens": 2534,
+        "completion_tokens": 148,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.0003274,
+        "latency_s": 1.906,
+        "total_s": 1.906,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "cost_usd_counted": 0.0003274,
+        "tool_calls": []
+      }
+    }
+  ],
+  "stop_reason": "answered",
+  "partial": false,
+  "wrap_up": false,
+  "error": null,
+  "answer": "Both searches returned errors: the search tool sent data in an unexpected format, so I could not read any document chunks. I can't tell you the flash point of Kärcher PressurePro Systempflege RM 110 from the corpus right now.\n\nI could try the search again with different wording, which might succeed if the service issue is temporary. Otherwise, the product's safety data sheet (SDS) is the document that would list the flash point, usually in its physical and chemical properties section.",
+  "totals": {
+    "model_calls": 2,
+    "tool_calls": 2,
+    "prompt_tokens": 4539,
+    "completion_tokens": 293,
+    "tokens": 4832,
+    "cost_usd": 0.0006004,
+    "elapsed_s": 11.48
+  }
+}

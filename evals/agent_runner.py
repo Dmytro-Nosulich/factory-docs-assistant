@@ -236,10 +236,19 @@ def rescore(run: dict, tasks: Sequence[AgentTask], tasks_file: Path = AGENT_TASK
     return run
 
 
-def latest_complete(runs_dir: Path = EVAL_RUNS) -> Path:
-    """The newest run that finished and ran every task (no TASKS filter)."""
-    for path in sorted(runs_dir.glob(f"*/{RUN_FILE}"), reverse=True):
+def complete_runs(runs_dir: Path = EVAL_RUNS) -> list[Path]:
+    """Every run that finished and ran every task (no TASKS filter), oldest first (S3-16)."""
+    paths = []
+    for path in sorted(runs_dir.glob(f"*/{RUN_FILE}")):
         run = json.loads(path.read_text(encoding="utf-8"))
         if run.get("complete") and not run.get("task_filter"):
-            return path
-    raise SystemExit(f"no complete run of every task in {rel(runs_dir)}; run `make eval-agent`")
+            paths.append(path)
+    return paths
+
+
+def latest_complete(runs_dir: Path = EVAL_RUNS) -> Path:
+    """The newest run that finished and ran every task (no TASKS filter)."""
+    paths = complete_runs(runs_dir)
+    if not paths:
+        raise SystemExit(f"no complete run of every task in {rel(runs_dir)}; run `make eval-agent`")
+    return paths[-1]

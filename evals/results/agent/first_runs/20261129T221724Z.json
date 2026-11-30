@@ -1,0 +1,186 @@
+{
+  "kind": "agent_trace",
+  "started_at": "2026-11-29T22:17:24+00:00",
+  "question": "Which products contain CAS 7727-37-9?",
+  "model_key": "haiku-5.5",
+  "slug": "anthropic/claude-haiku-5.5",
+  "params": {
+    "reasoning_effort": "none",
+    "max_tokens": 8000,
+    "sampling": null
+  },
+  "faults": [],
+  "request_id": "0f020a0d4d41e8a3",
+  "confirm_policy": "ask",
+  "outbox": "results/agent/outbox/review_tickets.jsonl",
+  "caller_groups": [
+    "public"
+  ],
+  "prompt": {
+    "name": "agent",
+    "version": "v2",
+    "sha256": "4e80f537a1f2"
+  },
+  "tools": {
+    "search_corpus": {
+      "version": "v1",
+      "sha256": "1bb87a072606"
+    },
+    "read_chunk": {
+      "version": "v1",
+      "sha256": "3769485422a9"
+    },
+    "create_review_ticket": {
+      "version": "v1",
+      "sha256": "7297890d9891"
+    },
+    "lookup_product": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "db82863168be"
+    },
+    "find_by_cas": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "7e345bcb2c39"
+    }
+  },
+  "tool_timeout_s": 30.0,
+  "tool_retries": {
+    "max_retries": 2,
+    "backoff_s": 1.0
+  },
+  "limits": {
+    "max_steps": 10,
+    "max_tokens": 100000,
+    "max_usd": 0.02,
+    "request_timeout_s": 180.0
+  },
+  "output_reserve_tokens": 1000,
+  "steps": [
+    {
+      "step": 1,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 0,
+        "elapsed_s": 0.001,
+        "used_tokens": 0,
+        "used_usd": 0.0,
+        "next_tokens_estimate": 6900,
+        "next_usd_estimate": 0.00109,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": "This is a CAS lookup, so I'll search the SDS registry for that number.",
+        "finish_reason": "tool_calls",
+        "response_model": "anthropic/claude-haiku-5.5",
+        "provider": "Claude Platform on AWS",
+        "generation_id": "gen-1795990641-KwFkcoEp7uBkJH7hZLlq",
+        "prompt_tokens": 4161,
+        "completion_tokens": 82,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.0004571,
+        "latency_s": 1.513,
+        "total_s": 1.513,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "cost_usd_counted": 0.0004571,
+        "tool_calls": [
+          {
+            "id": "toolu_01U1bXyeHF8EtZNMJkT2D7vc",
+            "name": "find_by_cas",
+            "arguments": "{\"cas\": \"7727-37-9\"}"
+          }
+        ]
+      },
+      "tool_results": [
+        {
+          "call_id": "toolu_01U1bXyeHF8EtZNMJkT2D7vc",
+          "name": "find_by_cas",
+          "arguments": "{\"cas\": \"7727-37-9\"}",
+          "status": "ok",
+          "content": "{\"tool\": \"find_by_cas\", \"query\": \"7727-37-9\", \"records\": [{\"product_name\": \"BIOGON® N (E941), Nitrogen 3.5 Industrial, Nitrogen 4.0, Nitrogen 4.6 Chemical, Nitrogen 4.6 Laser, Nitrogen 4.8, HiQ Nitrogen 5.0, Nitrogen 5.0 Instrument, Nitrogen 5.0 Laser, Nitrogen 5.5 Detector, HiQ Nitrogen 6.0, Nitrogen 6.0 Scientific, Nitrogen 7.0 HiQ, Nitrogen VERISEQ® Process, Nitrogen VERISEQ® Research\", \"language\": \"en\", \"signal_word\": \"warning\", \"physical_state\": \"gas\", \"components\": [{\"name\": \"Nitrogen\", \"cas_number\": \"7727-37-9\", \"concentration\": {\"min\": 100.0, \"max\": 100.0, \"unit\": \"percent\"}}], \"hazard_statements\": [{\"code\": \"H280\", \"text\": \"Contains gas under pressure; may explode if heated.\"}], \"flash_point\": null, \"un_number\": \"UN1066\", \"revision_date\": \"2020-02-20\", \"doc_id\": \"D001\", \"access_group\": \"public\"}, {\"product_name\": \"Nitrogen, komprimerad\", \"language\": \"sv\", \"signal_word\": \"warning\", \"physical_state\": \"gas\", \"components\": [{\"name\": \"Nitrogen\", \"cas_number\": \"7727-37-9\", \"concentration\": {\"min\": 100.0, \"max\": 100.0, \"unit\": \"percent\"}}], \"hazard_statements\": [{\"code\": \"H280\", \"text\": \"Innehåller gas under tryck. Kan explodera vid uppvärmning.\"}], \"flash_point\": null, \"un_number\": \"UN1066\", \"revision_date\": \"2023-09-18\", \"doc_id\": \"D002\", \"access_group\": \"public\"}, {\"product_name\": \"Stickstoff, verdichtet\", \"language\": \"de\", \"signal_word\": \"warning\", \"physical_state\": \"gas\", \"components\": [{\"name\": \"Stickstoff\", \"cas_number\": \"7727-37-9\", \"concentration\": {\"min\": 99.5, \"max\": null, \"unit\": \"percent\"}}], \"hazard_statements\": [{\"code\": \"H280\", \"text\": \"Enthält Gas unter Druck; kann bei Erhitzen explodieren\"}], \"flash_point\": null, \"un_number\": \"UN1066\", \"revision_date\": \"2018-01-30\", \"doc_id\": \"D038\", \"access_group\": \"public\"}], \"more\": false, \"withheld\": 0, \"withheld_groups\": [], \"message\": \"Each record is one safety data sheet; cite it by its doc_id.\"}",
+          "duration_s": 0.021,
+          "detail": null,
+          "attempts": [
+            {
+              "error": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "step": 2,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 1,
+        "elapsed_s": 1.536,
+        "used_tokens": 4243,
+        "used_usd": 0.000457,
+        "next_tokens_estimate": 6466,
+        "next_usd_estimate": 0.001047,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": "CAS 7727-37-9 (nitrogen) is listed in three products in the SDS registry:\n\n1. **BIOGON® N (E941), Nitrogen 3.5 Industrial, Nitrogen 4.0, Nitrogen 4.6 Chemical, Nitrogen 4.6 Laser, Nitrogen 4.8, HiQ Nitrogen 5.0, Nitrogen 5.0 Instrument, Nitrogen 5.0 Laser, Nitrogen 5.5 Detector, HiQ Nitrogen 6.0, Nitrogen 6.0 Scientific, Nitrogen 7.0 HiQ, Nitrogen VERISEQ® Process, Nitrogen VERISEQ® Research** (English, 100% nitrogen, UN1066, revised 2020-02-20) [D001]\n2. **Nitrogen, komprimerad** (Swedish, 100% nitrogen, UN1066, revised 2023-09-18) [D002]\n3. **Stickstoff, verdichtet** (German, at least 99.5% nitrogen, UN1066, revised 2018-01-30) [D038]\n\nAll three carry the signal word \"warning\" and hazard statement H280: contains gas under pressure; may explode if heated.",
+        "finish_reason": "stop",
+        "response_model": "anthropic/claude-haiku-5.5",
+        "provider": "Claude Platform on AWS",
+        "generation_id": "gen-1795990642-Ft3LltuUYNouaUPflZ8c",
+        "prompt_tokens": 5158,
+        "completion_tokens": 430,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.0007308,
+        "latency_s": 2.334,
+        "total_s": 2.334,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "cost_usd_counted": 0.0007308,
+        "tool_calls": []
+      }
+    }
+  ],
+  "stop_reason": "answered",
+  "partial": false,
+  "wrap_up": false,
+  "error": null,
+  "answer": "CAS 7727-37-9 (nitrogen) is listed in three products in the SDS registry:\n\n1. **BIOGON® N (E941), Nitrogen 3.5 Industrial, Nitrogen 4.0, Nitrogen 4.6 Chemical, Nitrogen 4.6 Laser, Nitrogen 4.8, HiQ Nitrogen 5.0, Nitrogen 5.0 Instrument, Nitrogen 5.0 Laser, Nitrogen 5.5 Detector, HiQ Nitrogen 6.0, Nitrogen 6.0 Scientific, Nitrogen 7.0 HiQ, Nitrogen VERISEQ® Process, Nitrogen VERISEQ® Research** (English, 100% nitrogen, UN1066, revised 2020-02-20) [D001]\n2. **Nitrogen, komprimerad** (Swedish, 100% nitrogen, UN1066, revised 2023-09-18) [D002]\n3. **Stickstoff, verdichtet** (German, at least 99.5% nitrogen, UN1066, revised 2018-01-30) [D038]\n\nAll three carry the signal word \"warning\" and hazard statement H280: contains gas under pressure; may explode if heated.",
+  "actions": [],
+  "totals": {
+    "model_calls": 2,
+    "tool_calls": 1,
+    "prompt_tokens": 9319,
+    "completion_tokens": 512,
+    "tokens": 9831,
+    "cost_usd": 0.0011879,
+    "elapsed_s": 3.87,
+    "actions": {}
+  },
+  "mcp": {
+    "server": "sds-registry",
+    "version": "1",
+    "command": [
+      "python",
+      "-m",
+      "factory_docs.registry_server",
+      "--groups",
+      "public"
+    ],
+    "start_s": 0.302,
+    "tools_listed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_used": [
+      "find_by_cas"
+    ],
+    "tools_allowed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_ignored": []
+  }
+}

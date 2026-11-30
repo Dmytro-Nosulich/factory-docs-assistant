@@ -9,7 +9,8 @@ per request; committed) and evals/results/agent/eval.md (evals/agent_eval.py).
 `--report` rebuilds eval.md from the newest complete run (or `--run DIR`) with no model call:
 every task run is scored again from its saved traces with the task file as it is now. After
 eval.md is written, the headline metrics are printed, the cost per 1000 requests among them
-(S3-15: the last step of `make run`).
+(S3-15: the last step of `make run`). Whenever eval.md is written, the generated metrics section
+of REPORT.md is rewritten from the same run, with a table of every complete run (S3-16).
 
 Paid: the agent model, under the stage 3 guard (`[agent] stop_at_usd`), which counts these
 traces and is checked before every request; the MCP server starts for every request.
@@ -21,19 +22,48 @@ import argparse
 import json
 from pathlib import Path
 
-from evals.agent_eval import headline_table, markdown, summarize
-from evals.agent_runner import MD_OUT, RUN_FILE, latest_complete, rel, rescore, run_eval
+from evals.agent_eval import (
+    REPORT_END,
+    REPORT_START,
+    headline_table,
+    markdown,
+    report_section,
+    summarize,
+)
+from evals.agent_runner import (
+    MD_OUT,
+    RUN_FILE,
+    complete_runs,
+    latest_complete,
+    rel,
+    rescore,
+    run_eval,
+)
 from factory_docs.agent import AgentBudgetExceeded, check_agent_budget
 from factory_docs.agent_request import ask_agent
-from factory_docs.agent_tasks import load_agent_tasks
+from factory_docs.agent_tasks import AgentTask, load_agent_tasks
 from factory_docs.clients import make_client
-from factory_docs.config import load_config, load_env
+from factory_docs.config import ROOT, load_config, load_env
+from factory_docs.retrieval_eval import update_section
 from factory_docs.retriever import IndexNotReady, open_retriever
+
+REPORT = ROOT / "REPORT.md"
 
 
 def print_headline(run: dict) -> None:
     """The metrics table of eval.md, cost per 1000 requests included (S3-15)."""
     print("\n" + "\n".join(headline_table(summarize(run))))
+
+
+def write_outputs(run: dict, path: Path, tasks: list[AgentTask]) -> None:
+    """eval.md and the generated section of REPORT.md, both from `run` (saved at `path`)."""
+    MD_OUT.write_text(markdown(run, rel(path)), encoding="utf-8")
+    print(f"Wrote {rel(MD_OUT)} from {rel(path)}")
+    history = [
+        (rel(p), rescore(json.loads(p.read_text(encoding="utf-8")), tasks)) for p in complete_runs()
+    ]
+    update_section(REPORT, report_section(run, rel(path), history), REPORT_START, REPORT_END)
+    print(f"Wrote the metrics section of {rel(REPORT)}")
 
 
 def main() -> None:
@@ -53,8 +83,7 @@ def main() -> None:
         if not path.exists():
             raise SystemExit(f"no {RUN_FILE} in {args.run}")
         run = rescore(json.loads(path.read_text(encoding="utf-8")), tasks)
-        MD_OUT.write_text(markdown(run, rel(path)), encoding="utf-8")
-        print(f"Wrote {rel(MD_OUT)} from {rel(path)}")
+        write_outputs(run, path, tasks)
         print_headline(run)
         return
 
@@ -95,8 +124,7 @@ def main() -> None:
         client.close()
     print(f"Wrote {rel(path)}")
     if run["complete"] and not wanted:
-        MD_OUT.write_text(markdown(run, rel(path)), encoding="utf-8")
-        print(f"Wrote {rel(MD_OUT)}")
+        write_outputs(run, path, tasks)
         print_headline(run)
     else:
         print(markdown(run, rel(path)))

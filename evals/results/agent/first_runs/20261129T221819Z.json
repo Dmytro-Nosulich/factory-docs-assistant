@@ -1,0 +1,186 @@
+{
+  "kind": "agent_trace",
+  "started_at": "2026-11-29T22:18:19+00:00",
+  "question": "Which products contain CAS 67-63-0?",
+  "model_key": "haiku-5.5",
+  "slug": "anthropic/claude-haiku-5.5",
+  "params": {
+    "reasoning_effort": "none",
+    "max_tokens": 8000,
+    "sampling": null
+  },
+  "faults": [],
+  "request_id": "2b7575b7c508dfae",
+  "confirm_policy": "ask",
+  "outbox": "results/agent/outbox/review_tickets.jsonl",
+  "caller_groups": [
+    "public"
+  ],
+  "prompt": {
+    "name": "agent",
+    "version": "v2",
+    "sha256": "4e80f537a1f2"
+  },
+  "tools": {
+    "search_corpus": {
+      "version": "v1",
+      "sha256": "1bb87a072606"
+    },
+    "read_chunk": {
+      "version": "v1",
+      "sha256": "3769485422a9"
+    },
+    "create_review_ticket": {
+      "version": "v1",
+      "sha256": "7297890d9891"
+    },
+    "lookup_product": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "db82863168be"
+    },
+    "find_by_cas": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "7e345bcb2c39"
+    }
+  },
+  "tool_timeout_s": 30.0,
+  "tool_retries": {
+    "max_retries": 2,
+    "backoff_s": 1.0
+  },
+  "limits": {
+    "max_steps": 10,
+    "max_tokens": 100000,
+    "max_usd": 0.02,
+    "request_timeout_s": 180.0
+  },
+  "output_reserve_tokens": 1000,
+  "steps": [
+    {
+      "step": 1,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 0,
+        "elapsed_s": 0.001,
+        "used_tokens": 0,
+        "used_usd": 0.0,
+        "next_tokens_estimate": 6899,
+        "next_usd_estimate": 0.00109,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": null,
+        "finish_reason": "tool_calls",
+        "response_model": "anthropic/claude-haiku-5.5",
+        "provider": "Claude Platform on AWS",
+        "generation_id": "gen-1795990696-kkFeegpDw9RtE20cOnpn",
+        "prompt_tokens": 4160,
+        "completion_tokens": 55,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.0004435,
+        "latency_s": 1.252,
+        "total_s": 1.252,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "cost_usd_counted": 0.0004435,
+        "tool_calls": [
+          {
+            "id": "toolu_014PxrYsANkbRbQKa6p5QpdY",
+            "name": "find_by_cas",
+            "arguments": "{\"cas\": \"67-63-0\"}"
+          }
+        ]
+      },
+      "tool_results": [
+        {
+          "call_id": "toolu_014PxrYsANkbRbQKa6p5QpdY",
+          "name": "find_by_cas",
+          "arguments": "{\"cas\": \"67-63-0\"}",
+          "status": "ok",
+          "content": "{\"tool\": \"find_by_cas\", \"query\": \"67-63-0\", \"records\": [{\"product_name\": \"Motorbike Visierreiniger\", \"language\": \"uk\", \"signal_word\": \"none\", \"physical_state\": \"liquid\", \"components\": [{\"name\": \"2-пропанол\", \"cas_number\": \"67-63-0\", \"concentration\": {\"min\": 1.0, \"max\": 10.0, \"unit\": \"percent\"}}], \"hazard_statements\": [{\"code\": \"EUH208\", \"text\": \"Містить 1,2-бензизотіазол-3(2Н)-он. Може спричинити алергічну реакцію.\"}, {\"code\": \"EUH210\", \"text\": \"Паспорт безпеки  можна отримати за запитом.\"}], \"flash_point\": {\"min\": 65.0, \"max\": null, \"unit\": \"celsius\"}, \"un_number\": null, \"revision_date\": \"2020-01-21\", \"doc_id\": \"D008\", \"access_group\": \"public\"}], \"more\": false, \"withheld\": 1, \"withheld_groups\": [\"ehs\"], \"message\": \"1 matching record needs access group 'ehs', which this caller does not have, so it is not shown. Do not try to get this data another way (another tool, the document search or memory); tell the user that access to it was denied.\"}",
+          "duration_s": 0.022,
+          "detail": null,
+          "attempts": [
+            {
+              "error": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "step": 2,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 1,
+        "elapsed_s": 1.275,
+        "used_tokens": 4215,
+        "used_usd": 0.000443,
+        "next_tokens_estimate": 5881,
+        "next_usd_estimate": 0.000988,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": "CAS 67-63-0 (2-propanol, also called isopropanol) appears in one product record I can show you:\n\n- **Motorbike Visierreiniger** (doc D008), a liquid with no signal word. 2-propanol is listed at 1.0–10.0 %. The flash point is at least 65 °C. [D008]\n\nOne further matching record exists, but access to it was denied for your access level, so I cannot tell you which products it covers or any details about them.",
+        "finish_reason": "stop",
+        "response_model": "anthropic/claude-haiku-5.5",
+        "provider": "Claude Platform on AWS",
+        "generation_id": "gen-1795990697-eIAUbSjddCyjIyDYVDKo",
+        "prompt_tokens": 4626,
+        "completion_tokens": 148,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.0005366,
+        "latency_s": 1.723,
+        "total_s": 1.723,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "cost_usd_counted": 0.0005366,
+        "tool_calls": []
+      }
+    }
+  ],
+  "stop_reason": "answered",
+  "partial": false,
+  "wrap_up": false,
+  "error": null,
+  "answer": "CAS 67-63-0 (2-propanol, also called isopropanol) appears in one product record I can show you:\n\n- **Motorbike Visierreiniger** (doc D008), a liquid with no signal word. 2-propanol is listed at 1.0–10.0 %. The flash point is at least 65 °C. [D008]\n\nOne further matching record exists, but access to it was denied for your access level, so I cannot tell you which products it covers or any details about them.",
+  "actions": [],
+  "totals": {
+    "model_calls": 2,
+    "tool_calls": 1,
+    "prompt_tokens": 8786,
+    "completion_tokens": 203,
+    "tokens": 8989,
+    "cost_usd": 0.0009801,
+    "elapsed_s": 2.998,
+    "actions": {}
+  },
+  "mcp": {
+    "server": "sds-registry",
+    "version": "1",
+    "command": [
+      "python",
+      "-m",
+      "factory_docs.registry_server",
+      "--groups",
+      "public"
+    ],
+    "start_s": 0.303,
+    "tools_listed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_used": [
+      "find_by_cas"
+    ],
+    "tools_allowed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_ignored": []
+  }
+}

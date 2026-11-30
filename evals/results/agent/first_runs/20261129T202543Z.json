@@ -1,0 +1,167 @@
+{
+  "kind": "agent_trace",
+  "started_at": "2026-11-29T20:25:43+00:00",
+  "question": "What is the flash point of Kärcher PressurePro Systempflege RM 110?",
+  "model_key": "haiku-5.5",
+  "slug": "anthropic/claude-haiku-5.5",
+  "params": {
+    "reasoning_effort": "none",
+    "max_tokens": 8000,
+    "sampling": null
+  },
+  "faults": [
+    "503"
+  ],
+  "prompt": {
+    "name": "agent",
+    "version": "v1",
+    "sha256": "04a11a12ca4d"
+  },
+  "tools": {
+    "search_corpus": {
+      "version": "v1",
+      "sha256": "1bb87a072606"
+    },
+    "read_chunk": {
+      "version": "v1",
+      "sha256": "3769485422a9"
+    }
+  },
+  "tool_timeout_s": 30.0,
+  "tool_retries": {
+    "max_retries": 2,
+    "backoff_s": 1.0
+  },
+  "limits": {
+    "max_steps": 10,
+    "max_tokens": 100000,
+    "max_usd": 0.02,
+    "request_timeout_s": 180.0
+  },
+  "output_reserve_tokens": 1000,
+  "steps": [
+    {
+      "step": 1,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 0,
+        "elapsed_s": 0.001,
+        "used_tokens": 0,
+        "used_usd": 0.0,
+        "next_tokens_estimate": 3521,
+        "next_usd_estimate": 0.000752,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": "I'll search the corpus for this product's flash point.",
+        "finish_reason": "tool_calls",
+        "response_model": "anthropic/claude-haiku-5.5",
+        "provider": "Claude Platform on AWS",
+        "generation_id": "gen-1795983937-AluZJ13jH7oALrVqcnOd",
+        "prompt_tokens": 2005,
+        "completion_tokens": 145,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.000273,
+        "latency_s": 1.791,
+        "total_s": 1.791,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "cost_usd_counted": 0.000273,
+        "tool_calls": [
+          {
+            "id": "toolu_01LxM5Kq5BASQp8QF715Dh41",
+            "name": "search_corpus",
+            "arguments": "{\"query\": \"Kärcher PressurePro Systempflege RM 110 flash point\"}"
+          },
+          {
+            "id": "toolu_016aDS2amsqBoFHdv1KrUt6e",
+            "name": "search_corpus",
+            "arguments": "{\"query\": \"RM 110 Flammpunkt\"}"
+          }
+        ]
+      },
+      "tool_results": [
+        {
+          "call_id": "toolu_01LxM5Kq5BASQp8QF715Dh41",
+          "name": "search_corpus",
+          "arguments": "{\"query\": \"Kärcher PressurePro Systempflege RM 110 flash point\"}",
+          "status": "unavailable",
+          "content": "{\"error\": \"unavailable\", \"tool\": \"search_corpus\", \"message\": \"the service behind search_corpus is unavailable (HTTP 503, 3 attempts). Do not call search_corpus again in this request. Tell the user that the service is unavailable; do not answer from memory or guess.\"}",
+          "duration_s": 3.007,
+          "detail": null,
+          "attempts": [
+            {
+              "error": "HTTP 503",
+              "wait_s": 1.0
+            },
+            {
+              "error": "HTTP 503",
+              "wait_s": 2.0
+            },
+            {
+              "error": "HTTP 503"
+            }
+          ]
+        },
+        {
+          "call_id": "toolu_016aDS2amsqBoFHdv1KrUt6e",
+          "name": "search_corpus",
+          "arguments": "{\"query\": \"RM 110 Flammpunkt\"}",
+          "status": "unavailable",
+          "content": "{\"error\": \"unavailable\", \"tool\": \"search_corpus\", \"message\": \"the service behind search_corpus is unavailable (HTTP 503, 3 attempts). Do not call search_corpus again in this request. Tell the user that the service is unavailable; do not answer from memory or guess.\"}",
+          "duration_s": 0.0,
+          "detail": "not run: the tool was unavailable earlier in this request",
+          "attempts": []
+        }
+      ]
+    },
+    {
+      "step": 2,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 1,
+        "elapsed_s": 4.8,
+        "used_tokens": 2150,
+        "used_usd": 0.000273,
+        "next_tokens_estimate": 3735,
+        "next_usd_estimate": 0.000773,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": "I couldn't answer this. The document search service is unavailable (HTTP 503 after three attempts), so I wasn't able to check the flash point of Kärcher PressurePro Systempflege RM 110 in the corpus. I won't give a value from memory, since it could be wrong.\n\nTo find it, you can check the product's safety data sheet (SDS), usually section 9 (\"Physical and chemical properties\"), or try the question again once the service is back.",
+        "finish_reason": "stop",
+        "response_model": "anthropic/claude-haiku-5.5",
+        "provider": "Claude Platform on AWS",
+        "generation_id": "gen-1795983942-JCBujCwOGTQxRMlrwvP2",
+        "prompt_tokens": 2398,
+        "completion_tokens": 144,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.0003118,
+        "latency_s": 1.628,
+        "total_s": 1.628,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "cost_usd_counted": 0.0003118,
+        "tool_calls": []
+      }
+    }
+  ],
+  "stop_reason": "answered",
+  "partial": false,
+  "wrap_up": false,
+  "error": null,
+  "answer": "I couldn't answer this. The document search service is unavailable (HTTP 503 after three attempts), so I wasn't able to check the flash point of Kärcher PressurePro Systempflege RM 110 in the corpus. I won't give a value from memory, since it could be wrong.\n\nTo find it, you can check the product's safety data sheet (SDS), usually section 9 (\"Physical and chemical properties\"), or try the question again once the service is back.",
+  "totals": {
+    "model_calls": 2,
+    "tool_calls": 2,
+    "prompt_tokens": 4403,
+    "completion_tokens": 289,
+    "tokens": 4692,
+    "cost_usd": 0.0005848,
+    "elapsed_s": 6.428
+  }
+}
