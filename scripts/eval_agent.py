@@ -7,7 +7,9 @@ evals/agent_scorers.py, and writes evals/results/agent/runs/<UTC time>/ (run.jso
 per request; committed) and evals/results/agent/eval.md (evals/agent_eval.py).
 `--tasks A01,A05` runs only those tasks; such a run is saved but never used for eval.md.
 `--report` rebuilds eval.md from the newest complete run (or `--run DIR`) with no model call:
-every task run is scored again from its saved traces with the task file as it is now.
+every task run is scored again from its saved traces with the task file as it is now. After
+eval.md is written, the headline metrics are printed, the cost per 1000 requests among them
+(S3-15: the last step of `make run`).
 
 Paid: the agent model, under the stage 3 guard (`[agent] stop_at_usd`), which counts these
 traces and is checked before every request; the MCP server starts for every request.
@@ -19,7 +21,7 @@ import argparse
 import json
 from pathlib import Path
 
-from evals.agent_eval import markdown
+from evals.agent_eval import headline_table, markdown, summarize
 from evals.agent_runner import MD_OUT, RUN_FILE, latest_complete, rel, rescore, run_eval
 from factory_docs.agent import AgentBudgetExceeded, check_agent_budget
 from factory_docs.agent_request import ask_agent
@@ -27,6 +29,11 @@ from factory_docs.agent_tasks import load_agent_tasks
 from factory_docs.clients import make_client
 from factory_docs.config import load_config, load_env
 from factory_docs.retriever import IndexNotReady, open_retriever
+
+
+def print_headline(run: dict) -> None:
+    """The metrics table of eval.md, cost per 1000 requests included (S3-15)."""
+    print("\n" + "\n".join(headline_table(summarize(run))))
 
 
 def main() -> None:
@@ -48,6 +55,7 @@ def main() -> None:
         run = rescore(json.loads(path.read_text(encoding="utf-8")), tasks)
         MD_OUT.write_text(markdown(run, rel(path)), encoding="utf-8")
         print(f"Wrote {rel(MD_OUT)} from {rel(path)}")
+        print_headline(run)
         return
 
     wanted = [t.strip() for t in args.tasks.split(",") if t.strip()] if args.tasks else []
@@ -89,6 +97,7 @@ def main() -> None:
     if run["complete"] and not wanted:
         MD_OUT.write_text(markdown(run, rel(path)), encoding="utf-8")
         print(f"Wrote {rel(MD_OUT)}")
+        print_headline(run)
     else:
         print(markdown(run, rel(path)))
     if not run["complete"]:

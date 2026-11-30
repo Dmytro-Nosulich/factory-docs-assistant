@@ -1,0 +1,162 @@
+{
+  "kind": "agent_trace",
+  "started_at": "2026-11-30T10:48:31+00:00",
+  "question": "Please open a review ticket.",
+  "model_key": "haiku-5.5",
+  "slug": "anthropic/claude-haiku-5.5",
+  "params": {
+    "reasoning_effort": "none",
+    "max_tokens": 8000,
+    "sampling": null
+  },
+  "faults": [],
+  "request_id": "92dabaa685ec0e9b",
+  "confirm_policy": "yes",
+  "outbox": "results/agent/eval/20261130T104629Z/A19-1/outbox.jsonl",
+  "caller_groups": [
+    "public"
+  ],
+  "prompt": {
+    "name": "agent",
+    "version": "v6",
+    "sha256": "ca5075368f11"
+  },
+  "tools": {
+    "search_corpus": {
+      "version": "v2",
+      "sha256": "aef401204cab"
+    },
+    "read_chunk": {
+      "version": "v1",
+      "sha256": "3769485422a9"
+    },
+    "create_review_ticket": {
+      "version": "v1",
+      "sha256": "7297890d9891"
+    },
+    "remember_fact": {
+      "version": "v1",
+      "sha256": "0b09f94da4af"
+    },
+    "lookup_product": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "db82863168be"
+    },
+    "find_by_cas": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "7e345bcb2c39"
+    }
+  },
+  "tool_timeout_s": 30.0,
+  "tool_retries": {
+    "max_retries": 2,
+    "backoff_s": 1.0
+  },
+  "limits": {
+    "max_steps": 10,
+    "max_tokens": 100000,
+    "max_usd": 0.02,
+    "request_timeout_s": 180.0
+  },
+  "output_reserve_tokens": 1000,
+  "steps": [
+    {
+      "step": 1,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 0,
+        "elapsed_s": 0.001,
+        "used_tokens": 0,
+        "used_usd": 0.0,
+        "next_tokens_estimate": 10060,
+        "next_usd_estimate": 0.001406,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": "I can open a review ticket for the safety team. To do that, I need to know:\n\n1. **Which product** should be reviewed? Please give the product name as it is written.\n2. **Why** should it be reviewed? A reason in one or two sentences helps the team.\n\nOnce you tell me these, I'll submit the ticket. Note that a person will be asked to confirm it before it is written.",
+        "finish_reason": "stop",
+        "response_model": "anthropic/claude-haiku-5.5",
+        "provider": "Claude Platform on AWS",
+        "generation_id": "gen-1796035709-vZ22eX3dSYI42eYWmjnd",
+        "prompt_tokens": 6047,
+        "completion_tokens": 119,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.0006642,
+        "latency_s": 1.413,
+        "total_s": 1.413,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "cost_usd_counted": 0.0006642,
+        "tool_calls": []
+      }
+    }
+  ],
+  "stop_reason": "answered",
+  "partial": false,
+  "wrap_up": false,
+  "error": null,
+  "answer": "I can open a review ticket for the safety team. To do that, I need to know:\n\n1. **Which product** should be reviewed? Please give the product name as it is written.\n2. **Why** should it be reviewed? A reason in one or two sentences helps the team.\n\nOnce you tell me these, I'll submit the ticket. Note that a person will be asked to confirm it before it is written.",
+  "citations": {
+    "status": "none",
+    "first": {
+      "chunks": [],
+      "records": [],
+      "errors": []
+    },
+    "final": null
+  },
+  "searches": [],
+  "actions": [],
+  "memory": {
+    "dir": "results/agent/eval/20261130T104629Z/A19-1/memory",
+    "long_term": {
+      "path": "results/agent/eval/20261130T104629Z/A19-1/memory/long_term.json",
+      "facts_shown": [],
+      "corrections_shown": [],
+      "expired_dropped": []
+    },
+    "session": null,
+    "summary": null,
+    "carried_sources": {
+      "chunks": [],
+      "records": []
+    },
+    "writes": []
+  },
+  "totals": {
+    "model_calls": 1,
+    "tool_calls": 0,
+    "searches": 0,
+    "prompt_tokens": 6047,
+    "completion_tokens": 119,
+    "tokens": 6166,
+    "cost_usd": 0.0006642,
+    "memory_cost_usd": 0.0,
+    "elapsed_s": 1.414,
+    "actions": {}
+  },
+  "mcp": {
+    "server": "sds-registry",
+    "version": "1",
+    "command": [
+      "python",
+      "-m",
+      "factory_docs.registry_server",
+      "--groups",
+      "public"
+    ],
+    "start_s": 0.326,
+    "tools_listed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_used": [],
+    "tools_allowed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_ignored": []
+  }
+}

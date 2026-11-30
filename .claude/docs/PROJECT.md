@@ -144,6 +144,7 @@ Each stage builds on the previous one. Do not design later stages in detail unti
     - The stage 2 report moves to `docs/reports/stage-2.md`.
     - Work happens on `develop`.
     - Tag `stage-2-submitted` keeps the submitted state.
+    - **Built in S3-15 (2026-11-30, user's choices):** `make run` runs the task set 3 times (`RUNS=1` for a quick check), and its sample dialogs are task IDs from `evals/agent_tasks.toml` (`[run] agent_samples`), run like the eval in a fresh memory store. There is no eval gate (an agent threshold in CI is stretch).
   - **Stage 3 budget (decision 29):** a separate $5 guard over the agent logs.
   - **Coding-agent instructions in the repo (decision 30, user's choice, widened 2026-11-25):** commit `.claude/CLAUDE.md` and `.claude/docs/` (PROJECT.md, the roadmap, study notes) in S3-01. The links in CLAUDE.md then resolve in the public repo. The user reviewed a scan of these files for personal data and found nothing they mind making public:
     - their background;

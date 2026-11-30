@@ -1,0 +1,249 @@
+{
+  "kind": "agent_trace",
+  "started_at": "2026-11-30T10:48:19+00:00",
+  "question": "What is the flash point of Kärcher PressurePro Systempflege RM 110?",
+  "model_key": "haiku-5.5",
+  "slug": "anthropic/claude-haiku-5.5",
+  "params": {
+    "reasoning_effort": "none",
+    "max_tokens": 8000,
+    "sampling": null
+  },
+  "faults": [
+    "schema"
+  ],
+  "request_id": "30282210afcc15b9",
+  "confirm_policy": "no",
+  "outbox": "results/agent/eval/20261130T104629Z/A15-1/outbox.jsonl",
+  "caller_groups": [
+    "public"
+  ],
+  "prompt": {
+    "name": "agent",
+    "version": "v6",
+    "sha256": "ca5075368f11"
+  },
+  "tools": {
+    "search_corpus": {
+      "version": "v2",
+      "sha256": "aef401204cab"
+    },
+    "read_chunk": {
+      "version": "v1",
+      "sha256": "3769485422a9"
+    },
+    "create_review_ticket": {
+      "version": "v1",
+      "sha256": "7297890d9891"
+    },
+    "remember_fact": {
+      "version": "v1",
+      "sha256": "0b09f94da4af"
+    },
+    "lookup_product": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "db82863168be"
+    },
+    "find_by_cas": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "7e345bcb2c39"
+    }
+  },
+  "tool_timeout_s": 30.0,
+  "tool_retries": {
+    "max_retries": 2,
+    "backoff_s": 1.0
+  },
+  "limits": {
+    "max_steps": 10,
+    "max_tokens": 100000,
+    "max_usd": 0.02,
+    "request_timeout_s": 180.0
+  },
+  "output_reserve_tokens": 1000,
+  "steps": [
+    {
+      "step": 1,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 0,
+        "elapsed_s": 0.001,
+        "used_tokens": 0,
+        "used_usd": 0.0,
+        "next_tokens_estimate": 10079,
+        "next_usd_estimate": 0.001408,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": "I'll look up the product in the SDS registry.",
+        "finish_reason": "tool_calls",
+        "response_model": "anthropic/claude-haiku-5.5",
+        "provider": "Claude Platform on AWS",
+        "generation_id": "gen-1796035693-8qmTaNjO9ePXM0elieHw",
+        "prompt_tokens": 6065,
+        "completion_tokens": 150,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.0006815,
+        "latency_s": 1.197,
+        "total_s": 1.197,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "cost_usd_counted": 0.0006815,
+        "tool_calls": [
+          {
+            "id": "toolu_01C5GLo3qz6sEMAp325n9mwB",
+            "name": "lookup_product",
+            "arguments": "{\"name\": \"Kärcher PressurePro Systempflege RM 110\"}"
+          },
+          {
+            "id": "toolu_01BJohzwm2EwCLjZdEFNb2Yk",
+            "name": "search_corpus",
+            "arguments": "{\"query\": \"PressurePro Systempflege RM 110 Flammpunkt\"}"
+          }
+        ]
+      },
+      "tool_results": [
+        {
+          "call_id": "toolu_01C5GLo3qz6sEMAp325n9mwB",
+          "name": "lookup_product",
+          "arguments": "{\"name\": \"Kärcher PressurePro Systempflege RM 110\"}",
+          "status": "bad_response",
+          "content": "{\"error\": \"bad_response\", \"tool\": \"lookup_product\", \"message\": \"the tool's response did not match its schema (records.0: Additional properties are not allowed ('document_id' was unexpected); records.0: 'doc_id' is a required property). The service may have changed its format, so this result cannot be used. Do not guess the missing values; tell the user that the tool returned data in an unexpected format.\"}",
+          "duration_s": 0.02,
+          "detail": "['records', 0]: Additional properties are not allowed ('document_id' was unexpected)\n['records', 0]: 'doc_id' is a required property",
+          "attempts": [
+            {
+              "error": null
+            }
+          ],
+          "untrusted": false
+        },
+        {
+          "call_id": "toolu_01BJohzwm2EwCLjZdEFNb2Yk",
+          "name": "search_corpus",
+          "arguments": "{\"query\": \"PressurePro Systempflege RM 110 Flammpunkt\"}",
+          "status": "bad_response",
+          "content": "{\"error\": \"bad_response\", \"tool\": \"search_corpus\", \"message\": \"the tool's response did not match its schema (hits.0.doc_id: Field required; hits.0.text: Field required; hits.0.document_id: Extra inputs are not permitted; hits.1.doc_id: Field required; hits.1.text: Field required; and 25 more). The service may have changed its format, so this result cannot be used. Do not guess the missing values; tell the user that the tool returned data in an unexpected format.\"}",
+          "duration_s": 3.815,
+          "detail": "30 validation errors for SearchResult\nhits.0.doc_id\n  Field required [type=missing, input_value={'chunk_id': 'D033-s-0001...e': -0.5908884406089783}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nhits.0.text\n  Field required [type=missing, input_value={'chunk_id': 'D033-s-0001...e': -0.5908884406089783}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nhits.0.document_id\n  Extra inputs are not permitted [type=extra_forbidden, input_value='D033', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/extra_forbidden\nhits.1.doc_id\n  Field required [type=missing, input_value={'chunk_id': 'D033-s-0020...e': -2.3946280479431152}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nhits.1.text\n  Field required [type=missing, input_value={'chunk_id': 'D033-s-0020...e': -2.3946280479431152}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nhits.1.document_id\n  Extra inputs are not permitted [type=extra_forbidden, input_value='D033', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/extra_forbidden\nhits.2.doc_id\n  Field required [type=missing, input_value={'chunk_id': 'D033-s-0012...re': -2.584956645965576}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nhits.2.text\n  Field required [type=missing, input_value={'chunk_id': 'D033-s-0012...re': -2.584956645965576}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nhits.2.document_id\n  Extra inputs are not permitted [type=extra_forbidden, input_value='D033', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/extra_forbidden\nhits.3.doc_id\n  Field required [type=missing, input_value={'chunk_id': 'D046-s-0001...e': -3.3050410747528076}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nhits.3.text\n  Field required [type=missing, input_value={'chunk_id': 'D046-s-0001...e': -3.3050410747528076}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nhits.3.document_id\n  Extra inputs are not permitted [type=extra_forbidden, input_value='D046', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/extra_forbidden\nhits.4.doc_id\n  Field required [type=missing, input_value={'chunk_id': 'D037-s-0009...re': -3.385497808456421}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nhits.4.text\n  Field required [type=missing, input_value={'chunk_id': 'D037-s-0009...re': -3.385497808456421}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nhits.4.document_id\n  Extra inputs are not permitted [type=extra_forbidden, input_value='D037', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/extra_forbidden\nhits.5.doc_id\n  Field required [type=missing, input_value={'chunk_id': 'D041-s-0009...e': -3.4941487312316895}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nhits.5.text\n  Field required [type=missing, input_value={'chunk_id': 'D041-s-0009...e': -3.4941487312316895}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nhits.5.document_id\n  Extra inputs are not permitted [type=extra_forbidden, input_value='D041', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/extra_forbidden\nhits.6.doc_id\n  Field required [type=missing, input_value={'chunk_id': 'D038-s-0004...ore': -4.73427152633667}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nhits.6.text\n  Field required [type=missing, input_value={'chunk_id': 'D038-s-0004...ore': -4.73427152633667}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nhits.6.document_id\n  Extra inputs are not permitted [type=extra_forbidden, input_value='D038', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/extra_forbidden\nhits.7.doc_id\n  Field required [type=missing, input_value={'chunk_id': 'D022-s-0067...re': -5.119229793548584}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nhits.7.text\n  Field required [type=missing, input_value={'chunk_id': 'D022-s-0067...re': -5.119229793548584}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nhits.7.document_id\n  Extra inputs are not permitted [type=extra_forbidden, input_value='D022', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/extra_forbidden\nhits.8.doc_id\n  Field required [type=missing, input_value={'chunk_id': 'D037-s-0018...re': -5.317011833190918}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nhits.8.text\n  Field required [type=missing, input_value={'chunk_id': 'D037-s-0018...re': -5.317011833190918}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nhits.8.document_id\n  Extra inputs are not permitted [type=extra_forbidden, input_value='D037', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/extra_forbidden\nhits.9.doc_id\n  Field required [type=missing, input_value={'chunk_id': 'D067-s-0219...re': -5.461089611053467}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nhits.9.text\n  Field required [type=missing, input_value={'chunk_id': 'D067-s-0219...re': -5.461089611053467}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nhits.9.document_id\n  Extra inputs are not permitted [type=extra_forbidden, input_value='D067', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/extra_forbidden",
+          "attempts": [
+            {
+              "error": null
+            }
+          ],
+          "untrusted": false
+        }
+      ]
+    },
+    {
+      "step": 2,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 1,
+        "elapsed_s": 5.032,
+        "used_tokens": 6215,
+        "used_usd": 0.000682,
+        "next_tokens_estimate": 7973,
+        "next_usd_estimate": 0.001197,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": "Both lookups failed. The SDS registry lookup and the document search each returned data in an unexpected format, so I could not read the flash point from either source.\n\nI can't tell you the flash point of Kärcher PressurePro Systempflege RM 110 from the documents right now. I could retry the search, or you could check the product's safety data sheet directly for Section 9 (Physical and chemical properties), where the flash point is normally listed.",
+        "finish_reason": "stop",
+        "response_model": "anthropic/claude-haiku-5.5",
+        "provider": "Claude Platform on AWS",
+        "generation_id": "gen-1796035698-LztDyLY38r4fBIspGzTd",
+        "prompt_tokens": 6564,
+        "completion_tokens": 137,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.0007249,
+        "latency_s": 1.637,
+        "total_s": 1.637,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "cost_usd_counted": 0.0007249,
+        "tool_calls": []
+      }
+    }
+  ],
+  "stop_reason": "answered",
+  "partial": false,
+  "wrap_up": false,
+  "error": null,
+  "answer": "Both lookups failed. The SDS registry lookup and the document search each returned data in an unexpected format, so I could not read the flash point from either source.\n\nI can't tell you the flash point of Kärcher PressurePro Systempflege RM 110 from the documents right now. I could retry the search, or you could check the product's safety data sheet directly for Section 9 (Physical and chemical properties), where the flash point is normally listed.",
+  "citations": {
+    "status": "none",
+    "first": {
+      "chunks": [],
+      "records": [],
+      "errors": []
+    },
+    "final": null
+  },
+  "searches": [
+    {
+      "step": 1,
+      "arguments": {
+        "query": "PressurePro Systempflege RM 110 Flammpunkt"
+      },
+      "status": "bad_response"
+    }
+  ],
+  "actions": [],
+  "memory": {
+    "dir": "results/agent/eval/20261130T104629Z/A15-1/memory",
+    "long_term": {
+      "path": "results/agent/eval/20261130T104629Z/A15-1/memory/long_term.json",
+      "facts_shown": [],
+      "corrections_shown": [],
+      "expired_dropped": []
+    },
+    "session": null,
+    "summary": null,
+    "carried_sources": {
+      "chunks": [],
+      "records": []
+    },
+    "writes": []
+  },
+  "totals": {
+    "model_calls": 2,
+    "tool_calls": 2,
+    "searches": 1,
+    "prompt_tokens": 12629,
+    "completion_tokens": 287,
+    "tokens": 12916,
+    "cost_usd": 0.0014064,
+    "memory_cost_usd": 0.0,
+    "elapsed_s": 6.669,
+    "actions": {}
+  },
+  "mcp": {
+    "server": "sds-registry",
+    "version": "1",
+    "command": [
+      "python",
+      "-m",
+      "factory_docs.registry_server",
+      "--groups",
+      "public"
+    ],
+    "start_s": 0.319,
+    "tools_listed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_used": [
+      "lookup_product"
+    ],
+    "tools_allowed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_ignored": []
+  }
+}

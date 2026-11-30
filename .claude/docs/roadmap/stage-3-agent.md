@@ -670,7 +670,16 @@ Decisions 21-30 are in `docs/PROJECT.md`:
 
     It writes a run file and the traces to `evals/results/agent/` (committed).
   - Done when: a full run finishes, and the tables are rebuilt from saved runs with no model calls.
-- [ ] **S3-15 One-command run** (Claude).
+- [x] **S3-15 One-command run** (Claude). DONE 2026-11-30:
+  - `make run` chains: `preflight.py --stage 3` (key, stage 3 guard), `parse clean-corpus ingest`, `build_index.py --if-stale`, `registry`, `agent-tasks-check`, `eval-agent` (RUNS=3 by default, user's choice), `agent-samples`, then `eval-agent REPORT=1`, which rebuilds `eval.md` from the new run and prints the metrics table with the cost per 1000 requests. No eval gate (stretch): it fails only when a step cannot finish. `make run-rag` is unchanged (`make -n` identical).
+  - `make agent-samples` (`scripts/agent_samples.py`, `evals/agent_samples.py`): the `[run] agent_samples` tasks A02, A27, A22, A29 (user's choice: reuse task IDs) run once through `agent_runner.run_task` in `results/agent/samples/<UTC>/` (gitignored, counted by the guard), printed like `make agent`. A failed check is printed, not an error; a model error or an MCP start failure is.
+  - `make agent` printing moved to `factory_docs.agent_display.print_request` (shared with the samples); a live `make agent` call showed the same output.
+  - Verified 2026-11-30:
+    - 2042 tests pass (15 new), `make lint` passes.
+    - `make agent-samples` in the repo: 4 dialogs, all checks passed, $0.0154, 40 s, exit 0.
+    - Clean checkout: a `git clone` of `develop` in the scratchpad, with the uncommitted changes and `.env` copied in, no `.venv` and no model cache. `make run` exited 0 in 1300 s (21.7 min): models downloaded, the index rebuilt (about 6 min), the eval 774 s, the samples $0.0122. The only tracked change besides the eval output was the index build timings in `data/index/index_build.json` (not copied back).
+    - Eval run `20261130T104629Z` (copied into the repo with `eval.md`; `REPORT=1` without a key rebuilds it byte-identical): 78/90 passed (87 %; 26, 26, 26), required tools 21/24, 0 actions without permission, 102 requests, $0.2237, $2.19 per 1000 requests. The clone's sample traces were copied to `results/agent/samples/`, so the guard counts them: stage 3 $0.5762 of $5.
+    - Changes against the S3-14 run (same code and prompt, run-to-run variation): A13 3/3 (was 1/3), A16 2/3 (was 0/3), A06 2/3 (was 1/3), A24 2/3 (was 1/3), A26 0/3 (was 1/3); A07 and A25 still 0/3.
   - Work: `make run` does the following:
     - checks the key and the stage 3 budget;
     - builds the stage 2 corpus and index when stale, and the registry database;

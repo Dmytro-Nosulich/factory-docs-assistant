@@ -1,10 +1,21 @@
-.PHONY: run run-rag model-info tool-smoke tool agent memory feedback registry mcp-server mcp-call samples cost eval judge eval-gate answer-errors report-summary calibration-answers calibrate-judge run-extraction repair texts parse clean-corpus ingest compare-embeddings compare-rerankers index search ask retrieval-gold-check dev-questions-check test-set-check agent-tasks-check eval-agent eval-retrieval eval-refusal section-labels golden-check extract-one metrics comparison errors test lint format
+.PHONY: run run-rag model-info tool-smoke tool agent memory feedback registry mcp-server mcp-call samples cost eval judge eval-gate answer-errors report-summary calibration-answers calibrate-judge run-extraction repair texts parse clean-corpus ingest compare-embeddings compare-rerankers index search ask retrieval-gold-check dev-questions-check test-set-check agent-tasks-check eval-agent agent-samples eval-retrieval eval-refusal section-labels golden-check extract-one metrics comparison errors test lint format
 
-# Stage 3 one-command run: the agent pipeline, added in S3-15. Until then it only points to the
-# stage 2 and stage 1 runs (S3-01).
+# Stage 3 one-command run (S3-15): checks the key and the stage 3 budget, rebuilds the corpus
+# files (no diff: every step is deterministic), the index only when stale and the SDS registry,
+# checks the task set, runs it RUNS times (3 by default; paid, about 15 min), answers the
+# [run] agent_samples as sample dialogs (starting our MCP server like `make agent`), then
+# rebuilds evals/results/agent/eval.md from the new run and prints its metrics, the cost per 1000
+# requests among them. No eval gate: it fails only when a step cannot finish. Each step is a
+# target of its own below. Stage 2: make run-rag. Stage 1: make run-extraction
 run:
-	@echo "make run is the stage 3 agent pipeline (added in S3-15). Stage 2: make run-rag. Stage 1: make run-extraction." >&2
-	@exit 1
+	uv run python scripts/preflight.py --stage 3
+	$(MAKE) parse clean-corpus ingest
+	uv run python scripts/build_index.py --if-stale
+	$(MAKE) registry
+	$(MAKE) agent-tasks-check
+	$(MAKE) eval-agent
+	$(MAKE) agent-samples
+	$(MAKE) eval-agent REPORT=1
 
 # Stage 2 one-command run (S2-15; was `make run` until S3-01): checks the key and budget, rebuilds
 # the corpus files (no diff: every step is deterministic), the index only when stale, runs the
@@ -204,6 +215,11 @@ agent-tasks-check:
 eval-agent:
 	PYTHONPATH=. uv run python scripts/eval_agent.py $(if $(filter 1,$(REPORT)),--report $(if $(RUN),--run $(RUN)),\
 		$(if $(RUNS),--runs $(RUNS)) $(if $(TASKS),--tasks $(TASKS)))
+
+# The [run] agent_samples tasks as sample dialogs, printed like `make agent` (S3-15); paid, under
+# the stage 3 guard. Each in a fresh memory store; traces in results/agent/samples/ (gitignored).
+agent-samples:
+	PYTHONPATH=. uv run python scripts/agent_samples.py
 
 # Recall@k and MRR of every setup in [retrieval_eval] on both chunkings, for the retrieval gold
 # set; writes evals/results/ and the retrieval section of docs/reports/stage-2.md (S2-10)

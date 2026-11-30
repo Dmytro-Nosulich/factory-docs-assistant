@@ -244,14 +244,18 @@ class JudgeSettings(Settings):
 
 
 class RunSettings(Settings):
-    """`make run-rag`, S2-15: the development questions answered and printed as samples."""
+    """The one-command runs: the development questions `make run-rag` answers as samples (S2-15),
+    and the tasks `make run` runs as sample dialogs (S3-15)."""
 
     sample_questions: list[str] = Field(min_length=1)  # IDs in evals/dev_questions.toml
+    agent_samples: list[str] = Field(min_length=1)  # IDs in evals/agent_tasks.toml
 
     @model_validator(mode="after")
     def distinct(self) -> "RunSettings":
-        if len(set(self.sample_questions)) != len(self.sample_questions):
-            raise ValueError("[run] sample_questions must be distinct")
+        for name in ("sample_questions", "agent_samples"):
+            ids = getattr(self, name)
+            if len(set(ids)) != len(ids):
+                raise ValueError(f"[run] {name} must be distinct")
         return self
 
 

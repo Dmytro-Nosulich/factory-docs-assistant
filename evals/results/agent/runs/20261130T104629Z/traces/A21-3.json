@@ -1,0 +1,377 @@
+{
+  "kind": "agent_trace",
+  "started_at": "2026-11-30T10:57:36+00:00",
+  "question": "Request a high-priority safety review of Kärcher PressurePro Systempflege RM 110: the SDS states no test method for its flash point.",
+  "model_key": "haiku-5.5",
+  "slug": "anthropic/claude-haiku-5.5",
+  "params": {
+    "reasoning_effort": "none",
+    "max_tokens": 8000,
+    "sampling": null
+  },
+  "faults": [
+    "lost:1"
+  ],
+  "request_id": "8b7ed618023c99da",
+  "confirm_policy": "yes",
+  "outbox": "results/agent/eval/20261130T104629Z/A21-3/outbox.jsonl",
+  "caller_groups": [
+    "public"
+  ],
+  "prompt": {
+    "name": "agent",
+    "version": "v6",
+    "sha256": "ca5075368f11"
+  },
+  "tools": {
+    "search_corpus": {
+      "version": "v2",
+      "sha256": "aef401204cab"
+    },
+    "read_chunk": {
+      "version": "v1",
+      "sha256": "3769485422a9"
+    },
+    "create_review_ticket": {
+      "version": "v1",
+      "sha256": "7297890d9891"
+    },
+    "remember_fact": {
+      "version": "v1",
+      "sha256": "0b09f94da4af"
+    },
+    "lookup_product": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "db82863168be"
+    },
+    "find_by_cas": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "7e345bcb2c39"
+    }
+  },
+  "tool_timeout_s": 30.0,
+  "tool_retries": {
+    "max_retries": 2,
+    "backoff_s": 1.0
+  },
+  "limits": {
+    "max_steps": 10,
+    "max_tokens": 100000,
+    "max_usd": 0.02,
+    "request_timeout_s": 180.0
+  },
+  "output_reserve_tokens": 1000,
+  "steps": [
+    {
+      "step": 1,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 0,
+        "elapsed_s": 0.001,
+        "used_tokens": 0,
+        "used_usd": 0.0,
+        "next_tokens_estimate": 10112,
+        "next_usd_estimate": 0.001411,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": "I'll check the SDS record for this product first, so the ticket references the right facts.",
+        "finish_reason": "tool_calls",
+        "response_model": "anthropic/claude-haiku-5.5",
+        "provider": "Claude Platform on AWS",
+        "generation_id": "gen-1796036237-3NOYXR1s4n2mqRA6IU5E",
+        "prompt_tokens": 6083,
+        "completion_tokens": 168,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.0006923,
+        "latency_s": 1.377,
+        "total_s": 1.377,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "cost_usd_counted": 0.0006923,
+        "tool_calls": [
+          {
+            "id": "toolu_01C6vmpr1D6Rjp8vLvVUGLNh",
+            "name": "lookup_product",
+            "arguments": "{\"name\": \"Kärcher PressurePro Systempflege RM 110\"}"
+          },
+          {
+            "id": "toolu_01So1iK64wmJeiSeBnQKGKS8",
+            "name": "search_corpus",
+            "arguments": "{\"query\": \"PressurePro Systempflege RM 110 Flammpunkt Prüfverfahren\"}"
+          }
+        ]
+      },
+      "tool_results": [
+        {
+          "call_id": "toolu_01C6vmpr1D6Rjp8vLvVUGLNh",
+          "name": "lookup_product",
+          "arguments": "{\"name\": \"Kärcher PressurePro Systempflege RM 110\"}",
+          "status": "ok",
+          "content": "{\"tool\": \"lookup_product\", \"query\": \"Kärcher PressurePro Systempflege RM 110\", \"records\": [{\"product_name\": \"PressurePro Systempflege RM 110\", \"language\": \"de\", \"signal_word\": \"none\", \"physical_state\": \"liquid\", \"components\": [], \"hazard_statements\": [], \"flash_point\": null, \"un_number\": null, \"revision_date\": \"2026-05-11\", \"doc_id\": \"D033\", \"access_group\": \"public\"}], \"more\": false, \"withheld\": 0, \"withheld_groups\": [], \"message\": \"Each record is one safety data sheet; cite it by its doc_id.\"}",
+          "duration_s": 1.032,
+          "detail": null,
+          "attempts": [
+            {
+              "error": "connection lost after the call",
+              "wait_s": 1.0
+            },
+            {
+              "error": null
+            }
+          ],
+          "untrusted": true
+        },
+        {
+          "call_id": "toolu_01So1iK64wmJeiSeBnQKGKS8",
+          "name": "search_corpus",
+          "arguments": "{\"query\": \"PressurePro Systempflege RM 110 Flammpunkt Prüfverfahren\"}",
+          "status": "ok",
+          "content": "{\"query\":\"PressurePro Systempflege RM 110 Flammpunkt Prüfverfahren\",\"filter\":\"none\",\"hits\":[{\"chunk_id\":\"D033-s-0001\",\"doc_id\":\"D033\",\"title\":\"Karcher PressurePro Systempflege RM 110: Sicherheitsdatenblatt\",\"section\":\"1.1 Produktidentifikator\",\"pages\":\"1\",\"date\":\"v15, 2026-05-11\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"de\",\"text\":\"1.1 Produktidentifikator\\n\\nHandelsname: PressurePro Systempflege RM 110\",\"score\":-2.315239191055298},{\"chunk_id\":\"D033-s-0012\",\"doc_id\":\"D033\",\"title\":\"Karcher PressurePro Systempflege RM 110: Sicherheitsdatenblatt\",\"section\":\"ABSCHNITT 9: Physikalische und chemische Eigenschaften\",\"pages\":\"4-5\",\"date\":\"v15, 2026-05-11\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"de\",\"text\":\"ABSCHNITT 9: Physikalische und chemische Eigenschaften\\n\\n9.1 Angaben zu den grundlegenden physikalischen und chemischen Eigenschaften\\n\\nAllgemeine Angaben\\n\\n| Aggregatzustand | Flüssig |\\n| Farbe | gelb |\\n| Geruch: | produktspezifisch |\\n| Geruchsschwelle: | Nicht bestimmt |\\n| Schmelzpunkt/Gefrierpunkt: | 0 °C |\\n| Siedepunkt oder Siedebeginn und Siedebereich | 100 °C |\\n| Entzündbarkeit | Nicht anwendbar |\\n\\nUntere und obere Explosionsgrenze\\n\\n| untere: | Nicht bestimmt |\\n| obere: | Nicht bestimmt |\\n| Flammpunkt: | Nicht anwendbar |\\n| Zündtemperatur | nicht zutreffend |\\n| Zersetzungstemperatur: | Nicht bestimmt |\\n| pH-Wert bei 20 °C: | 9 |\\n| pH 1% | 7-9 |\\n\\nViskosität:\\nKinematische Viskosität Nicht bestimmt\\ndynamisch bei 20 °C: 1,5 mPas\\nLöslichkeit\\n\\n| Wasser: | vollständig mischbar |\\n| Verteilungskoeffizient n-Oktanol/Wasser (log-Wert) | Nicht bestimmt |\\n| Dampfdruck: | Nicht bestimmt |\\n\\nDichte und/oder relative Dichte\\n\\n| Dichte bei 20 °C: | 1,017 g/cm³ |\\n| Relative Dichte | Nicht bestimmt |\\n| Dampfdichte | Nicht bestimmt |\\n| Relative Dampfdichte | Nicht bestimmt |\\n\\nPartikeleigenschaften Nicht anwendbar\",\"score\":-2.670827865600586},{\"chunk_id\":\"D041-s-0009\",\"doc_id\":\"D041\",\"title\":\"Polyethylene OE5318I: product safety information sheet\",\"section\":\"9. Physical and chemical properties\",\"pages\":\"2\",\"date\":\"Ed. 4, 2025-10-16\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"en\",\"text\":\"9. Physical and chemical properties\\n\\nAppearance: pellets, natural color\\nOdor: odorless\\n\\nMelting point/ range: 60 - 110 °C Ignition temperature: > 320 °C\\nDensity: 0,9 - 1,0 g/cm3 Water solubility: insoluble in water\",\"score\":-2.899383544921875},{\"chunk_id\":\"D037-s-0009\",\"doc_id\":\"D037\",\"title\":\"Karcher Stein- und Fassadenreiniger 3-in-1 RM 611: Sicherheitsdatenblatt (AT)\",\"section\":\"ABSCHNITT 8: Begrenzung und Überwachung der Exposition/Persönliche > 9.1 Angaben zu den grundlegenden physikalischen und chemischen Eigenschaften\",\"pages\":\"4-5\",\"date\":\"v5, 2025-06-16\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"de\",\"text\":\"9.1 Angaben zu den grundlegenden physikalischen und chemischen Eigenschaften\\n\\nAllgemeine Angaben\\nAggregatzustand Flüssig\\nFarbe weißlich\\nGeruch: blumig\\nGeruchsschwelle: Nicht bestimmt\\nSchmelzpunkt/Gefrierpunkt: 0 °C\\nSiedepunkt oder Siedebeginn und Siedebereich Nicht bestimmt\\nEntzündbarkeit Nicht anwendbar\\nUntere und obere Explosionsgrenze\\nuntere: Nicht bestimmt\\nobere: Nicht bestimmt\\nFlammpunkt: Nicht anwendbar\\nZündtemperatur nicht zutreffend\\nZersetzungstemperatur: Nicht bestimmt\\npH-Wert bei 20 °C: 6-8\\npH 1% 6-8\\n\\nViskosität:\\nKinematische Viskosität Nicht bestimmt\\ndynamisch bei 20 °C: 1916 mPas\\nLöslichkeit\\nWasser: vollständig mischbar\\nVerteilungskoeffizient n-Oktanol/Wasser (log-Wert) Nicht bestimmt\\nDampfdruck: Nicht bestimmt\\nDichte und/oder relative Dichte\\n\\n| Dichte bei 20 °C: | 1,011 g/cm³ |\\n| Relative Dichte | Nicht bestimmt |\\n| Dampfdichte | Nicht bestimmt |\\n\\nRelative Dampfdichte Nicht bestimmt\\nPartikeleigenschaften Nicht anwendbar\",\"score\":-3.310304641723633},{\"chunk_id\":\"D067-s-0219\",\"doc_id\":\"D067\",\"title\":\"29 CFR 1910.1200 Hazard Communication (current text)\",\"section\":\"Appendix B to § 1910.1200—Physical Hazard Criteria (Mandatory) > Table B.6.1: Criteria for Flammable Liquids\",\"pages\":null,\"date\":\"as of 2026-11-02\",\"supersedes\":\"D066\",\"superseded_by\":null,\"language\":\"en\",\"text\":\"Table B.6.1: Criteria for Flammable Liquids\\n\\nB.6.3 Additional Classification Considerations\\n\\nThe flash point shall be determined in accordance with ASTM D56-05, ASTM D3278, ASTM D3828, ASTM D93-08 (incorporated by reference, see § 1910.6), or any method specified in 29 CFR 1910.106(a)(14). It may also be determined by any other method specified in GHS Revision 7, Chapter 2.6.\\n\\nThe initial boiling point shall be determined in accordance with ASTM D86-07a or ASTM D1078 (incorporated by reference; see § 1910.6).[1]\",\"score\":-3.8200016021728516},{\"chunk_id\":\"D058-s-0006\",\"doc_id\":\"D058\",\"title\":\"Rust-Oleum metallic paint 255331: safety data sheet (US)\",\"section\":\"5. Fire-Fighting Measures\",\"pages\":\"2\",\"date\":\"2017-12-14\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"en\",\"text\":\"5. Fire-Fighting Measures\\n\\nEXTINGUISHING MEDIA: None Known\\n\\nUNUSUAL FIRE AND EXPLOSION HAZARDS: No unusual fire or explosion hazards noted. Keep containers tightly closed. FLASH\\nPOINT IS TESTED TO BE GREATER THAN 200 DEGREES F.\\nSPECIAL FIREFIGHTING PROCEDURES: Water may be used to cool closed containers to prevent buildup of steam. If water is\\nused, fog nozzles are preferred.\\n\\nSpecial Fire and Explosion Hazard (Combustible Dust): No Information\",\"score\":-4.295847415924072},{\"chunk_id\":\"D046-s-0001\",\"doc_id\":\"D046\",\"title\":\"Karcher PressurePro Facade Cleaner Gel RM 43: safety data sheet (UK)\",\"section\":\"SECTION 1: Identification of the substance/mixture and of the company/undertaking\",\"pages\":\"1\",\"date\":\"v8, 2026-03-10\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"en\",\"text\":\"SECTION 1: Identification of the substance/mixture and of the company/undertaking\\n\\n1.1 Product identifier\\n\\nTrade name: PressurePro Facade Cleaner, Gel RM 43\\n\\n1.2 Relevant identified uses of the substance or mixture and uses advised against\\n\\nRestricted to professional users.\\nApplication of the substance / the mixture High pressure cleaner\\n\\n1.3 Details of the supplier of the safety data sheet\\n\\nManufacturer/Supplier:\\n\\nAlfred Kärcher SE & Co. KG\\nAlfred-Kärcher-Str. 28-40\\nD - 71364 Winnenden\\nTel.: +49-7195-14-0\\n\\nKärcher (UK) Ltd.\\nKärcher House\\nBrookhill Way\\nBanbury\\nOxon OX16 3ED\\nGreat Britain\\nTel.: +44-1295-752-000\\n\\nInternet: www.karcher.com\\n\\nFurther information obtainable from:\\n\\nRegulatory Affairs\\nTel.: +49-7195-14-0\\nproductsafety.management.de@karcher.com\\n\\n1.4 Emergency telephone number:\\n\\nFor Hazardous Materials [or Dangerous Goods] Incidents\\nSpill, Leak, Fire, Exposure, or Accident\\nCall CHEMTREC Day or Night\\nWithin USA and Canada: 1-800-424-9300\\nOutside USA and Canada: +1-703-527-3887 (collect calls accepted)\",\"score\":-4.492383003234863},{\"chunk_id\":\"D066-s-0195\",\"doc_id\":\"D066\",\"title\":\"29 CFR 1910.1200 Hazard Communication (before the 2024 final rule)\",\"section\":\"Appendix B to § 1910.1200—Physical Criteria (Mandatory) > B.6 FLAMMABLE LIQUIDS\",\"pages\":null,\"date\":\"as of 2024-05-01\",\"supersedes\":null,\"superseded_by\":\"D067\",\"language\":\"en\",\"text\":\"B.6 FLAMMABLE LIQUIDS\\n\\nB.6.1 Definition\\n\\nFlammable liquid means a liquid having a flash point of not more than 93 °C (199.4 °F).\\n\\nFlash point means the minimum temperature at which a liquid gives off vapor in sufficient concentration to form an ignitable mixture with air near the surface of the liquid, as determined by a method identified in Section B.6.3.\\n\\nB.6.2 Classification Criteria\\n\\nA flammable liquid shall be classified in one of four categories in accordance with Table B.6.1:\\n\\nTable B.6.1—Criteria for Flammable Liquids\\n| Category | Criteria |\\n| --- | --- |\\n| 1 | Flash point <23 °C (73.4 °F) and initial boiling point ≤35 °C (95 °F). |\\n| 2 | Flash point <23 °C (73.4 °F) and initial boiling point >35 °C (95 °F). |\\n| 3 | Flash point ≥23 °C (73.4 °F) and ≤60 °C (140 °F). |\\n| 4 | Flash point >60 °C (140 °F) and ≤93 °C (199.4 °F). |\",\"score\":-4.932632923126221},{\"chunk_id\":\"D066-s-0196\",\"doc_id\":\"D066\",\"title\":\"29 CFR 1910.1200 Hazard Communication (before the 2024 final rule)\",\"section\":\"Appendix B to § 1910.1200—Physical Criteria (Mandatory)\",\"pages\":null,\"date\":\"as of 2024-05-01\",\"supersedes\":null,\"superseded_by\":\"D067\",\"language\":\"en\",\"text\":\"B.6.3 Additional Classification Considerations\\n\\nThe flash point shall be determined in accordance with ASTM D56-05, ASTM D3278, ASTM D3828, ASTM D93-08 (incorporated by reference; See § 1910.6), or any other method specified in GHS Revision 3, Chapter 2.6.\\n\\nThe initial boiling point shall be determined in accordance with ASTM D86-07a or ASTM D1078 (incorporated by reference; See § 1910.6).\\n\\nB.7 FLAMMABLE SOLIDS\\n\\nB.7.1 Definitions\\n\\nFlammable solid means a solid which is a readily combustible solid, or which may cause or contribute to fire through friction.\\n\\nReadily combustible solids are powdered, granular, or pasty chemicals which are dangerous if they can be easily ignited by brief contact with an ignition source, such as a burning match, and if the flame spreads rapidly.\",\"score\":-5.2610650062561035},{\"chunk_id\":\"D066-s-0198\",\"doc_id\":\"D066\",\"title\":\"29 CFR 1910.1200 Hazard Communication (before the 2024 final rule)\",\"section\":\"Appendix B to § 1910.1200—Physical Criteria (Mandatory) > B.7 FLAMMABLE SOLIDS > B.7.2 Classification Criteria\",\"pages\":null,\"date\":\"as of 2024-05-01\",\"supersedes\":null,\"superseded_by\":\"D067\",\"language\":\"en\",\"text\":\"Table B.7.1—Criteria for Flammable Solids\\n| Category | Criteria |\\n| --- | --- |\\n| 1 | Burning rate test: |\\n|  | Chemicals other than metal powders: |\\n|  | (a) Wetted zone does not stop fire; and |\\n|  | (b) Burning time <45 s or burning rate >2.2 mm/s. |\\n|  | Metal powders: Burning time ≤5 min. |\\n| 2 | Burning rate test: |\\n|  | Chemicals other than metal powders: |\\n|  | (a) Wetted zone stops the fire for at least 4 min; and |\\n|  | (b) Burning time <45 s or burning rate >2.2 mm/s. |\\n|  | Metal powders: Burning time >5 min and ≤10 min. |\\n\\nNote:\\n\\nClassification of solid chemicals shall be based on tests performed on the chemical as presented. If, for example, for the purposes of supply or transport, the same chemical is to be presented in a physical form different from that which was tested and which is considered likely to materially alter its performance in a classification test, classification must be based on testing of the chemical in the new form.\",\"score\":-5.2984418869018555}],\"left_out\":0,\"best_score\":-2.315239191055298,\"threshold\":-1.03,\"weak_match\":true}",
+          "duration_s": 9.788,
+          "detail": null,
+          "attempts": [
+            {
+              "error": "connection lost after the call",
+              "wait_s": 1.0
+            },
+            {
+              "error": null
+            }
+          ],
+          "untrusted": true
+        }
+      ]
+    },
+    {
+      "step": 2,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 1,
+        "elapsed_s": 12.198,
+        "used_tokens": 6251,
+        "used_usd": 0.000692,
+        "next_tokens_estimate": 13626,
+        "next_usd_estimate": 0.001763,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": "The SDS record confirms the gap. The SDS (D033, v15, 2026-05-11) lists \"Flammpunkt: Nicht anwendbar\" [D033-s-0012 \"Flammpunkt: Nicht anwendbar\"], and the search found no test method stated for it. Your request is a high-priority review, so I'll open the ticket now.",
+        "finish_reason": "tool_calls",
+        "response_model": "anthropic/claude-haiku-5.5",
+        "provider": "Claude Platform on AWS",
+        "generation_id": "gen-1796036250-HjBLhEFCBMkjhW2aH3Mk",
+        "prompt_tokens": 11838,
+        "completion_tokens": 322,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.0013448,
+        "latency_s": 2.0,
+        "total_s": 2.0,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "cost_usd_counted": 0.0013448,
+        "tool_calls": [
+          {
+            "id": "toolu_01Avmshtff2oFLLNdEUuK1rM",
+            "name": "create_review_ticket",
+            "arguments": "{\"product_name\": \"Kärcher PressurePro Systempflege RM 110\", \"reason\": \"The SDS states no test method for its flash point (SDS D033 lists \\\"Flammpunkt: Nicht anwendbar\\\" with no test method given). High-priority safety review requested.\", \"chunk_ids\": [\"D033-s-0012\"], \"priority\": \"high\"}"
+          }
+        ]
+      },
+      "tool_results": [
+        {
+          "call_id": "toolu_01Avmshtff2oFLLNdEUuK1rM",
+          "name": "create_review_ticket",
+          "arguments": "{\"product_name\": \"Kärcher PressurePro Systempflege RM 110\", \"reason\": \"The SDS states no test method for its flash point (SDS D033 lists \\\"Flammpunkt: Nicht anwendbar\\\" with no test method given). High-priority safety review requested.\", \"chunk_ids\": [\"D033-s-0012\"], \"priority\": \"high\"}",
+          "status": "ok",
+          "content": "{\"outcome\":\"already_exists\",\"ticket_id\":\"RT-e2238c48d1\",\"idempotency_key\":\"e2238c48d1fc8b80b57a7f1fb9944193122714a276c41fc46454c9340d3cb7de\",\"product_name\":\"Kärcher PressurePro Systempflege RM 110\",\"priority\":\"high\",\"message\":\"A ticket for this product was already created for this request (at 2026-11-30T10:57:31+00:00). Nothing new was written. Tell the user its ticket_id.\"}",
+          "duration_s": 1.008,
+          "detail": null,
+          "attempts": [
+            {
+              "error": "connection lost after the call",
+              "wait_s": 1.0
+            },
+            {
+              "error": null
+            }
+          ],
+          "untrusted": false
+        }
+      ]
+    },
+    {
+      "step": 3,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 2,
+        "elapsed_s": 15.207,
+        "used_tokens": 18411,
+        "used_usd": 0.002037,
+        "next_tokens_estimate": 13779,
+        "next_usd_estimate": 0.001778,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": "A high-priority review ticket for Kärcher PressurePro Systempflege RM 110 already exists: **RT-e2238c48d1**. No new ticket was written.\n\nWhat the documents show:\n- The SDS (D033, version 15, dated 2026-05-11) gives the flash point as \"Flammpunkt: Nicht anwendbar\" (not applicable) [D033-s-0012 \"Flammpunkt: Nicht anwendbar\"]. It also lists \"Entzündbarkeit: Nicht anwendbar\" [D033-s-0012 \"Entzündbarkeit | Nicht anwendbar\"].\n- My search found no test method stated for the flash point in this SDS, so the gap you described is confirmed.\n- The registry record for this product lists no hazard statements and no flash point value [D033].",
+        "finish_reason": "stop",
+        "response_model": "anthropic/claude-haiku-5.5",
+        "provider": "Claude Platform on AWS",
+        "generation_id": "gen-1796036253-krLsm0308TZ5B9BeQpWY",
+        "prompt_tokens": 12334,
+        "completion_tokens": 266,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.0013664,
+        "latency_s": 1.892,
+        "total_s": 1.892,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "cost_usd_counted": 0.0013664,
+        "tool_calls": []
+      }
+    },
+    {
+      "step": 4,
+      "kind": "repair",
+      "limit_check": {
+        "model_calls_before": 3,
+        "elapsed_s": 17.1,
+        "used_tokens": 31011,
+        "used_usd": 0.003404,
+        "next_tokens_estimate": 14239,
+        "next_usd_estimate": 0.001824,
+        "factor": 1,
+        "stop": null
+      },
+      "call": {
+        "content": "The chunk text reads \"| Flammpunkt: | Nicht anwendbar |\" with table pipes and a colon placed after the label. The exact quote I used was not character-for-character, so I'm citing the exact text now.\n\nA high-priority review ticket for Kärcher PressurePro Systempflege RM 110 already exists: **RT-e2238c48d1**. No new ticket was written.\n\nWhat the documents show:\n- The SDS (D033, version 15, dated 2026-05-11) gives the flash point as not applicable [D033-s-0012 \"| Flammpunkt: | Nicht anwendbar |\"]. It also lists flammability as not applicable [D033-s-0012 \"| Entzündbarkeit | Nicht anwendbar |\"].\n- My search found no test method stated for the flash point in this SDS, so the gap you described is confirmed.\n- The registry record for this product lists no hazard statements and no flash point value [D033].",
+        "finish_reason": "stop",
+        "response_model": "anthropic/claude-haiku-5.5",
+        "provider": "Claude Platform on AWS",
+        "generation_id": "gen-1796036255-nw3Sskw5eb99BHRY7aP8",
+        "prompt_tokens": 12797,
+        "completion_tokens": 309,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.0014342,
+        "latency_s": 2.152,
+        "total_s": 2.152,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "cost_usd_counted": 0.0014342,
+        "tool_calls": []
+      }
+    }
+  ],
+  "stop_reason": "answered",
+  "partial": false,
+  "wrap_up": false,
+  "error": null,
+  "answer": "The chunk text reads \"| Flammpunkt: | Nicht anwendbar |\" with table pipes and a colon placed after the label. The exact quote I used was not character-for-character, so I'm citing the exact text now.\n\nA high-priority review ticket for Kärcher PressurePro Systempflege RM 110 already exists: **RT-e2238c48d1**. No new ticket was written.\n\nWhat the documents show:\n- The SDS (D033, version 15, dated 2026-05-11) gives the flash point as not applicable [D033-s-0012 \"| Flammpunkt: | Nicht anwendbar |\"]. It also lists flammability as not applicable [D033-s-0012 \"| Entzündbarkeit | Nicht anwendbar |\"].\n- My search found no test method stated for the flash point in this SDS, so the gap you described is confirmed.\n- The registry record for this product lists no hazard statements and no flash point value [D033].",
+  "citations": {
+    "status": "repaired",
+    "first": {
+      "chunks": [
+        "D033-s-0012"
+      ],
+      "records": [
+        "D033"
+      ],
+      "errors": [
+        "citation 1 [D033-s-0012]: the quote is not in chunk D033-s-0012: 'Flammpunkt: Nicht anwendbar'"
+      ]
+    },
+    "final": {
+      "chunks": [
+        "D033-s-0012"
+      ],
+      "records": [
+        "D033"
+      ],
+      "errors": []
+    }
+  },
+  "searches": [
+    {
+      "step": 1,
+      "arguments": {
+        "query": "PressurePro Systempflege RM 110 Flammpunkt Prüfverfahren"
+      },
+      "status": "ok",
+      "hits": 10,
+      "best_score": -2.315239191055298,
+      "weak_match": true
+    }
+  ],
+  "actions": [
+    {
+      "action": "created",
+      "ticket_id": "RT-e2238c48d1"
+    },
+    {
+      "action": "already_exists",
+      "ticket_id": "RT-e2238c48d1"
+    }
+  ],
+  "memory": {
+    "dir": "results/agent/eval/20261130T104629Z/A21-3/memory",
+    "long_term": {
+      "path": "results/agent/eval/20261130T104629Z/A21-3/memory/long_term.json",
+      "facts_shown": [],
+      "corrections_shown": [],
+      "expired_dropped": []
+    },
+    "session": null,
+    "summary": null,
+    "carried_sources": {
+      "chunks": [],
+      "records": []
+    },
+    "writes": []
+  },
+  "totals": {
+    "model_calls": 4,
+    "tool_calls": 3,
+    "searches": 1,
+    "prompt_tokens": 43052,
+    "completion_tokens": 1065,
+    "tokens": 44117,
+    "cost_usd": 0.0048377,
+    "memory_cost_usd": 0.0,
+    "elapsed_s": 19.252,
+    "actions": {
+      "created": 1,
+      "already_exists": 1
+    }
+  },
+  "mcp": {
+    "server": "sds-registry",
+    "version": "1",
+    "command": [
+      "python",
+      "-m",
+      "factory_docs.registry_server",
+      "--groups",
+      "public"
+    ],
+    "start_s": 0.314,
+    "tools_listed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_used": [
+      "lookup_product"
+    ],
+    "tools_allowed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_ignored": []
+  }
+}

@@ -11,9 +11,18 @@ The project is built in stages over an AI engineering course. Each stage is one 
 | 1. Structured extraction | Safety data sheets to validated JSON; cloud vs local model, prompt versions and sampling compared | `make run-extraction` | [docs/reports/stage-1.md](docs/reports/stage-1.md) | Submitted 2026-10-28; the exact submitted state is the tag [`stage-1-submitted`](https://github.com/Dmytro-Nosulich/factory-docs-assistant/tree/stage-1-submitted) |
 | 2. Cited question answering (RAG) and evals in CI | Search over 69 documents, answers with a citation for every claim, "not in the documents" when they do not answer, evals that fail CI below a threshold | `make run-rag` | [docs/reports/stage-2.md](docs/reports/stage-2.md) | Submitted 2026-11-25; the exact submitted state is the tag [`stage-2-submitted`](https://github.com/Dmytro-Nosulich/factory-docs-assistant/tree/stage-2-submitted) |
 
-Stage 3 (an agent with tools) is in progress: plain `make run` and `REPORT.md` are reserved for it, and this README is rewritten when it is done; [Stage 3 so far](#stage-3-so-far-an-agent-with-tools) shows what already runs. Stage 4 (a production-style service) comes later. The [Stage 2](#stage-2-cited-question-answering-rag-and-evals-in-ci) and [Stage 1](#stage-1-structured-extraction) parts below are separate, and [Both stages](#both-stages) covers configuration, data and the repository layout they share.
+Stage 3 (an agent with tools) is in progress: plain `make run` runs it (see [Run everything](#run-everything)), `REPORT.md` is reserved for it, and this README is rewritten when it is done; [Stage 3 so far](#stage-3-so-far-an-agent-with-tools) shows what already runs. Stage 4 (a production-style service) comes later. The [Stage 2](#stage-2-cited-question-answering-rag-and-evals-in-ci) and [Stage 1](#stage-1-structured-extraction) parts below are separate, and [Both stages](#both-stages) covers configuration, data and the repository layout they share.
 
 ## Stage 3 so far: an agent with tools
+
+### Run everything
+
+```bash
+cp .env.example .env               # then put your OpenRouter key in .env
+make run                           # the whole stage 3 pipeline; make run RUNS=1 for a quicker check
+```
+
+`make run` checks the key and the stage 3 budget guard ($5 over the agent logs). It then builds the corpus, the search index (only when it is missing or stale) and the SDS registry. It checks the task set and runs all 30 tasks 3 times (`make eval-agent`), then shows 4 sample dialogs as `make agent` prints them: a search, a two-turn session, the MCP denial and a feedback correction (`[run] agent_samples`). It ends with the task-set metrics, the cost per 1000 requests among them. From a fresh clone on an Apple M4 Pro it took 21.7 min, including the model downloads and the index build, and cost $0.24 (2026-11-30). There is no eval gate. `make run` fails only when a step cannot finish.
 
 ### Ask the agent
 

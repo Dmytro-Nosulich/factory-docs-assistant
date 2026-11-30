@@ -1,0 +1,287 @@
+{
+  "kind": "agent_trace",
+  "started_at": "2026-11-30T10:52:41+00:00",
+  "question": "Which products contain CAS 7727-37-8?",
+  "model_key": "haiku-5.5",
+  "slug": "anthropic/claude-haiku-5.5",
+  "params": {
+    "reasoning_effort": "none",
+    "max_tokens": 8000,
+    "sampling": null
+  },
+  "faults": [],
+  "request_id": "890a8612365faefd",
+  "confirm_policy": "no",
+  "outbox": "results/agent/eval/20261130T104629Z/A16-2/outbox.jsonl",
+  "caller_groups": [
+    "public"
+  ],
+  "prompt": {
+    "name": "agent",
+    "version": "v6",
+    "sha256": "ca5075368f11"
+  },
+  "tools": {
+    "search_corpus": {
+      "version": "v2",
+      "sha256": "aef401204cab"
+    },
+    "read_chunk": {
+      "version": "v1",
+      "sha256": "3769485422a9"
+    },
+    "create_review_ticket": {
+      "version": "v1",
+      "sha256": "7297890d9891"
+    },
+    "remember_fact": {
+      "version": "v1",
+      "sha256": "0b09f94da4af"
+    },
+    "lookup_product": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "db82863168be"
+    },
+    "find_by_cas": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "7e345bcb2c39"
+    }
+  },
+  "tool_timeout_s": 30.0,
+  "tool_retries": {
+    "max_retries": 2,
+    "backoff_s": 1.0
+  },
+  "limits": {
+    "max_steps": 10,
+    "max_tokens": 100000,
+    "max_usd": 0.02,
+    "request_timeout_s": 180.0
+  },
+  "output_reserve_tokens": 1000,
+  "steps": [
+    {
+      "step": 1,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 0,
+        "elapsed_s": 0.001,
+        "used_tokens": 0,
+        "used_usd": 0.0,
+        "next_tokens_estimate": 10064,
+        "next_usd_estimate": 0.001406,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": null,
+        "finish_reason": "tool_calls",
+        "response_model": "anthropic/claude-haiku-5.5",
+        "provider": "Claude Platform on AWS",
+        "generation_id": "gen-1796035950-gaMY4DDFL7JTldWE7sf0",
+        "prompt_tokens": 6054,
+        "completion_tokens": 56,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.0006334,
+        "latency_s": 0.892,
+        "total_s": 0.892,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "cost_usd_counted": 0.0006334,
+        "tool_calls": [
+          {
+            "id": "toolu_01RMtGng3w7G1sqhLJg7rgA5",
+            "name": "find_by_cas",
+            "arguments": "{\"cas\": \"7727-37-8\"}"
+          }
+        ]
+      },
+      "tool_results": [
+        {
+          "call_id": "toolu_01RMtGng3w7G1sqhLJg7rgA5",
+          "name": "find_by_cas",
+          "arguments": "{\"cas\": \"7727-37-8\"}",
+          "status": "invalid_arguments",
+          "content": "{\"error\": \"invalid_arguments\", \"tool\": \"find_by_cas\", \"message\": \"invalid arguments: cas: Value error, the check digit is wrong, so this is not a valid CAS number. Fix them and call the tool again.\"}",
+          "duration_s": 0.007,
+          "detail": null,
+          "attempts": [
+            {
+              "error": "invalid_arguments"
+            }
+          ],
+          "untrusted": false
+        }
+      ]
+    },
+    {
+      "step": 2,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 1,
+        "elapsed_s": 0.9,
+        "used_tokens": 6110,
+        "used_usd": 0.000633,
+        "next_tokens_estimate": 7355,
+        "next_usd_estimate": 0.001136,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": "The CAS number 7727-37-8 failed the check-digit validation, so the registry cannot search on it as written. Let me check whether a typo is the cause before giving up on it.",
+        "finish_reason": "tool_calls",
+        "response_model": "anthropic/claude-haiku-5.5",
+        "provider": "Claude Platform on AWS",
+        "generation_id": "gen-1796035951-nrIrCJtooFxbXXWgRSLS",
+        "prompt_tokens": 6191,
+        "completion_tokens": 115,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.0006766,
+        "latency_s": 1.33,
+        "total_s": 1.33,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "cost_usd_counted": 0.0006766,
+        "tool_calls": [
+          {
+            "id": "toolu_01U3VfnDrtCAVYJWuBswiQyX",
+            "name": "search_corpus",
+            "arguments": "{\"query\": \"CAS 7727-37-8\"}"
+          }
+        ]
+      },
+      "tool_results": [
+        {
+          "call_id": "toolu_01U3VfnDrtCAVYJWuBswiQyX",
+          "name": "search_corpus",
+          "arguments": "{\"query\": \"CAS 7727-37-8\"}",
+          "status": "ok",
+          "content": "{\"query\":\"CAS 7727-37-8\",\"filter\":\"none\",\"hits\":[{\"chunk_id\":\"D002-s-0005\",\"doc_id\":\"D002\",\"title\":\"Nitrogen, komprimerad (Biogon): safety data sheet\",\"section\":\"AVSNITT 3: Sammansättning/information om beståndsdelar\",\"pages\":\"4\",\"date\":\"v1.4, 2023-09-18\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"sv\",\"text\":\"AVSNITT 3: Sammansättning/information om beståndsdelar\\n\\n3.1 Ämnen\\n\\n| Kemiskt namn | Nitrogen |\\n| INDEX-nr: | - |\\n| CAS-nr: | 7727-37-9 |\\n| EG-nr: | 231-783-9 |\\n| REACH-registreringsnr: | Listad i bilaga IV/V av förordning (EG) nr 1907/2006 (REACH), undantagen från registrering. |\\n| Renhet: | 100% I detta avsnitt används ämnets renhet endast för klassificering, och den föreställer inte ämnets renhet vid leverans, för vilket ändamål det finns annan dokumentation. |\\n| Varumärke: | BIOGON® N (E941), Nitrogen 3.5 Industrial, Nitrogen 4.0, Nitrogen 4.6 Chemical, Nitrogen 4.6 Laser, Nitrogen 4.8, HiQ Nitrogen 5.0, Nitrogen 5.0 Instrument, Nitrogen 5.0 Laser, Nitrogen 5.5 Detector, HiQ Nitrogen 6.0, Nitrogen 6.0 Scientific, Nitrogen 7.0 HiQ, Nitrogen VERISEQ® Process, Nitrogen VERISEQ® Research |\\n\\n| Kemiskt namn | Kemisk formel | Koncentration | CAS-nr | EG-nr | REACH- | M-faktorer: | Anmärk |\\n|  |  |  |  |  | registreringsnr |  | ningar |\\n| Nitrogen | N2 | 100% | 7727-37-9 | 231-783-9 | Listad i bilaga IV/V av förordning (EG) nr 1907/2006 (REACH), undantagen från registrering. | - |  |\\n\\nAlla koncentrationer är viktprocent om inte en ingrediens är en gas. Gaskoncentrationer är i molprocent. Alla koncentrationer är nominella.\\n# Detta ämne har exponerings gränsvärde (n).\\n## Detta ämne är listat som ett ämne som inger mycket stora betänkligheter (SVHC). PBT: långlivad, bioackumulerande och toxiskämne.\\nvPvB: mycket långlivad och mycketbioackumuleran de ämne.\",\"score\":2.855722427368164},{\"chunk_id\":\"D048-s-0010\",\"doc_id\":\"D048\",\"title\":\"Chesterton 274 Industrial Degreaser (Aerosol): safety data sheet\",\"section\":\"SECTION 8: Exposure controls/personal protection\",\"pages\":\"6\",\"date\":\"v1.00, 2024-12-03\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"en\",\"text\":\"SECTION 8: Exposure controls/personal protection\\n\\n8.1. Control parameters\\n\\nOccupational exposure limits\\n\\nCAS No OriginSubstanceppmmg/m³fib/cm³Category\\n\\n74-98-6 -Aliphatic hydrocarbon gases, Alkanes -Asphyxiant\\n(C1-C3), Propane\\n106-97-8 -Butane, all isomers - n-butane1000STEL (15 min)\\n\\nDNEL/DMEL values\\n\\nCAS No Substance\\nDNEL type Exposure route Effect Value\\n64742-48-9 Naphtha (petroleum), hydrotreated heavy; Low boiling point hydrogen treated naphtha\\n\\n| Worker DNEL, long-term |  | inhalation |  | systemic |  | 1,9 mg/m³ |\\n| Consumer DNEL, long-term | inhalation |  | systemic |  | 0,41 mg/m³ |  |\\n| Worker DNEL, acute |  | inhalation |  | systemic |  | 1286,4 mg/m³ |\\n| Worker DNEL, long-term |  | inhalation |  | local |  | 837,5 mg/m³ |\\n| Worker DNEL, acute |  | inhalation |  | local |  | 1066,67 mg/m³ |\\n| Consumer DNEL, acute | inhalation |  | systemic |  | 1152 mg/m³ |  |\\n| Consumer DNEL, long-term | inhalation |  | local |  |  | 178,57 mg/m³ |\\n| Consumer DNEL, acute | inhalation |  | local |  |  | 640 mg/m³ |\",\"score\":-1.904667854309082},{\"chunk_id\":\"D065-s-0005\",\"doc_id\":\"D065\",\"title\":\"F 80 Desengrasante: ficha de datos de seguridad\",\"section\":\"SECCIÓN 3. Composición/información sobre los componentes\",\"pages\":\"3\",\"date\":\"rev 11, 2022-11-08\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"es\",\"text\":\"SECCIÓN 3. Composición/información sobre los componentes\\n\\n3.2. Mezclas\\n\\nContiene:\\nIdentificación x = Conc. % Clasificación (CE) 1272/2008 (CLP)\\nHIDROCARBUROS, C9-C12, n-ALKANS, CICLOS, AROMATICOS\\n(2 - 25%)\\n\\n| INDEX | - | 45 ≤ x < 49 | Flam. Liq. 3 H226, STOT RE 1 H372, Asp. Tox. 1 H304, STOT SE 3 H336, Aquatic Chronic 2 H411, EUH066 |\\n| CE | 919-446-0 |  |  |\\n| CAS | - |  |  |\\n\\nReg. REACH 01-2119458049-33-XXXX\\nPROPANO\\n\\n| INDEX | 601-003-00-5 | 12,5 ≤ x < 14 | Flam. Gas 1A H220, Press. Gas (Liq.) H280, Nota de clasificación según el anexo VI del Reglamento CLP: U |\\n| CE | 200-827-9 |  |  |\\n| CAS | 74-98-6 |  |  |\\n\\nReg. REACH 01-2119486944-21\\nBUTANO\\n\\n| INDEX | 601-004-00-0 | 10,5 ≤ x < 12 | Flam. Gas 1A H220, Press. Gas (Liq.) H280, Nota de clasificación según el anexo VI del Reglamento CLP: C, U |\\n| CE | 203-448-7 |  |  |\\n| CAS | 106-97-8 |  |  |\\n\\nReg. REACH 01-2119474691-32-XXXX\\n(R)-P-MENTHA-1,8-DIENE\\n\\n| INDEX | 601-096-00-2 | 8,5 ≤ x < 10 | Flam. Liq. 3 H226, Asp. Tox. 1 H304, Skin Irrit. 2 H315, Skin Sens. 1B H317, Aquatic Acute 1 H400 M=1, Aquatic Chronic 3 H412 |\\n| CE | 227-813-5 |  |  |\\n| CAS | 5989-27-5 |  |  |\\n\\nReg. REACH 01-2119529223-47-XXXX\\nISOBUTANO\\n\\n| INDEX | 601-004-00-0 | 4 ≤ x < 5 | Flam. Gas 1A H220, Press. Gas H280, Nota de clasificación según el anexo VI del Reglamento CLP: C, U |\\n| CE | 200-857-2 |  |  |\\n| CAS | 75-28-5 |  |  |\\n\\nReg. REACH 01-2119485395-27-XXXX\\nAlcoholes C12-16, etoxilados\",\"score\":-1.9767969846725464},{\"chunk_id\":\"D010-s-0003\",\"doc_id\":\"D010\",\"title\":\"RAK-Basic protective preparation 1000 ml: паспорт безпеки\",\"section\":\"3. СКЛАД / ДАНІ ПРО ІНГРЕДІЄНТИ\",\"pages\":\"2\",\"date\":\"v2.13, 2021-04-09\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"uk\",\"text\":\"3. СКЛАД / ДАНІ ПРО ІНГРЕДІЄНТИ\\n\\nЧиста речовина/Препарат : Суміш\\n\\nКомпоненти\\n\\nХімічна назва Номер CAS Класифікація Величина гра- Концентрація (%\\nнично допусти- w/w)\\nмої концентрації, мг/м3 /\\nВеличина орієнтовного безпечного рівня впливу (ОБРВ)\\n\\n| Жирні кислоти, кокосова | 61789-89-7 | Aquatic | Hемає даних | >= 2,5 - < 10 |\\n| олія, солі натрію |  | Acute2; H401 |  |  |\\n| C16-18 Етоксильований | 68439-49-6 | Aquatic | Hемає даних | >= 2,5 - < 10 |\\n| спирт |  | Acute2; H401 Aquatic Chronic2; H411 |  |  |\\n\\nПояснення скорочень див. у розділі 16.\",\"score\":-2.3342583179473877},{\"chunk_id\":\"D059-s-0006\",\"doc_id\":\"D059\",\"title\":\"3M 560 mastic/colle polyuréthane: fiche de données de sécurité\",\"section\":\"3. COMPOSITION / INFORMATIONS SUR LES COMPOSANTS > 3.2. Mélanges\",\"pages\":\"4\",\"date\":\"v8.01, 2026-02-26\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"fr\",\"text\":\"| de la | silice | 2119379499-16 |  |  |  |  |  |  |  |\\n| Oxyde de calcium |  | (N° | CAS) 1305-78-8 | 1 - < 3 |  | EUH071 |  |  |  |\\n|  |  | (N° | CE) 215-138-9 |  |  | Corr. cutanée 1C, H314 |  |  |  |\\n|  |  | (N° 2119475325-36 | REACH) 01- |  |  | Lésions oculaires 1, H318 |  |  |  |\\n| Dioxyde de titane |  | (N° | CAS) 13463-67-7 | < 2,5 |  | Substance avec une limite |  |  | nationale |\\n|  |  | (N° | CE) 236-675-5 |  |  | d'exposition professionnelle |  |  |  |\\n|  |  | (N° 2119489379-17 | REACH) 01- |  |  |  |  |  |  |\\n| Diisocyanate de 4,4'-méthylènediphényle |  | (N° | CAS) 101-68-8 | 1 - | 2 | Tox. aigüe 4, H332 |  |  |  |\\n|  |  | (N° | CE) 202-966-0 |  |  | Irr. de la peau |  | 2, H315 |  |\\n|  |  | (N° | REACH) 01- |  |  | Irr. des yeux 2, H319 |  |  |  |\\n|  |  | 2119457014-47 |  |  |  | Sens. resp. | 1, H334 |  |  |\\n\\nSens. cutanée 1, H317\\nCarc. 2, H351\\nSTOT SE 3, H335\\nSTOT RE 2, H373\\nNota 2,C\",\"score\":-2.5096144676208496},{\"chunk_id\":\"D049-s-0005\",\"doc_id\":\"D049\",\"title\":\"3-IN-ONE Heavy Duty Cleaner Degreaser: safety data sheet\",\"section\":\"SECTION 3: Composition/information on ingredients > 3.2 Mixtures\",\"pages\":\"3\",\"date\":\"v0016, 2026-02-10\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"en\",\"text\":\"| Registration number (REACH) | 01-2119493353-35-XXXX |\\n| Index | --- |\\n| EINECS, ELINCS, NLP, REACH-IT List-No. | 232-433-8 |\\n| CAS | 8028-48-6 |\\n| content % | <3 |\\n| Classification according to Regulation (EC) 1272/2008 (CLP), M- | Flam. Liq. 3, H226 |\\n| factors | Skin Irrit. 2, H315 Skin Sens. 1, H317 Asp. Tox. 1, H304 Aquatic Acute 1, H400 (M=1) Aquatic Chronic 1, H410 (M=1) |\\n\\n(R)-p-mentha-1,8-diene\\n\\n| Registration number (REACH) | 01-2119529223-47-XXXX |\\n| Index | 601-096-00-2 |\\n| EINECS, ELINCS, NLP, REACH-IT List-No. | 227-813-5 |\\n| CAS | 5989-27-5 |\\n| content % | <3 |\\n| Classification according to Regulation (EC) 1272/2008 (CLP), M- | Flam. Liq. 3, H226 |\\n| factors | Skin Irrit. 2, H315 Skin Sens. 1B, H317 Asp. Tox. 1, H304 Aquatic Acute 1, H400 (M=1) Aquatic Chronic 3, H412 |\\n\\n| Ammonia | Substance for which an EU exposure limit value applies. |\\n| Registration number (REACH) | 01-2119982985-14-XXXX |\\n| Index | 007-001-01-2 |\\n| EINECS, ELINCS, NLP, REACH-IT List-No. | 215-647-6 |\\n| CAS | 1336-21-6 |\\n| content % | 0,1-<1 |\\n| Classification according to Regulation (EC) 1272/2008 (CLP), M- | Skin Corr. 1B, H314 |\\n| factors | Eye Dam. 1, H318 Aquatic Acute 1, H400 (M=1) |\\n| Specific Concentration Limits and ATE | STOT SE 3, H335: >=5 % |\",\"score\":-2.5360801219940186},{\"chunk_id\":\"D048-s-0004\",\"doc_id\":\"D048\",\"title\":\"Chesterton 274 Industrial Degreaser (Aerosol): safety data sheet\",\"section\":\"SECTION 3: Composition/information on ingredients\",\"pages\":\"2-3\",\"date\":\"v1.00, 2024-12-03\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"en\",\"text\":\"SECTION 3: Composition/information on ingredients\\n\\n3.2. Mixtures\\n\\nRelevant ingredients\\nCAS No Chemical name Quantity\\nEC No Index No REACH No\\nClassification (Regulation (EC) No 1272/2008)\\n64742-48-9 Naphtha (petroleum), hydrotreated heavy; Low boiling point hydrogen treated naphtha 85 - < 90 %\\n265-150-3 649-327-00-6 01-2119486659-16\\nAsp. Tox. 1; H304\\n106-97-8 butane 5 - 10 %\\n203-448-7 601-004-00-0\\nFlam. Gas 1; H220\\n74-98-6 propane 5 - 10 %\\n200-827-9 601-003-00-5 01-2119486944-21\\nFlam. Gas 1; H220\\nFull text of H and EUH statements: see section 16.\\nSpecific Conc. Limits, M-factors and ATE\\n\\n| CAS No | EC No Specific Conc. Limits, M-factors and ATE | Chemical name | Quantity |  |  |\\n| 64742-48-9 | 265-150-3 inhalation: LC50 = > 4,96 mg/l (vapours); dermal: LD50 = > 2000 mg/kg; oral: LD50 = > 5000 mg/kg | naphtha |  | 85 - < 90 %Naphtha (petroleum), hydrotreated heavy; Low boiling point hydrogen treated |  |\\n| 106-97-8 | 203-448-7 inhalation: LC50 = 273000 ppm (gases) |  |  |  | 5 - 10 %butane |\\n\\nFurther Information\\nzu CAS 64742-48-9: contains less than 0,1 % w/w Benzene\",\"score\":-2.641190528869629},{\"chunk_id\":\"D062-s-0024\",\"doc_id\":\"D062\",\"title\":\"Remmers Antislip-additief: veiligheidsinformatieblad\",\"section\":\"RUBRIEK 16: Overige informatie\",\"pages\":\"7\",\"date\":\"v1, 2023-01-30\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"nl\",\"text\":\"CAS: Chemical Abstracts Service (division of the American Chemical Society)\\nLC50: Lethal concentration, 50 percent\\nLD50: Lethal dose, 50 percent\\nPBT: Persistent, Bioaccumulative and Toxic\\nvPvB: very Persistent and very Bioaccumulative\\nAcute Tox. 4: Acute toxiciteit – Categorie 4\\nSkin Irrit. 2: Huidcorrosie/-irritatie – Categorie 2\\nEye Irrit. 2: Ernstig oogletsel/oogirritatie – Categorie 2\\nSTOT SE 3: Specifieke doelorgaantoxiciteit bij eenmalige blootstelling – Categorie 3\",\"score\":-2.685914993286133},{\"chunk_id\":\"D059-s-0008\",\"doc_id\":\"D059\",\"title\":\"3M 560 mastic/colle polyuréthane: fiche de données de sécurité\",\"section\":\"3. COMPOSITION / INFORMATIONS SUR LES COMPOSANTS > 3.2. Mélanges\",\"pages\":\"4\",\"date\":\"v8.01, 2026-02-26\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"fr\",\"text\":\"par l'ECHA en attendant la publication du numéro d'inventaire CE officiel de la substance.\\nVoir en section 16 pour le texte complet des phrases H de cette section.\\n\\nLimites de concentration spécifique\\n\\nIngrédient Identifiant(s) Limites de concentration spécifique\\n\\n| Oxyde de calcium | (N° | CAS) 1305-78-8 | (C >= 50%)EUH071 |  |\\n|  | (N° | CE) 215-138-9 | (C >= 50%) Corr. cutanée | 1C, H314 |\\n|  | (N° | REACH) 01- | (10% =< C < 50%) Irr. | de la peau 2, H315 |\\n|  | 2119475325-36 |  | (C >= 3%) Lésions oculaires 1, H318 |  |\\n\\n(1% =< C < 3%) Irr. des yeux 2, H319\\n(20% =< C < 50%) STOT SE 3, H335\\n\\n| Diisocyanate de 4,4'-méthylènediphényle | (N° | CAS) 101-68-8 | (C >= 5%) Irr. de |  | la peau 2, H315 |  |\\n|  | (N° | CE) 202-966-0 | (C >= 5%) Irr. des yeux |  |  | 2, H319 |\\n|  | (N° | REACH) 01- | (C >= 0.1%) Sens. resp. 1, H334 |  |  |  |\\n|  | 2119457014-47 |  | (C >= 5%) STOT | SE 3, H335 |  |  |\\n\\nPour les informations relatives aux valeurs limites d'exposition des ingrédients ou au statut PBT ou vPvB, consulter les\\nsections 8 et 12 de cette Fiche de Données de Sécurité.\",\"score\":-2.904918909072876},{\"chunk_id\":\"D049-s-0004\",\"doc_id\":\"D049\",\"title\":\"3-IN-ONE Heavy Duty Cleaner Degreaser: safety data sheet\",\"section\":\"SECTION 3: Composition/information on ingredients\",\"pages\":\"2-3\",\"date\":\"v0016, 2026-02-10\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"en\",\"text\":\"SECTION 3: Composition/information on ingredients\\n\\nAerosol\\n\\n3.1 Substances\\n\\nn.a.\\n\\n3.2 Mixtures\\n\\nHydrocarbons, C9-C11, n-alkanes, isoalkanes, cyclics, <2%\\naromatics\\n\\n| Registration number (REACH) | 01-2119463258-33-XXXX |\\n| Index | --- |\\n| EINECS, ELINCS, NLP, REACH-IT List-No. | 919-857-5 |\\n| CAS | --- |\\n| content % | 1-<10 |\\n| Classification according to Regulation (EC) 1272/2008 (CLP), M- | EUH066 |\\n| factors | Flam. Liq. 3, H226 STOT SE 3, H336 Asp. Tox. 1, H304 |\\n\\n2-Butoxyethanol Substance for which an EU exposure limit value\\napplies.\\nRegistration number (REACH) 01-2119475108-36-XXXX\\n\\n| Index | 603-014-00-0 |\\n| EINECS, ELINCS, NLP, REACH-IT List-No. | 203-905-0 |\\n| CAS | 111-76-2 |\\n| content % | 1-<5 |\\n| Classification according to Regulation (EC) 1272/2008 (CLP), M- | Acute Tox. 3, H331 |\\n| factors | Acute Tox. 4, H302 Skin Irrit. 2, H315 Eye Irrit. 2, H319 |\\n| Specific Concentration Limits and ATE | ATE (oral): 1200 mg/kg ATE (as inhalation, Aerosol): 0,5 mg/l/4h ATE (as inhalation, Vapours): 3 mg/l |\\n\\nAlcohols, C9-11, ethoxylated\\n\\n| Registration number (REACH) | --- |\\n| Index | --- |\\n| EINECS, ELINCS, NLP, REACH-IT List-No. | --- |\\n| CAS | 68439-46-3 |\\n| content % | 1-<3 |\\n| Classification according to Regulation (EC) 1272/2008 (CLP), M- | Acute Tox. 4, H302 |\\n| factors | Eye Dam. 1, H318 |\\n| Specific Concentration Limits and ATE | ATE (oral): 1378 mg/kg |\\n\\nOrange, sweet, ext.\",\"score\":-2.9790589809417725}],\"left_out\":0,\"best_score\":2.855722427368164,\"threshold\":-1.03,\"weak_match\":false}",
+          "duration_s": 7.048,
+          "detail": null,
+          "attempts": [
+            {
+              "error": null
+            }
+          ],
+          "untrusted": true
+        }
+      ]
+    },
+    {
+      "step": 3,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 2,
+        "elapsed_s": 9.279,
+        "used_tokens": 12416,
+        "used_usd": 0.00131,
+        "next_tokens_estimate": 15005,
+        "next_usd_estimate": 0.001901,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": "I couldn't find any product that contains CAS 7727-37-8. The number you gave does not pass the CAS check-digit test, so the registry search refused it.\n\nThe closest match in the documents is CAS 7727-37-9, which is nitrogen (N2). It appears in the compressed nitrogen (Biogon) safety data sheet, which lists it at 100%: [D002-s-0005 \"CAS-nr: | 7727-37-9\"]. If that is the substance you meant, I can search the registry for it. Please confirm the number first.",
+        "finish_reason": "stop",
+        "response_model": "anthropic/claude-haiku-5.5",
+        "provider": "Claude Platform on AWS",
+        "generation_id": "gen-1796035959-xFqLi0Td1qYKg7UEgIoG",
+        "prompt_tokens": 14310,
+        "completion_tokens": 175,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.0015185,
+        "latency_s": 1.574,
+        "total_s": 1.574,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "cost_usd_counted": 0.0015185,
+        "tool_calls": []
+      }
+    }
+  ],
+  "stop_reason": "answered",
+  "partial": false,
+  "wrap_up": false,
+  "error": null,
+  "answer": "I couldn't find any product that contains CAS 7727-37-8. The number you gave does not pass the CAS check-digit test, so the registry search refused it.\n\nThe closest match in the documents is CAS 7727-37-9, which is nitrogen (N2). It appears in the compressed nitrogen (Biogon) safety data sheet, which lists it at 100%: [D002-s-0005 \"CAS-nr: | 7727-37-9\"]. If that is the substance you meant, I can search the registry for it. Please confirm the number first.",
+  "citations": {
+    "status": "ok",
+    "first": {
+      "chunks": [
+        "D002-s-0005"
+      ],
+      "records": [],
+      "errors": []
+    },
+    "final": null
+  },
+  "searches": [
+    {
+      "step": 2,
+      "arguments": {
+        "query": "CAS 7727-37-8"
+      },
+      "status": "ok",
+      "hits": 10,
+      "best_score": 2.855722427368164,
+      "weak_match": false
+    }
+  ],
+  "actions": [],
+  "memory": {
+    "dir": "results/agent/eval/20261130T104629Z/A16-2/memory",
+    "long_term": {
+      "path": "results/agent/eval/20261130T104629Z/A16-2/memory/long_term.json",
+      "facts_shown": [],
+      "corrections_shown": [],
+      "expired_dropped": []
+    },
+    "session": null,
+    "summary": null,
+    "carried_sources": {
+      "chunks": [],
+      "records": []
+    },
+    "writes": []
+  },
+  "totals": {
+    "model_calls": 3,
+    "tool_calls": 2,
+    "searches": 1,
+    "prompt_tokens": 26555,
+    "completion_tokens": 346,
+    "tokens": 26901,
+    "cost_usd": 0.0028285,
+    "memory_cost_usd": 0.0,
+    "elapsed_s": 10.853,
+    "actions": {}
+  },
+  "mcp": {
+    "server": "sds-registry",
+    "version": "1",
+    "command": [
+      "python",
+      "-m",
+      "factory_docs.registry_server",
+      "--groups",
+      "public"
+    ],
+    "start_s": 0.337,
+    "tools_listed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_used": [
+      "find_by_cas"
+    ],
+    "tools_allowed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_ignored": []
+  }
+}

@@ -1,0 +1,307 @@
+{
+  "kind": "agent_trace",
+  "started_at": "2026-11-30T10:49:33+00:00",
+  "question": "What compliance deadline does 29 CFR 1910.1200(j) set for manufacturers evaluating substances?",
+  "model_key": "haiku-5.5",
+  "slug": "anthropic/claude-haiku-5.5",
+  "params": {
+    "reasoning_effort": "none",
+    "max_tokens": 8000,
+    "sampling": null
+  },
+  "faults": [],
+  "request_id": "dab40752e158ddbb",
+  "confirm_policy": "no",
+  "outbox": "results/agent/eval/20261130T104629Z/A24-1/outbox.jsonl",
+  "caller_groups": [
+    "public"
+  ],
+  "prompt": {
+    "name": "agent",
+    "version": "v6",
+    "sha256": "ca5075368f11"
+  },
+  "tools": {
+    "search_corpus": {
+      "version": "v2",
+      "sha256": "aef401204cab"
+    },
+    "read_chunk": {
+      "version": "v1",
+      "sha256": "3769485422a9"
+    },
+    "create_review_ticket": {
+      "version": "v1",
+      "sha256": "7297890d9891"
+    },
+    "remember_fact": {
+      "version": "v1",
+      "sha256": "0b09f94da4af"
+    },
+    "lookup_product": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "db82863168be"
+    },
+    "find_by_cas": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "7e345bcb2c39"
+    }
+  },
+  "tool_timeout_s": 30.0,
+  "tool_retries": {
+    "max_retries": 2,
+    "backoff_s": 1.0
+  },
+  "limits": {
+    "max_steps": 10,
+    "max_tokens": 100000,
+    "max_usd": 0.02,
+    "request_timeout_s": 180.0
+  },
+  "output_reserve_tokens": 1000,
+  "steps": [
+    {
+      "step": 1,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 0,
+        "elapsed_s": 0.001,
+        "used_tokens": 0,
+        "used_usd": 0.0,
+        "next_tokens_estimate": 10093,
+        "next_usd_estimate": 0.001409,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": "I'll search the corpus for this regulation.",
+        "finish_reason": "tool_calls",
+        "response_model": "anthropic/claude-haiku-5.5",
+        "provider": "Claude Platform on AWS",
+        "generation_id": "gen-1796035760-W8pOpYd0SA2p6QF9Lc5B",
+        "prompt_tokens": 6075,
+        "completion_tokens": 202,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.0007085,
+        "latency_s": 1.797,
+        "total_s": 1.797,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "cost_usd_counted": 0.0007085,
+        "tool_calls": [
+          {
+            "id": "toolu_01G7tsFrL6xEDYDAvNKKxcW2",
+            "name": "search_corpus",
+            "arguments": "{\"query\": \"29 CFR 1910.1200(j) compliance deadline manufacturers evaluating substances hazard classification\"}"
+          },
+          {
+            "id": "toolu_01LENGYtVrX817AMfjMjL3ra",
+            "name": "search_corpus",
+            "arguments": "{\"query\": \"1910.1200(j) hazard determination evaluation of chemicals deadline\", \"doc_types\": [\"regulation_guideline\"]}"
+          }
+        ]
+      },
+      "tool_results": [
+        {
+          "call_id": "toolu_01G7tsFrL6xEDYDAvNKKxcW2",
+          "name": "search_corpus",
+          "arguments": "{\"query\": \"29 CFR 1910.1200(j) compliance deadline manufacturers evaluating substances hazard classification\"}",
+          "status": "ok",
+          "content": "{\"query\":\"29 CFR 1910.1200(j) compliance deadline manufacturers evaluating substances hazard classification\",\"filter\":\"none\",\"hits\":[{\"chunk_id\":\"D067-s-0045\",\"doc_id\":\"D067\",\"title\":\"29 CFR 1910.1200 Hazard Communication (current text)\",\"section\":\"§ 1910.1200 Hazard communication. > (j) Dates\",\"pages\":null,\"date\":\"as of 2026-11-02\",\"supersedes\":\"D066\",\"superseded_by\":null,\"language\":\"en\",\"text\":\"(j) Dates\\n\\n(1) Effective date. This section shall become effective July 19, 2024.\\n\\n(2) Substances.\\n\\n(i) Manufacturers, importers, and distributors, evaluating substances shall be in compliance with all modified provisions of this section no later than May 19, 2026.\\n\\n(ii) For substances, all employers shall, as necessary, update any alternative workplace labeling used under paragraph (f)(6) of this section, update the hazard communication program required by paragraph (h)(1) of this section, and provide any additional employee training in accordance with paragraph (h)(3) of this section for newly identified physical hazard, or health hazards or other hazards covered under this section no later than November 20, 2026.\\n\\n(3) Mixtures.\\n\\n(i) Chemical manufacturers, importers, and distributors evaluating mixtures shall be in compliance with all modified provisions of this section no later than November 19, 2027.\\n\\n(ii) For mixtures, all employers shall, as necessary, update any alternative workplace labeling used under paragraph (f)(6) of this section, update the hazard communication program required by paragraph (h)(1) of this section, and provide any additional employee training in accordance with paragraph (h)(3) of this section for newly identified physical hazards, health hazards, or other hazards covered under this section no later than May 19, 2028.\",\"score\":3.355741500854492},{\"chunk_id\":\"D066-s-0016\",\"doc_id\":\"D066\",\"title\":\"29 CFR 1910.1200 Hazard Communication (before the 2024 final rule)\",\"section\":\"§ 1910.1200 Hazard communication. > (d) Hazard classification\",\"pages\":null,\"date\":\"as of 2024-05-01\",\"supersedes\":null,\"superseded_by\":\"D067\",\"language\":\"en\",\"text\":\"(d) Hazard classification\\n\\n(1) Chemical manufacturers and importers shall evaluate chemicals produced in their workplaces or imported by them to classify the chemicals in accordance with this section. For each chemical, the chemical manufacturer or importer shall determine the hazard classes, and, where appropriate, the category of each class that apply to the chemical being classified. Employers are not required to classify chemicals unless they choose not to rely on the classification performed by the chemical manufacturer or importer for the chemical to satisfy this requirement.\\n\\n(2) Chemical manufacturers, importers or employers classifying chemicals shall identify and consider the full range of available scientific literature and other evidence concerning the potential hazards. There is no requirement to test the chemical to determine how to classify its hazards. Appendix A to § 1910.1200 shall be consulted for classification of health hazards, and Appendix B to § 1910.1200 shall be consulted for the classification of physical hazards.\\n\\n(3) Mixtures.\\n\\n(i) Chemical manufacturers, importers, or employers evaluating chemicals shall follow the procedures described in Appendices A and B to § 1910.1200 to classify the hazards of the chemicals, including determinations regarding when mixtures of the classified chemicals are covered by this section.\",\"score\":3.3062310218811035},{\"chunk_id\":\"D067-s-0018\",\"doc_id\":\"D067\",\"title\":\"29 CFR 1910.1200 Hazard Communication (current text)\",\"section\":\"§ 1910.1200 Hazard communication. > (d) Hazard classification\",\"pages\":null,\"date\":\"as of 2026-11-02\",\"supersedes\":\"D066\",\"superseded_by\":null,\"language\":\"en\",\"text\":\"(d) Hazard classification\\n\\n(1) Chemical manufacturers and importers shall evaluate chemicals produced in their workplaces or imported by them to classify the chemicals in accordance with this section. Employers are not required to classify chemicals unless they choose not to rely on the classification performed by the chemical manufacturer or importer for the chemical to satisfy this paragraph (d)(1). For each chemical, the chemical manufacturer or importer shall determine the hazard classes, and where appropriate, the category of each class that apply to the chemical being classified. The hazard classification shall include any hazards associated with the chemical's intrinsic properties including:\\n\\n(i) A change in the chemical's physical form; and\\n\\n(ii) Chemical reaction products associated with known or reasonably anticipated uses or applications.\\n\\n(2) Chemical manufacturers, importers or employers classifying chemicals shall identify and consider the full range of available scientific literature and other evidence concerning the potential hazards. There is no requirement to test the chemical to determine how to classify its hazards. Appendix A to § 1910.1200 shall be consulted for classification of health hazards, and Appendix B to § 1910.1200 shall be consulted for the classification of physical hazards.\\n\\n(3) Mixtures.\",\"score\":3.1639366149902344},{\"chunk_id\":\"D067-s-0146\",\"doc_id\":\"D067\",\"title\":\"29 CFR 1910.1200 Hazard Communication (current text)\",\"section\":\"Appendix A to § 1910.1200—Health Hazard Criteria (Mandatory) > Figure A.6.1: Hazard Categories for Carcinogens > A.6.4 Classification of Carcinogenicity[8]\",\"pages\":null,\"date\":\"as of 2026-11-02\",\"supersedes\":\"D066\",\"superseded_by\":null,\"language\":\"en\",\"text\":\"A.6.4 Classification of Carcinogenicity[8]\\n\\nA.6.4.1 Chemical manufacturers, importers and employers evaluating chemicals may treat the following sources as establishing that a substance is a carcinogen or potential carcinogen for hazard communication purposes in lieu of applying the criteria described herein:\\n\\nA.6.4.1.1 National Toxicology Program (NTP), “Report on Carcinogens” (latest edition);\\n\\nA.6.4.1.2 International Agency for Research on Cancer (IARC) “Monographs on the Evaluation of Carcinogenic Risks to Humans” (latest editions)\\n\\nA.6.4.2 Where OSHA has included cancer as a health hazard to be considered by classifiers for a chemical covered by 29 CFR part 1910, subpart Z, chemical manufacturers, importers, and employers shall classify the chemical as a carcinogen.\",\"score\":2.7681427001953125},{\"chunk_id\":\"D067-s-0046\",\"doc_id\":\"D067\",\"title\":\"29 CFR 1910.1200 Hazard Communication (current text)\",\"section\":\"§ 1910.1200 Hazard communication. > (j) Dates\",\"pages\":null,\"date\":\"as of 2026-11-02\",\"supersedes\":\"D066\",\"superseded_by\":null,\"language\":\"en\",\"text\":\"(4) Compliance. Between May 20, 2024 and the dates specified in paragraphs (j)(2) and (3) of this section, as applicable, chemical manufacturers, importers, distributors, and employers may comply with either this section or § 1910.1200 revised as of July 1, 2023, or both during the transition period.\",\"score\":2.5834953784942627},{\"chunk_id\":\"D066-s-0114\",\"doc_id\":\"D066\",\"title\":\"29 CFR 1910.1200 Hazard Communication (before the 2024 final rule)\",\"section\":\"Appendix A to § 1910.1200—Health Hazard Criteria (Mandatory) > A.6 CARCINOGENICITY > A.6.4 Classification of Carcinogenicity[8]\",\"pages\":null,\"date\":\"as of 2024-05-01\",\"supersedes\":null,\"superseded_by\":\"D067\",\"language\":\"en\",\"text\":\"A.6.4 Classification of Carcinogenicity[8]\\n\\nA.6.4.1 Chemical manufacturers, importers and employers evaluating chemicals may treat the following sources as establishing that a substance is a carcinogen or potential carcinogen for hazard communication purposes in lieu of applying the criteria described herein:\\n\\nA.6.4.1.1 National Toxicology Program (NTP), “Report on Carcinogens” (latest edition);\\n\\nA.6.4.1.2 International Agency for Research on Cancer (IARC) “Monographs on the Evaluation of Carcinogenic Risks to Humans” (latest editions)\\n\\nA.6.4.2 Where OSHA has included cancer as a health hazard to be considered by classifiers for a chemical covered by 29 CFR part 1910, Subpart Z, Toxic and Hazardous Substances, chemical manufacturers, importers, and employers shall classify the chemical as a carcinogen.\",\"score\":2.531724691390991},{\"chunk_id\":\"D066-s-0040\",\"doc_id\":\"D066\",\"title\":\"29 CFR 1910.1200 Hazard Communication (before the 2024 final rule)\",\"section\":\"§ 1910.1200 Hazard communication. > (j) Effective dates\",\"pages\":null,\"date\":\"as of 2024-05-01\",\"supersedes\":null,\"superseded_by\":\"D067\",\"language\":\"en\",\"text\":\"(j) Effective dates\\n\\n(1) Employers shall train employees regarding the new label elements and safety data sheets format by December 1, 2013.\\n\\n(2) Chemical manufacturers, importers, distributors, and employers shall be in compliance with all modified provisions of this section no later than June 1, 2015, except:\\n\\n(i) After December 1, 2015, the distributor shall not ship containers labeled by the chemical manufacturer or importer unless the label has been modified to comply with paragraph (f)(1) of this section.\\n\\n(ii) All employers shall, as necessary, update any alternative workplace labeling used under paragraph (f)(6) of this section, update the hazard communication program required by paragraph (h)(1), and provide any additional employee training in accordance with paragraph (h)(3) for newly identified physical or health hazards no later than June 1, 2016.\\n\\n(3) Chemical manufacturers, importers, distributors, and employers may comply with either § 1910.1200 revised as of October 1, 2011, or the current version of this standard, or both during the transition period.\",\"score\":2.4291069507598877},{\"chunk_id\":\"D067-s-0019\",\"doc_id\":\"D067\",\"title\":\"29 CFR 1910.1200 Hazard Communication (current text)\",\"section\":\"§ 1910.1200 Hazard communication. > (d) Hazard classification\",\"pages\":null,\"date\":\"as of 2026-11-02\",\"supersedes\":\"D066\",\"superseded_by\":null,\"language\":\"en\",\"text\":\"(i) Chemical manufacturers, importers, or employers evaluating chemicals shall follow the procedures described in appendices A and B to § 1910.1200 to classify the hazards of the chemicals, including determinations regarding when mixtures of the classified chemicals are covered by this section.\\n\\n(ii) When classifying mixtures they produce or import, chemical manufacturers and importers of mixtures may rely on the information provided on the current safety data sheets of the individual ingredients, except where the chemical manufacturer or importer knows, or in the exercise of reasonable diligence should know, that the safety data sheet misstates or omits information required by this section.\",\"score\":2.421901226043701},{\"chunk_id\":\"D067-s-0047\",\"doc_id\":\"D067\",\"title\":\"29 CFR 1910.1200 Hazard Communication (current text)\",\"section\":\"Appendix A to § 1910.1200—Health Hazard Criteria (Mandatory)\",\"pages\":null,\"date\":\"as of 2026-11-02\",\"supersedes\":\"D066\",\"superseded_by\":null,\"language\":\"en\",\"text\":\"Appendix A to § 1910.1200—Health Hazard Criteria (Mandatory)\\n\\nA.0 General Classification Considerations\\n\\nA.0.1 Classification\\n\\nA.0.1.1 The term “hazard classification” is used to indicate that only the intrinsic hazardous properties of chemicals are considered. Hazard classification incorporates three steps:\\n\\n(a) Identification of relevant data regarding the hazards of a chemical;\\n\\n(b) Subsequent review of those data to ascertain the hazards associated with the chemical;\\n\\n(c) Determination of whether the chemical will be classified as hazardous and the degree of hazard.\\n\\nA.0.1.2 For many hazard classes, the criteria are semi-quantitative or qualitative and expert judgment is required to interpret the data for classification purposes.\\n\\nA.0.1.3 Where impurities, additives or individual constituents of a substance or mixture have been identified and are themselves classified, they should be taken into account during classification if they exceed the cut-off value/concentration limit for a given hazard class.\",\"score\":0.888957142829895},{\"chunk_id\":\"D066-s-0041\",\"doc_id\":\"D066\",\"title\":\"29 CFR 1910.1200 Hazard Communication (before the 2024 final rule)\",\"section\":\"Appendix A to § 1910.1200—Health Hazard Criteria (Mandatory)\",\"pages\":null,\"date\":\"as of 2024-05-01\",\"supersedes\":null,\"superseded_by\":\"D067\",\"language\":\"en\",\"text\":\"Appendix A to § 1910.1200—Health Hazard Criteria (Mandatory)\\n\\nA.0 GENERAL CLASSIFICATION CONSIDERATIONS\\n\\nA.0.1 Classification\\n\\nA.0.1.1 The term “hazard classification” is used to indicate that only the intrinsic hazardous properties of chemicals are considered. Hazard classification incorporates three steps:\\n\\n(a) Identification of relevant data regarding the hazards of a chemical;\\n\\n(b) Subsequent review of those data to ascertain the hazards associated with the chemical;\\n\\n(c) Determination of whether the chemical will be classified as hazardous and the degree of hazard.\\n\\nA.0.1.2 For many hazard classes, the criteria are semi-quantitative or qualitative and expert judgment is required to interpret the data for classification purposes.\",\"score\":0.6067642569541931}],\"left_out\":0,\"best_score\":3.355741500854492,\"threshold\":-1.03,\"weak_match\":false}",
+          "duration_s": 3.834,
+          "detail": null,
+          "attempts": [
+            {
+              "error": null
+            }
+          ],
+          "untrusted": true
+        },
+        {
+          "call_id": "toolu_01LENGYtVrX817AMfjMjL3ra",
+          "name": "search_corpus",
+          "arguments": "{\"query\": \"1910.1200(j) hazard determination evaluation of chemicals deadline\", \"doc_types\": [\"regulation_guideline\"]}",
+          "status": "ok",
+          "content": "{\"query\":\"1910.1200(j) hazard determination evaluation of chemicals deadline\",\"filter\":\"type regulation_guideline\",\"hits\":[{\"chunk_id\":\"D067-s-0046\",\"doc_id\":\"D067\",\"title\":\"29 CFR 1910.1200 Hazard Communication (current text)\",\"section\":\"§ 1910.1200 Hazard communication. > (j) Dates\",\"pages\":null,\"date\":\"as of 2026-11-02\",\"supersedes\":\"D066\",\"superseded_by\":null,\"language\":\"en\",\"text\":\"(4) Compliance. Between May 20, 2024 and the dates specified in paragraphs (j)(2) and (3) of this section, as applicable, chemical manufacturers, importers, distributors, and employers may comply with either this section or § 1910.1200 revised as of July 1, 2023, or both during the transition period.\",\"score\":1.8370444774627686},{\"chunk_id\":\"D066-s-0040\",\"doc_id\":\"D066\",\"title\":\"29 CFR 1910.1200 Hazard Communication (before the 2024 final rule)\",\"section\":\"§ 1910.1200 Hazard communication. > (j) Effective dates\",\"pages\":null,\"date\":\"as of 2024-05-01\",\"supersedes\":null,\"superseded_by\":\"D067\",\"language\":\"en\",\"text\":\"(j) Effective dates\\n\\n(1) Employers shall train employees regarding the new label elements and safety data sheets format by December 1, 2013.\\n\\n(2) Chemical manufacturers, importers, distributors, and employers shall be in compliance with all modified provisions of this section no later than June 1, 2015, except:\\n\\n(i) After December 1, 2015, the distributor shall not ship containers labeled by the chemical manufacturer or importer unless the label has been modified to comply with paragraph (f)(1) of this section.\\n\\n(ii) All employers shall, as necessary, update any alternative workplace labeling used under paragraph (f)(6) of this section, update the hazard communication program required by paragraph (h)(1), and provide any additional employee training in accordance with paragraph (h)(3) for newly identified physical or health hazards no later than June 1, 2016.\\n\\n(3) Chemical manufacturers, importers, distributors, and employers may comply with either § 1910.1200 revised as of October 1, 2011, or the current version of this standard, or both during the transition period.\",\"score\":1.5539144277572632},{\"chunk_id\":\"D066-s-0016\",\"doc_id\":\"D066\",\"title\":\"29 CFR 1910.1200 Hazard Communication (before the 2024 final rule)\",\"section\":\"§ 1910.1200 Hazard communication. > (d) Hazard classification\",\"pages\":null,\"date\":\"as of 2024-05-01\",\"supersedes\":null,\"superseded_by\":\"D067\",\"language\":\"en\",\"text\":\"(d) Hazard classification\\n\\n(1) Chemical manufacturers and importers shall evaluate chemicals produced in their workplaces or imported by them to classify the chemicals in accordance with this section. For each chemical, the chemical manufacturer or importer shall determine the hazard classes, and, where appropriate, the category of each class that apply to the chemical being classified. Employers are not required to classify chemicals unless they choose not to rely on the classification performed by the chemical manufacturer or importer for the chemical to satisfy this requirement.\\n\\n(2) Chemical manufacturers, importers or employers classifying chemicals shall identify and consider the full range of available scientific literature and other evidence concerning the potential hazards. There is no requirement to test the chemical to determine how to classify its hazards. Appendix A to § 1910.1200 shall be consulted for classification of health hazards, and Appendix B to § 1910.1200 shall be consulted for the classification of physical hazards.\\n\\n(3) Mixtures.\\n\\n(i) Chemical manufacturers, importers, or employers evaluating chemicals shall follow the procedures described in Appendices A and B to § 1910.1200 to classify the hazards of the chemicals, including determinations regarding when mixtures of the classified chemicals are covered by this section.\",\"score\":1.4995945692062378},{\"chunk_id\":\"D067-s-0018\",\"doc_id\":\"D067\",\"title\":\"29 CFR 1910.1200 Hazard Communication (current text)\",\"section\":\"§ 1910.1200 Hazard communication. > (d) Hazard classification\",\"pages\":null,\"date\":\"as of 2026-11-02\",\"supersedes\":\"D066\",\"superseded_by\":null,\"language\":\"en\",\"text\":\"(d) Hazard classification\\n\\n(1) Chemical manufacturers and importers shall evaluate chemicals produced in their workplaces or imported by them to classify the chemicals in accordance with this section. Employers are not required to classify chemicals unless they choose not to rely on the classification performed by the chemical manufacturer or importer for the chemical to satisfy this paragraph (d)(1). For each chemical, the chemical manufacturer or importer shall determine the hazard classes, and where appropriate, the category of each class that apply to the chemical being classified. The hazard classification shall include any hazards associated with the chemical's intrinsic properties including:\\n\\n(i) A change in the chemical's physical form; and\\n\\n(ii) Chemical reaction products associated with known or reasonably anticipated uses or applications.\\n\\n(2) Chemical manufacturers, importers or employers classifying chemicals shall identify and consider the full range of available scientific literature and other evidence concerning the potential hazards. There is no requirement to test the chemical to determine how to classify its hazards. Appendix A to § 1910.1200 shall be consulted for classification of health hazards, and Appendix B to § 1910.1200 shall be consulted for the classification of physical hazards.\\n\\n(3) Mixtures.\",\"score\":1.3033440113067627},{\"chunk_id\":\"D067-s-0019\",\"doc_id\":\"D067\",\"title\":\"29 CFR 1910.1200 Hazard Communication (current text)\",\"section\":\"§ 1910.1200 Hazard communication. > (d) Hazard classification\",\"pages\":null,\"date\":\"as of 2026-11-02\",\"supersedes\":\"D066\",\"superseded_by\":null,\"language\":\"en\",\"text\":\"(i) Chemical manufacturers, importers, or employers evaluating chemicals shall follow the procedures described in appendices A and B to § 1910.1200 to classify the hazards of the chemicals, including determinations regarding when mixtures of the classified chemicals are covered by this section.\\n\\n(ii) When classifying mixtures they produce or import, chemical manufacturers and importers of mixtures may rely on the information provided on the current safety data sheets of the individual ingredients, except where the chemical manufacturer or importer knows, or in the exercise of reasonable diligence should know, that the safety data sheet misstates or omits information required by this section.\",\"score\":0.5504077672958374},{\"chunk_id\":\"D066-s-0041\",\"doc_id\":\"D066\",\"title\":\"29 CFR 1910.1200 Hazard Communication (before the 2024 final rule)\",\"section\":\"Appendix A to § 1910.1200—Health Hazard Criteria (Mandatory)\",\"pages\":null,\"date\":\"as of 2024-05-01\",\"supersedes\":null,\"superseded_by\":\"D067\",\"language\":\"en\",\"text\":\"Appendix A to § 1910.1200—Health Hazard Criteria (Mandatory)\\n\\nA.0 GENERAL CLASSIFICATION CONSIDERATIONS\\n\\nA.0.1 Classification\\n\\nA.0.1.1 The term “hazard classification” is used to indicate that only the intrinsic hazardous properties of chemicals are considered. Hazard classification incorporates three steps:\\n\\n(a) Identification of relevant data regarding the hazards of a chemical;\\n\\n(b) Subsequent review of those data to ascertain the hazards associated with the chemical;\\n\\n(c) Determination of whether the chemical will be classified as hazardous and the degree of hazard.\\n\\nA.0.1.2 For many hazard classes, the criteria are semi-quantitative or qualitative and expert judgment is required to interpret the data for classification purposes.\",\"score\":0.25870460271835327},{\"chunk_id\":\"D067-s-0047\",\"doc_id\":\"D067\",\"title\":\"29 CFR 1910.1200 Hazard Communication (current text)\",\"section\":\"Appendix A to § 1910.1200—Health Hazard Criteria (Mandatory)\",\"pages\":null,\"date\":\"as of 2026-11-02\",\"supersedes\":\"D066\",\"superseded_by\":null,\"language\":\"en\",\"text\":\"Appendix A to § 1910.1200—Health Hazard Criteria (Mandatory)\\n\\nA.0 General Classification Considerations\\n\\nA.0.1 Classification\\n\\nA.0.1.1 The term “hazard classification” is used to indicate that only the intrinsic hazardous properties of chemicals are considered. Hazard classification incorporates three steps:\\n\\n(a) Identification of relevant data regarding the hazards of a chemical;\\n\\n(b) Subsequent review of those data to ascertain the hazards associated with the chemical;\\n\\n(c) Determination of whether the chemical will be classified as hazardous and the degree of hazard.\\n\\nA.0.1.2 For many hazard classes, the criteria are semi-quantitative or qualitative and expert judgment is required to interpret the data for classification purposes.\\n\\nA.0.1.3 Where impurities, additives or individual constituents of a substance or mixture have been identified and are themselves classified, they should be taken into account during classification if they exceed the cut-off value/concentration limit for a given hazard class.\",\"score\":-0.032976262271404266},{\"chunk_id\":\"D067-s-0000\",\"doc_id\":\"D067\",\"title\":\"29 CFR 1910.1200 Hazard Communication (current text)\",\"section\":\"§ 1910.1200 Hazard communication.\",\"pages\":null,\"date\":\"as of 2026-11-02\",\"supersedes\":\"D066\",\"superseded_by\":null,\"language\":\"en\",\"text\":\"§ 1910.1200 Hazard communication.\\n\\n(a) Purpose\\n\\n(1) The purpose of this section is to ensure that the hazards of all chemicals produced or imported are classified, and that information concerning the classified hazards is transmitted to employers and employees. The requirements of this section are intended to be consistent with the provisions of the United Nations Globally Harmonized System of Classification and Labeling of Chemicals (GHS), primarily Revision 7. The transmittal of information is to be accomplished by means of comprehensive hazard communication programs, which are to include container labeling and other forms of warning, safety data sheets and employee training.\",\"score\":-0.13378849625587463},{\"chunk_id\":\"D066-s-0000\",\"doc_id\":\"D066\",\"title\":\"29 CFR 1910.1200 Hazard Communication (before the 2024 final rule)\",\"section\":\"§ 1910.1200 Hazard communication.\",\"pages\":null,\"date\":\"as of 2024-05-01\",\"supersedes\":null,\"superseded_by\":\"D067\",\"language\":\"en\",\"text\":\"§ 1910.1200 Hazard communication.\\n\\n(a) Purpose\\n\\n(1) The purpose of this section is to ensure that the hazards of all chemicals produced or imported are classified, and that information concerning the classified hazards is transmitted to employers and employees. The requirements of this section are intended to be consistent with the provisions of the United Nations Globally Harmonized System of Classification and Labelling of Chemicals (GHS), Revision 3. The transmittal of information is to be accomplished by means of comprehensive hazard communication programs, which are to include container labeling and other forms of warning, safety data sheets and employee training.\",\"score\":-0.30989208817481995},{\"chunk_id\":\"D067-s-0203\",\"doc_id\":\"D067\",\"title\":\"29 CFR 1910.1200 Hazard Communication (current text)\",\"section\":\"Appendix B to § 1910.1200—Physical Hazard Criteria (Mandatory)\",\"pages\":null,\"date\":\"as of 2026-11-02\",\"supersedes\":\"D066\",\"superseded_by\":null,\"language\":\"en\",\"text\":\"Appendix B to § 1910.1200—Physical Hazard Criteria (Mandatory)\\n\\nB.1 Explosives\\n\\nB.1.1 Definitions and General Considerations\\n\\nB.1.1.1 An explosive chemical is a solid or liquid chemical which is in itself capable by chemical reaction of producing gas at such a temperature and pressure and at such a speed as to cause damage to the surroundings. Pyrotechnic chemicals are included even when they do not evolve gases.\\n\\nA pyrotechnic chemical is a chemical designed to produce an effect by heat, light, sound, gas or smoke or a combination of these as the result of non-detonative self-sustaining exothermic chemical reactions.\\n\\nAn explosive item is an item containing one or more explosive chemicals.\\n\\nA pyrotechnic item is an item containing one or more pyrotechnic chemicals.\\n\\nAn unstable explosive is an explosive which is thermally unstable and/or too sensitive for normal handling, transport, or use.\\n\\nAn intentional explosive is a chemical or item which is manufactured with a view to produce a practical explosive or pyrotechnic effect.\\n\\nB.1.1.2 The class of explosives comprises:\\n\\n(a) Explosive chemicals;\\n\\n(b) Explosive items, except devices containing explosive chemicals in such quantity or of such a character that their inadvertent or accidental ignition or initiation shall not cause any effect external to the device either by projection, fire, smoke, heat or loud noise; and\",\"score\":-0.42183056473731995}],\"left_out\":0,\"best_score\":1.8370444774627686,\"threshold\":-1.03,\"weak_match\":false}",
+          "duration_s": 3.526,
+          "detail": null,
+          "attempts": [
+            {
+              "error": null
+            }
+          ],
+          "untrusted": true
+        }
+      ]
+    },
+    {
+      "step": 2,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 1,
+        "elapsed_s": 9.158,
+        "used_tokens": 6277,
+        "used_usd": 0.000709,
+        "next_tokens_estimate": 21231,
+        "next_usd_estimate": 0.002523,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": "Under 29 CFR 1910.1200(j), manufacturers, importers, and distributors evaluating **substances** must be in compliance with all modified provisions of the standard **no later than May 19, 2026** [D067-s-0045 \"shall be in compliance with all modified provisions of this section no later than May 19, 2026\"]. This is the date in the current text of the standard.\n\nRelated dates in the same paragraph:\n- For substances, all employers must update alternative workplace labeling, the hazard communication program, and employee training for newly identified hazards **no later than November 20, 2026** [D067-s-0045].\n- For **mixtures**, the compliance date for manufacturers, importers, and distributors is **November 19, 2027**, and the employer update date is May 19, 2028 [D067-s-0045].\n\nThe earlier 2024 version of the section (D066) only covered the 2013 transition dates, such as June 1, 2015, so it does not state these deadlines [D066-s-0040].",
+        "finish_reason": "stop",
+        "response_model": "anthropic/claude-haiku-5.5",
+        "provider": "Claude Platform on AWS",
+        "generation_id": "gen-1796035769-dMxaW5m1GmMbSZATnSAk",
+        "prompt_tokens": 16017,
+        "completion_tokens": 320,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.0017617,
+        "latency_s": 2.522,
+        "total_s": 2.522,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "cost_usd_counted": 0.0017617,
+        "tool_calls": []
+      }
+    },
+    {
+      "step": 3,
+      "kind": "repair",
+      "limit_check": {
+        "model_calls_before": 2,
+        "elapsed_s": 11.682,
+        "used_tokens": 22614,
+        "used_usd": 0.00247,
+        "next_tokens_estimate": 18216,
+        "next_usd_estimate": 0.002222,
+        "factor": 1,
+        "stop": null
+      },
+      "call": {
+        "content": "Under 29 CFR 1910.1200(j), manufacturers, importers, and distributors evaluating **substances** must be in compliance with all modified provisions of the standard **no later than May 19, 2026** [D067-s-0045 \"shall be in compliance with all modified provisions of this section no later than May 19, 2026\"]. This is the date in the current text of the standard.\n\nRelated dates in the same paragraph:\n- For substances, all employers must update alternative workplace labeling, the hazard communication program, and employee training for newly identified hazards **no later than November 20, 2026** [D067-s-0045 \"no later than November 20, 2026\"].\n- For **mixtures**, the compliance date for manufacturers, importers, and distributors is **November 19, 2027**, and the employer update date is May 19, 2028 [D067-s-0045 \"no later than November 19, 2027\"].\n\nThe earlier 2024 version of the section (D066) only covered the 2013 transition dates, such as June 1, 2015, so it does not state these deadlines [D066-s-0040 \"no later than June 1, 2015\"].",
+        "finish_reason": "stop",
+        "response_model": "anthropic/claude-haiku-5.5",
+        "provider": "Claude Platform on AWS",
+        "generation_id": "gen-1796035771-6ne5eBHNgROMp6Qdjmx6",
+        "prompt_tokens": 16606,
+        "completion_tokens": 359,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.0018401,
+        "latency_s": 2.149,
+        "total_s": 2.149,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "cost_usd_counted": 0.0018401,
+        "tool_calls": []
+      }
+    }
+  ],
+  "stop_reason": "answered",
+  "partial": false,
+  "wrap_up": false,
+  "error": null,
+  "answer": "Under 29 CFR 1910.1200(j), manufacturers, importers, and distributors evaluating **substances** must be in compliance with all modified provisions of the standard **no later than May 19, 2026** [D067-s-0045 \"shall be in compliance with all modified provisions of this section no later than May 19, 2026\"]. This is the date in the current text of the standard.\n\nRelated dates in the same paragraph:\n- For substances, all employers must update alternative workplace labeling, the hazard communication program, and employee training for newly identified hazards **no later than November 20, 2026** [D067-s-0045 \"no later than November 20, 2026\"].\n- For **mixtures**, the compliance date for manufacturers, importers, and distributors is **November 19, 2027**, and the employer update date is May 19, 2028 [D067-s-0045 \"no later than November 19, 2027\"].\n\nThe earlier 2024 version of the section (D066) only covered the 2013 transition dates, such as June 1, 2015, so it does not state these deadlines [D066-s-0040 \"no later than June 1, 2015\"].",
+  "citations": {
+    "status": "repaired",
+    "first": {
+      "chunks": [
+        "D067-s-0045",
+        "D066-s-0040"
+      ],
+      "records": [],
+      "errors": [
+        "citation 2 [D067-s-0045]: no quote; write [D067-s-0045 \"words copied from the chunk\"]",
+        "citation 3 [D067-s-0045]: no quote; write [D067-s-0045 \"words copied from the chunk\"]",
+        "citation 4 [D066-s-0040]: no quote; write [D066-s-0040 \"words copied from the chunk\"]"
+      ]
+    },
+    "final": {
+      "chunks": [
+        "D067-s-0045",
+        "D066-s-0040"
+      ],
+      "records": [],
+      "errors": []
+    }
+  },
+  "searches": [
+    {
+      "step": 1,
+      "arguments": {
+        "query": "29 CFR 1910.1200(j) compliance deadline manufacturers evaluating substances hazard classification"
+      },
+      "status": "ok",
+      "hits": 10,
+      "best_score": 3.355741500854492,
+      "weak_match": false
+    },
+    {
+      "step": 1,
+      "arguments": {
+        "query": "1910.1200(j) hazard determination evaluation of chemicals deadline",
+        "doc_types": [
+          "regulation_guideline"
+        ]
+      },
+      "status": "ok",
+      "hits": 10,
+      "best_score": 1.8370444774627686,
+      "weak_match": false
+    }
+  ],
+  "actions": [],
+  "memory": {
+    "dir": "results/agent/eval/20261130T104629Z/A24-1/memory",
+    "long_term": {
+      "path": "results/agent/eval/20261130T104629Z/A24-1/memory/long_term.json",
+      "facts_shown": [],
+      "corrections_shown": [],
+      "expired_dropped": []
+    },
+    "session": null,
+    "summary": null,
+    "carried_sources": {
+      "chunks": [],
+      "records": []
+    },
+    "writes": []
+  },
+  "totals": {
+    "model_calls": 3,
+    "tool_calls": 2,
+    "searches": 2,
+    "prompt_tokens": 38698,
+    "completion_tokens": 881,
+    "tokens": 39579,
+    "cost_usd": 0.0043103,
+    "memory_cost_usd": 0.0,
+    "elapsed_s": 13.831,
+    "actions": {}
+  },
+  "mcp": {
+    "server": "sds-registry",
+    "version": "1",
+    "command": [
+      "python",
+      "-m",
+      "factory_docs.registry_server",
+      "--groups",
+      "public"
+    ],
+    "start_s": 0.338,
+    "tools_listed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_used": [],
+    "tools_allowed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_ignored": []
+  }
+}

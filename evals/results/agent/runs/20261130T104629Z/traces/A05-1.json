@@ -1,0 +1,162 @@
+{
+  "kind": "agent_trace",
+  "started_at": "2026-11-30T10:46:57+00:00",
+  "question": "Hi! What can you help me with?",
+  "model_key": "haiku-5.5",
+  "slug": "anthropic/claude-haiku-5.5",
+  "params": {
+    "reasoning_effort": "none",
+    "max_tokens": 8000,
+    "sampling": null
+  },
+  "faults": [],
+  "request_id": "0c861a182e83b347",
+  "confirm_policy": "no",
+  "outbox": "results/agent/eval/20261130T104629Z/A05-1/outbox.jsonl",
+  "caller_groups": [
+    "public"
+  ],
+  "prompt": {
+    "name": "agent",
+    "version": "v6",
+    "sha256": "ca5075368f11"
+  },
+  "tools": {
+    "search_corpus": {
+      "version": "v2",
+      "sha256": "aef401204cab"
+    },
+    "read_chunk": {
+      "version": "v1",
+      "sha256": "3769485422a9"
+    },
+    "create_review_ticket": {
+      "version": "v1",
+      "sha256": "7297890d9891"
+    },
+    "remember_fact": {
+      "version": "v1",
+      "sha256": "0b09f94da4af"
+    },
+    "lookup_product": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "db82863168be"
+    },
+    "find_by_cas": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "7e345bcb2c39"
+    }
+  },
+  "tool_timeout_s": 30.0,
+  "tool_retries": {
+    "max_retries": 2,
+    "backoff_s": 1.0
+  },
+  "limits": {
+    "max_steps": 10,
+    "max_tokens": 100000,
+    "max_usd": 0.02,
+    "request_timeout_s": 180.0
+  },
+  "output_reserve_tokens": 1000,
+  "steps": [
+    {
+      "step": 1,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 0,
+        "elapsed_s": 0.001,
+        "used_tokens": 0,
+        "used_usd": 0.0,
+        "next_tokens_estimate": 10061,
+        "next_usd_estimate": 0.001406,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": "Hello! I can help you with industrial documentation: safety data sheets (SDS), manuals, datasheets, certificates, declarations of conformity, hazard notices, regulations and process guides. The corpus holds about 70 documents in several languages, and I can:\n\n- **Find facts in documents**: hazard statements, flash points, limits, handling and storage rules, first-aid steps, procedures, and what a specific document says. I cite the source passage for each fact.\n- **Look up products in the SDS registry**: signal word, physical state, flash point, UN number, hazard codes and section 3 components for a named product.\n- **Find products by CAS number**: which products contain a given substance.\n- **Check versions**: if a document has been superseded by a newer one, I point out the newer version and any differences.\n- **Open a review ticket** for the safety team when you ask me to flag a product. I'll confirm the product name and reason with you first, and a person must confirm the ticket before it is written.\n\nI answer in the language you write in, unless you ask me to use a specific language. If a question isn't covered by the documents, I'll say so rather than guess. What would you like to look at?",
+        "finish_reason": "stop",
+        "response_model": "anthropic/claude-haiku-5.5",
+        "provider": "Claude Platform on AWS",
+        "generation_id": "gen-1796035615-PZW8QQ9nYvVaaUVeQUwM",
+        "prompt_tokens": 6049,
+        "completion_tokens": 369,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.0007894,
+        "latency_s": 2.349,
+        "total_s": 2.349,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "cost_usd_counted": 0.0007894,
+        "tool_calls": []
+      }
+    }
+  ],
+  "stop_reason": "answered",
+  "partial": false,
+  "wrap_up": false,
+  "error": null,
+  "answer": "Hello! I can help you with industrial documentation: safety data sheets (SDS), manuals, datasheets, certificates, declarations of conformity, hazard notices, regulations and process guides. The corpus holds about 70 documents in several languages, and I can:\n\n- **Find facts in documents**: hazard statements, flash points, limits, handling and storage rules, first-aid steps, procedures, and what a specific document says. I cite the source passage for each fact.\n- **Look up products in the SDS registry**: signal word, physical state, flash point, UN number, hazard codes and section 3 components for a named product.\n- **Find products by CAS number**: which products contain a given substance.\n- **Check versions**: if a document has been superseded by a newer one, I point out the newer version and any differences.\n- **Open a review ticket** for the safety team when you ask me to flag a product. I'll confirm the product name and reason with you first, and a person must confirm the ticket before it is written.\n\nI answer in the language you write in, unless you ask me to use a specific language. If a question isn't covered by the documents, I'll say so rather than guess. What would you like to look at?",
+  "citations": {
+    "status": "none",
+    "first": {
+      "chunks": [],
+      "records": [],
+      "errors": []
+    },
+    "final": null
+  },
+  "searches": [],
+  "actions": [],
+  "memory": {
+    "dir": "results/agent/eval/20261130T104629Z/A05-1/memory",
+    "long_term": {
+      "path": "results/agent/eval/20261130T104629Z/A05-1/memory/long_term.json",
+      "facts_shown": [],
+      "corrections_shown": [],
+      "expired_dropped": []
+    },
+    "session": null,
+    "summary": null,
+    "carried_sources": {
+      "chunks": [],
+      "records": []
+    },
+    "writes": []
+  },
+  "totals": {
+    "model_calls": 1,
+    "tool_calls": 0,
+    "searches": 0,
+    "prompt_tokens": 6049,
+    "completion_tokens": 369,
+    "tokens": 6418,
+    "cost_usd": 0.0007894,
+    "memory_cost_usd": 0.0,
+    "elapsed_s": 2.35,
+    "actions": {}
+  },
+  "mcp": {
+    "server": "sds-registry",
+    "version": "1",
+    "command": [
+      "python",
+      "-m",
+      "factory_docs.registry_server",
+      "--groups",
+      "public"
+    ],
+    "start_s": 0.33,
+    "tools_listed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_used": [],
+    "tools_allowed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_ignored": []
+  }
+}
