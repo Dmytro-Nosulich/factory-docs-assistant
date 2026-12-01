@@ -1,6 +1,6 @@
 # Stage 3: Agent with tools
 
-Status: ACTIVE. Last updated: 2026-11-30.
+Status: SUBMITTED 2026-12-01. Last updated: 2026-12-01.
 
 Assignment: https://docs.superhuman.com/d/2-AI-Engineering_d0Z0RsMXXN6/3_su3wbUXN (Homework 3). The page needs JavaScript, so open it in a browser.
 
@@ -753,7 +753,10 @@ Decisions 21-30 are in `docs/PROJECT.md`:
   - CI run 46446654276 on the S3-18 commit (445dbaf) failed at the unit tests in 1 min: in a fresh checkout, `data/registry`, `data/index/qdrant`, `results/agent`, `results/answers` and `results/memory` do not exist, and `git check-ignore` matches a directory-only pattern (`data/registry/`) only when the path ends in `/`. Locally those folders existed, so the test passed. Fixed 2026-12-01: a path counts as ignored with or without the trailing `/`. Verified in a fresh clone (failed before the fix, passed after), and a wrong path is still caught.
   - Work: the README covers the agent, its tools, how to run the agent and the MCP server, why MCP, memory and feedback, and the measured numbers.
   - Done when: a clone of `develop` from GitHub runs `make run` to exit 0.
-- [ ] **S3-19 Submit** (Me).
+- [x] **S3-19 Submit** (Me). DONE 2026-12-01, ticked in the submit commit before the link was sent (user's choice, so that `main` = `develop` = the tag):
+  - CI run 46746054074 on 3f48ced passed (28 min; eval gate OK).
+  - The README stage table links the tag `stage-3-submitted`. The tag is on this commit, and `main` is fast-forwarded to it (`git merge --ff-only`), so `main` = `develop` = `stage-3-submitted`.
+  - The user sends the public link https://github.com/Dmytro-Nosulich/factory-docs-assistant to the teacher.
   - Done when: the user has sent the repo link, and `main` = `develop` = tag `stage-3-submitted`.
 
 ## Stretch (no points; only after S3-19 is safe)
