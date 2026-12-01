@@ -52,8 +52,14 @@ def make_targets() -> set[str]:
 
 
 def ignored(path: str) -> bool:
-    out = subprocess.run(["git", "check-ignore", "-q", path], cwd=ROOT, capture_output=True)
-    return out.returncode == 0
+    """Git ignores the path as a file or as a directory. A pattern such as `data/registry/`
+    matches directories only, and git cannot tell that a path missing from a fresh checkout
+    (CI) is a directory unless it ends in `/`."""
+    for candidate in (path, path + "/"):
+        command = ["git", "check-ignore", "-q", candidate]
+        if subprocess.run(command, cwd=ROOT, capture_output=True).returncode == 0:
+            return True
+    return False
 
 
 def test_every_relative_link_and_anchor_resolves(text):
