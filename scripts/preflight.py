@@ -3,7 +3,7 @@
 Reads .env, then fails in about a second when the OpenRouter key is missing or the stage's budget
 guard is already reached, instead of after ten minutes of parsing and indexing.
 - `--stage 2` (default, `make run-rag`): the stage 2 guard `[answer] stop_at_usd`.
-- `--stage 3` (`make run`): the stage 3 guard `[agent] stop_at_usd`.
+- `--stage 3` (`make run-agent`): the stage 3 guard `[agent] stop_at_usd`.
 Rules in `factory_docs.pipeline`.
 Usage: uv run python scripts/preflight.py [--stage 2|3]
 """
@@ -25,7 +25,7 @@ def main() -> None:
     config = load_config()
     load_env()
     if args.stage == 3:
-        command, what = "make run", "stage 3 agent logs"
+        command, what = "make run-agent", "stage 3 agent logs"
         spent, limit = spent_on_agent(), config.agent.stop_at_usd
         problems = agent_preflight_problems(config, os.environ, spent)
     else:

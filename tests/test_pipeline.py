@@ -1,5 +1,5 @@
 """The one-command runs: preflight checks, samples and make recipes of `make run-rag` (S2-15)
-and `make run` (S3-15)."""
+and `make run-agent` (S3-15), and the stage 4 `make run` placeholder (S4-01)."""
 
 import re
 import subprocess
@@ -123,8 +123,8 @@ def test_agent_samples_must_be_given_and_distinct(samples):
         RunSettings.model_validate({"sample_questions": ["V01"], "agent_samples": samples})
 
 
-def test_make_run_runs_every_stage_3_step_in_order():
-    out = make_steps("run")
+def test_make_run_agent_runs_every_stage_3_step_in_order():
+    out = make_steps("run-agent")
     steps = [
         "scripts/preflight.py --stage 3",
         "scripts/parse_corpus.py",
@@ -147,6 +147,13 @@ def test_make_run_runs_every_stage_3_step_in_order():
         assert stage_2 not in out
 
 
-def test_make_run_passes_runs_to_the_task_set_eval():
-    out = make_steps("run", "RUNS=1")
+def test_make_run_agent_passes_runs_to_the_task_set_eval():
+    out = make_steps("run-agent", "RUNS=1")
     assert re.search(r"scripts/eval_agent\.py\s+--runs 1\b", out)
+
+
+def test_make_run_is_a_stage_4_placeholder_until_s4_22():
+    out = make_steps("run")
+    assert "make run is the stage 4 service pipeline" in out
+    assert "exit 1" in out
+    assert "uv run" not in out  # no step of an earlier stage runs

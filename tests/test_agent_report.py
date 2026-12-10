@@ -1,6 +1,7 @@
 """The stage 3 report (S3-16): the `make agent-errors` listing, the generated metrics section of
-REPORT.md, and the numbers and facts its hand-written sections quote from the committed runs and
-first-run traces. The unit cases are invented and counted by hand."""
+docs/reports/stage-3.md (the root REPORT.md until S4-01), and the numbers and facts its
+hand-written sections quote from the committed runs and first-run traces. The unit cases are
+invented and counted by hand."""
 
 import json
 import re
@@ -140,14 +141,14 @@ def test_runs_table_has_one_row_per_run_with_its_rates():
     run = {**fake_run(), "rows": [r for r in fake_run()["rows"] if "score" in r]}
     lines = runs_table([("evals/results/agent/runs/R1/run.json", run)])
     assert lines[2] == (
-        "| [R1](evals/results/agent/runs/R1/) | abcdef1 | agent v9 | 2/4 (50%) | 1, 1 | 0/0 "
+        "| [R1](../../evals/results/agent/runs/R1/) | abcdef1 | agent v9 | 2/4 (50%) | 1, 1 | 0/0 "
         "| 0 | 4 | $0.0040 | $1.00 |"
     )
 
 
 # --- the committed files the report quotes ---------------------------------------------------
 
-REPORT = ROOT / "REPORT.md"
+REPORT = ROOT / "docs" / "reports" / "stage-3.md"
 PINNED = "20261130T104629Z"  # the run the hand-written sections analyse
 EARLIER = "20261130T100501Z"  # the S3-14 run on the same code and prompt
 FIRST_RUNS = ROOT / "evals" / "results" / "agent" / "first_runs"
@@ -196,9 +197,9 @@ def test_generated_section_is_what_make_eval_agent_writes(committed):
 
 def test_every_linked_repo_file_exists(committed):
     _, _, text = committed
-    targets = re.findall(r"\]\(((?:evals|docs)/[^)#]+)\)", text)
+    targets = re.findall(r"\]\((?!https?:)([^)#]+)", text)
     assert len(targets) > 30
-    missing = [t for t in targets if not (ROOT / t).exists()]
+    missing = [t for t in targets if not (REPORT.parent / t).resolve().exists()]
     assert missing == []
 
 

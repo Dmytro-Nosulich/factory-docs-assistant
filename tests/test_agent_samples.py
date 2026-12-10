@@ -1,4 +1,4 @@
-"""The `make run` sample dialogs (S3-15): the loop over `[run] agent_samples`, and the display
+"""The `make run-agent` sample dialogs (S3-15): the loop over `[run] agent_samples`, and the display
 of one request that `make agent` shares; fake requests and a committed trace, no model call."""
 
 import json

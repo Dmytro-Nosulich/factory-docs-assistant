@@ -1,6 +1,6 @@
 # First live runs of the agent (the fault log)
 
-These are the traces of the first live `make agent` runs in stage 3, from S3-04 to S3-12 (2026-11-29 and 2026-11-30). They were copied byte for byte from `results/agent/traces/`, which is gitignored, so that the "first run" column of the fault table in [REPORT.md](../../../../REPORT.md) can link its evidence. Each run's pass rule was written before the run, and nothing was changed after a run because of its outcome. The outcomes are also written down, when they happened, in the DONE notes of [.claude/docs/roadmap/stage-3-agent.md](../../../../.claude/docs/roadmap/stage-3-agent.md).
+These are the traces of the first live `make agent` runs in stage 3, from S3-04 to S3-12 (2026-11-29 and 2026-11-30). They were copied byte for byte from `results/agent/traces/`, which is gitignored, so that the "first run" column of the fault table in [the stage 3 report](../../../../docs/reports/stage-3.md) can link its evidence. Each run's pass rule was written before the run, and nothing was changed after a run because of its outcome. The outcomes are also written down, when they happened, in the DONE notes of [.claude/docs/roadmap/stage-3-agent.md](../../../../.claude/docs/roadmap/stage-3-agent.md).
 
 The stage 3 budget guard counts the originals in `results/agent/`, not these copies. The first runs of A14 and A16 came later, in the task-set runs [20261130T100437Z](../runs/20261130T100437Z/) (smoke) and [20261130T100501Z](../runs/20261130T100501Z/) (S3-14).
 

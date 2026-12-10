@@ -115,7 +115,12 @@ Decisions 31-43 are in `docs/PROJECT.md`. The user chose 32, 34, 35, 36 and 37 o
 - [x] **S4-00 Roadmap and decisions** (Claude). DONE 2026-12-10, reviewed by the user.
   - This file, `00-overview.md`, decisions 31-43 in `PROJECT.md`, and `course-materials/Stage4/homework-4-summary.md`. The assignment was read in Chrome on 2026-12-10.
   - Done when: the user has reviewed the roadmap.
-- [ ] **S4-01 Repo layout for stage 4** (Claude).
+- [x] **S4-01 Repo layout for stage 4** (Claude). DONE 2026-12-10.
+  - `make run-agent` prints the same 16 commands as the old `make run` (with and without `RUNS=1`), and `make run` is a placeholder that exits 1.
+  - The stage 3 report is `docs/reports/stage-3.md`. Its links go through `../../`, and the generated section writes them the same way (`REPORT_UP` in `evals/agent_eval.py`). `make eval-agent REPORT=1` writes into it, leaves the root `REPORT.md` alone and rebuilds `eval.md` byte-identical.
+  - The root `REPORT.md` is the stage 4 skeleton, with no numbers.
+  - The README has a stage 4 row and says stage 4 is in progress; its stage 3 section names `make run-agent` and the moved report. REFLECTION.md and the first-runs README link the moved report.
+  - `make test` (2064, 1 new) and `make lint` pass. No paid calls.
   - Work:
     - `make run-agent` is the old stage 3 `make run`;
     - `REPORT.md` moves with `git mv` to `docs/reports/stage-3.md`, and the scripts that write it point there;

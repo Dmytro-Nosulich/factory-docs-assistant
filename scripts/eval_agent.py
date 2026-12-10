@@ -9,8 +9,9 @@ per request; committed) and evals/results/agent/eval.md (evals/agent_eval.py).
 `--report` rebuilds eval.md from the newest complete run (or `--run DIR`) with no model call:
 every task run is scored again from its saved traces with the task file as it is now. After
 eval.md is written, the headline metrics are printed, the cost per 1000 requests among them
-(S3-15: the last step of `make run`). Whenever eval.md is written, the generated metrics section
-of REPORT.md is rewritten from the same run, with a table of every complete run (S3-16).
+(S3-15: the last step of `make run-agent`). Whenever eval.md is written, the generated metrics
+section of the stage 3 report, docs/reports/stage-3.md, is rewritten from the same run, with a
+table of every complete run (S3-16).
 
 Paid: the agent model, under the stage 3 guard (`[agent] stop_at_usd`), which counts these
 traces and is checked before every request; the MCP server starts for every request.
@@ -47,7 +48,7 @@ from factory_docs.config import ROOT, load_config, load_env
 from factory_docs.retrieval_eval import update_section
 from factory_docs.retriever import IndexNotReady, open_retriever
 
-REPORT = ROOT / "REPORT.md"
+REPORT = ROOT / "docs" / "reports" / "stage-3.md"
 
 
 def print_headline(run: dict) -> None:
@@ -56,7 +57,8 @@ def print_headline(run: dict) -> None:
 
 
 def write_outputs(run: dict, path: Path, tasks: list[AgentTask]) -> None:
-    """eval.md and the generated section of REPORT.md, both from `run` (saved at `path`)."""
+    """eval.md and the generated section of the stage 3 report, both from `run` (saved at
+    `path`)."""
     MD_OUT.write_text(markdown(run, rel(path)), encoding="utf-8")
     print(f"Wrote {rel(MD_OUT)} from {rel(path)}")
     history = [

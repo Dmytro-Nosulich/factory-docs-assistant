@@ -1,13 +1,20 @@
-.PHONY: run run-rag model-info tool-smoke tool agent memory feedback registry mcp-server mcp-call samples cost eval judge eval-gate answer-errors report-summary calibration-answers calibrate-judge run-extraction repair texts parse clean-corpus ingest compare-embeddings compare-rerankers index search ask retrieval-gold-check dev-questions-check test-set-check agent-tasks-check eval-agent agent-errors agent-samples eval-retrieval eval-refusal section-labels golden-check extract-one metrics comparison errors test lint format
+.PHONY: run run-agent run-rag model-info tool-smoke tool agent memory feedback registry mcp-server mcp-call samples cost eval judge eval-gate answer-errors report-summary calibration-answers calibrate-judge run-extraction repair texts parse clean-corpus ingest compare-embeddings compare-rerankers index search ask retrieval-gold-check dev-questions-check test-set-check agent-tasks-check eval-agent agent-errors agent-samples eval-retrieval eval-refusal section-labels golden-check extract-one metrics comparison errors test lint format
 
-# Stage 3 one-command run (S3-15): checks the key and the stage 3 budget, rebuilds the corpus
-# files (no diff: every step is deterministic), the index only when stale and the SDS registry,
-# checks the task set, runs it RUNS times (3 by default; paid, about 15 min), answers the
-# [run] agent_samples as sample dialogs (starting our MCP server like `make agent`), then
-# rebuilds evals/results/agent/eval.md from the new run and prints its metrics, the cost per 1000
-# requests among them. No eval gate: it fails only when a step cannot finish. Each step is a
-# target of its own below. Stage 2: make run-rag. Stage 1: make run-extraction
+# Stage 4 one-command run: the service pipeline, added in S4-22. Until then it only points to the
+# earlier stages' runs (S4-01).
 run:
+	@echo "make run is the stage 4 service pipeline (added in S4-22). Stage 3: make run-agent. Stage 2: make run-rag. Stage 1: make run-extraction." >&2
+	@exit 1
+
+# Stage 3 one-command run (S3-15; was `make run` until S4-01): checks the key and the stage 3
+# budget, rebuilds the corpus files (no diff: every step is deterministic), the index only when
+# stale and the SDS registry, checks the task set, runs it RUNS times (3 by default; paid, about
+# 15 min), answers the [run] agent_samples as sample dialogs (starting our MCP server like
+# `make agent`), then rebuilds evals/results/agent/eval.md and the metrics section of
+# docs/reports/stage-3.md from the new run and prints its metrics, the cost per 1000 requests
+# among them. No eval gate: it fails only when a step cannot finish. Each step is a target of its
+# own below. Stage 2: make run-rag. Stage 1: make run-extraction
+run-agent:
 	uv run python scripts/preflight.py --stage 3
 	$(MAKE) parse clean-corpus ingest
 	uv run python scripts/build_index.py --if-stale
@@ -209,14 +216,16 @@ agent-tasks-check:
 	uv run python scripts/check_agent_tasks.py
 
 # Run the agent task set N times and score it (S3-14); paid, under the stage 3 guard. Writes
-# evals/results/agent/runs/<UTC time>/ (run.json and the traces) and evals/results/agent/eval.md.
+# evals/results/agent/runs/<UTC time>/ (run.json and the traces), evals/results/agent/eval.md and
+# the metrics section of docs/reports/stage-3.md.
 # make eval-agent [RUNS=3] [TASKS=A01,A05]: TASKS runs only those (saved, not used for eval.md).
 # make eval-agent REPORT=1 [RUN=evals/results/agent/runs/<time>]: rebuild eval.md, no model call.
 eval-agent:
 	PYTHONPATH=. uv run python scripts/eval_agent.py $(if $(filter 1,$(REPORT)),--report $(if $(RUN),--run $(RUN)),\
 		$(if $(RUNS),--runs $(RUNS)) $(if $(TASKS),--tasks $(TASKS)))
 
-# Every failed task run of an agent task-set run, for the failure analysis in REPORT.md; no model
+# Every failed task run of an agent task-set run, for the failure analysis in the stage 3 report
+# (docs/reports/stage-3.md); no model
 # calls, no files written (S3-16). RUN=evals/results/agent/runs/<time> (default: the newest complete run)
 agent-errors:
 	PYTHONPATH=. uv run python scripts/agent_errors.py $(if $(RUN),--run $(RUN))

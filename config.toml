@@ -224,7 +224,7 @@ faithfulness_prompt_version = "v1"
 # miss the model refuses (V09). Not R08: the gate would refuse it (docs/ISSUES.md I-010).
 [run]
 sample_questions = ["V02", "V04", "V07", "V09"]
-# One-command run (S3-15): `make run` runs these tasks of evals/agent_tasks.toml once more as
+# One-command run (S3-15): `make run-agent` runs these tasks of evals/agent_tasks.toml once more as
 # sample dialogs (`make agent-samples`), each in a fresh memory store, and prints them as `make
 # agent` does, the MCP server start included (user's choice, 2026-11-30: reuse task IDs). A02: a
 # corpus search in a Spanish SDS; A27: a two-turn session ("And its UN number?"); A22: the MCP

@@ -109,7 +109,7 @@ The by-eye count for `structure` had been 13/15. Decision 19 in [PROJECT.md](.cl
 - a source correction turned a registry answer into a quoted-chunk answer ([trace](evals/results/agent/first_runs/20261130T001057Z.json));
 - a wrong "−20 °C" correction was not adopted. The agent kept −17 °C from the document and said that the correction differs ([trace](evals/results/agent/first_runs/20261130T001114Z.json)).
 
-**Kept honest.** The two memory failures were not tuned away in the prompt. They are tasks A25 and A26 in the task set, they fail in every run of the final evaluation, and [REPORT.md](REPORT.md) analyses them. Its "What to improve next" moves both into code.
+**Kept honest.** The two memory failures were not tuned away in the prompt. They are tasks A25 and A26 in the task set, they fail in every run of the final evaluation, and [the stage 3 report](docs/reports/stage-3.md) analyses them. Its "What to improve next" moves both into code.
 
 **Lesson.** When something must happen, do it in code. A tool the model may call is only a suggestion.
 
@@ -153,12 +153,12 @@ The by-eye count for `structure` had been 13/15. Decision 19 in [PROJECT.md](.cl
 - **Snapshot tests:** when the client gained tools in S3-02, [tests/test_openrouter.py](tests/test_openrouter.py) showed that the stage 1 and 2 request bytes were unchanged.
 - **Live first runs:**
   - Every stage 3 task ran live against pass rules written before the run, and the outcome was recorded unchanged, pass or fail.
-  - The 42 first-run traces are in [evals/results/agent/first_runs/](evals/results/agent/first_runs/README.md), and the fault table in [REPORT.md](REPORT.md) links them.
+  - The 42 first-run traces are in [evals/results/agent/first_runs/](evals/results/agent/first_runs/README.md), and the fault table in [the stage 3 report](docs/reports/stage-3.md) links them.
 - **Clean-clone runs:** `make run` from a fresh clone exited 0 in stage 2 (S2-22) and stage 3 (S3-15).
 - **CI:** [.github/workflows/evals.yml](.github/workflows/evals.yml) runs lint, the tests and the stage 2 pipeline with its eval gate on every push (episode 3).
 - **Reports rebuilt from data:**
   - `make eval-agent REPORT=1` rebuilds the stage 3 tables without a model call.
-  - Tests regenerate the committed tables and pin the numbers quoted in REPORT.md to the committed runs.
+  - Tests regenerate the committed tables and pin the numbers quoted in the stage 3 report to the committed runs.
   - `make agent-tasks-check` grounds every task label in the corpus and the registry.
 
 ## Limits of this review

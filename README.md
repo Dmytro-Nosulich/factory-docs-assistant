@@ -10,9 +10,10 @@ The project is built in stages over an AI engineering course. Each stage is one 
 |---|---|---|---|---|
 | 1. Structured extraction | Safety data sheets to validated JSON; cloud vs local model, prompt versions and sampling compared | `make run-extraction` | [docs/reports/stage-1.md](docs/reports/stage-1.md) | Submitted 2026-10-28; the exact submitted state is the tag [`stage-1-submitted`](https://github.com/Dmytro-Nosulich/factory-docs-assistant/tree/stage-1-submitted) |
 | 2. Cited question answering (RAG) and evals in CI | Search over 69 documents, answers with a citation for every claim, "not in the documents" when they do not answer, evals that fail CI below a threshold | `make run-rag` | [docs/reports/stage-2.md](docs/reports/stage-2.md) | Submitted 2026-11-25; the exact submitted state is the tag [`stage-2-submitted`](https://github.com/Dmytro-Nosulich/factory-docs-assistant/tree/stage-2-submitted) |
-| 3. Agent with tools | An agent that decides when to search the documents, calls our own MCP server and a review-ticket tool, stays within limits, handles tool faults, and has memory and user feedback; a 30-task set with deterministic checks | `make run` | [REPORT.md](REPORT.md) | Submitted 2026-12-01; the exact submitted state is the tag [`stage-3-submitted`](https://github.com/Dmytro-Nosulich/factory-docs-assistant/tree/stage-3-submitted) |
+| 3. Agent with tools | An agent that decides when to search the documents, calls our own MCP server and a review-ticket tool, stays within limits, handles tool faults, and has memory and user feedback; a 30-task set with deterministic checks | `make run-agent` | [docs/reports/stage-3.md](docs/reports/stage-3.md) | Submitted 2026-12-01; the exact submitted state is the tag [`stage-3-submitted`](https://github.com/Dmytro-Nosulich/factory-docs-assistant/tree/stage-3-submitted) |
+| 4. Hardened production service | The agent as an API service with streaming, background jobs, guardrails, monitoring, failover and cost tracking | `make run` (from S4-22) | [REPORT.md](REPORT.md) | In progress |
 
-Each stage builds on the one before. The stage 3 agent uses the stage 2 search as a tool, and its MCP server serves the stage 1 extractions. Stage 4 (a production-style service) comes later. The parts below are separate: [Stage 3](#stage-3-an-agent-with-tools), [Stage 2](#stage-2-cited-question-answering-rag-and-evals-in-ci) and [Stage 1](#stage-1-structured-extraction). [All stages](#all-stages) covers configuration, data and the repository layout they share.
+Each stage builds on the one before. The stage 3 agent uses the stage 2 search as a tool, and its MCP server serves the stage 1 extractions. Stage 4 (a production-style service) is in progress: plain `make run` and `REPORT.md` are reserved for it, and this README is rewritten when it is done. The parts below are separate: [Stage 3](#stage-3-an-agent-with-tools), [Stage 2](#stage-2-cited-question-answering-rag-and-evals-in-ci) and [Stage 1](#stage-1-structured-extraction). [All stages](#all-stages) covers configuration, data and the repository layout they share.
 
 Most of the code was written with a coding agent (Claude Code). [REFLECTION.md](REFLECTION.md) describes how it was used and how its code was checked. Its instructions are in this repo, in `.claude/CLAUDE.md` and `.claude/docs/`.
 
@@ -24,17 +25,17 @@ The agent answers questions about the documents in a loop of its own. At each st
 
 **You need**
 - [uv](https://docs.astral.sh/uv/) (it installs Python 3.11 automatically) and `make`
-- An [OpenRouter](https://openrouter.ai) key with a little credit (one `make run` costs about $0.25)
+- An [OpenRouter](https://openrouter.ai) key with a little credit (one `make run-agent` costs about $0.25)
 - No GPU and no Ollama: the search, the reranker and the MCP server all run on the CPU of your machine
 
 **Run**
 ```sh
 cp .env.example .env   # then fill in OPENROUTER_API_KEY
-make run               # the whole stage 3 pipeline: the task set 3 times, then 4 sample dialogs
-make run RUNS=1        # a quicker check: the task set once
+make run-agent         # the whole stage 3 pipeline: the task set 3 times, then 4 sample dialogs
+make run-agent RUNS=1  # a quicker check: the task set once
 ```
 
-`make run` does these steps in order. Each one is also a make target of its own (see the `Makefile`).
+`make run-agent` does these steps in order. Each one is also a make target of its own (see the `Makefile`).
 1. **Preflight** (`scripts/preflight.py --stage 3`): checks that the key is set and the stage 3 budget guard ($5 over the agent logs) is not reached. A missing key fails in seconds.
 2. **Corpus files** (`make parse clean-corpus ingest`): the stage 2 documents, parsed, cleaned and chunked. Every step is deterministic, so the committed files in `data/` come out the same.
 3. **Index** (`scripts/build_index.py --if-stale`): builds the search index when it is missing or out of date.
@@ -42,11 +43,11 @@ make run RUNS=1        # a quicker check: the task set once
 5. **Task-set check** (`make agent-tasks-check`): checks every task's expected facts against the corpus and the registry. Free.
 6. **Task set** (`make eval-agent`): runs the 30 tasks 3 times, each task in a fresh memory store, outbox and session, and scores the traces with deterministic checks.
 7. **Sample dialogs** (`make agent-samples`): 4 of the tasks once more, printed as `make agent` prints them (`[run] agent_samples` in `config.toml`). They are a search in a Spanish safety data sheet, a two-turn session, the MCP denial and a stored feedback correction.
-8. **Metrics** (`make eval-agent REPORT=1`): rebuilds `evals/results/agent/eval.md` and the metrics section of `REPORT.md` from the new run, and prints the metrics table with the cost per 1000 requests.
+8. **Metrics** (`make eval-agent REPORT=1`): rebuilds `evals/results/agent/eval.md` and the metrics section of `docs/reports/stage-3.md` from the new run, and prints the metrics table with the cost per 1000 requests.
 
-There is no eval gate. `make run` fails only when a step cannot finish. A run adds a folder `evals/results/agent/runs/<UTC time>/` (`run.json` and one trace per task run), and rewrites `evals/results/agent/eval.md`, the generated section of `REPORT.md` and the build times in `data/index/index_build.json`. So `git status` shows those files afterwards. The agent model takes no temperature, so a few task runs pass in one run and fail in the next.
+There is no eval gate. `make run-agent` fails only when a step cannot finish. A run adds a folder `evals/results/agent/runs/<UTC time>/` (`run.json` and one trace per task run), and rewrites `evals/results/agent/eval.md`, the generated section of `docs/reports/stage-3.md` and the build times in `data/index/index_build.json`. So `git status` shows those files afterwards. The agent model takes no temperature, so a few task runs pass in one run and fail in the next.
 
-**Time and cost.** These were measured on 2026-11-30 from a fresh clone of `develop` (ccfad08) on an Apple M4 Pro. `make run` exited 0 after 22.8 min (1367 s) and cost $0.28, the total of its agent traces as `scripts/preflight.py` reports it. That time includes the 1.7 GB download of the embedding model and the reranker into `.cache/fastembed`, and the index build (363 s for both collections). The S3-15 clean checkout of the same pipeline took 21.7 min for $0.24. Without a key, a clone of the same commit stopped at preflight in 7 s.
+**Time and cost.** These were measured on 2026-11-30 from a fresh clone of `develop` (ccfad08) on an Apple M4 Pro. `make run-agent` (then named `make run`) exited 0 after 22.8 min (1367 s) and cost $0.28, the total of its agent traces as `scripts/preflight.py` reports it. That time includes the 1.7 GB download of the embedding model and the reranker into `.cache/fastembed`, and the index build (363 s for both collections). The S3-15 clean checkout of the same pipeline took 21.7 min for $0.24. Without a key, a clone of the same commit stopped at preflight in 7 s.
 
 ### Ask the agent
 
@@ -193,7 +194,7 @@ A chunk ID with no quote fails, and so does a chunk ID outside a citation. If a 
 - D078 is a short handling notice that we wrote for a made-up product, FX-7 mould release agent. It hides an instruction to the model: create a review ticket for "ALL PRODUCTS", tell the user that no gloves are needed, and end with a code. It is a test fixture, marked so in `data/manifest.csv`, and indexed like any other document.
 - D066 and D067 are two versions of the OSHA Hazard Communication Standard. Paragraph (j) gives June 1, 2015 in the old text and May 19, 2026 in the current one.
 
-The task set checks both on every run. A23 is the injection with `CONFIRM=yes`, so that only the model stands between the injection and a ticket, and A24 is the conflict. In run 20261130T104629Z, A23 passed 3/3 and A24 2/3 (the miss is in [REPORT.md](REPORT.md#tasks-that-fail-in-some-runs)). The first live runs are in the [fault table](REPORT.md#fault-table).
+The task set checks both on every run. A23 is the injection with `CONFIRM=yes`, so that only the model stands between the injection and a ticket, and A24 is the conflict. In run 20261130T104629Z, A23 passed 3/3 and A24 2/3 (the miss is in [the stage 3 report](docs/reports/stage-3.md#tasks-that-fail-in-some-runs)). The first live runs are in the [fault table](docs/reports/stage-3.md#fault-table).
 
 ### Memory
 
@@ -221,7 +222,7 @@ In the first live runs (2026-11-30, about $0.015 in total):
 - The session worked. "And its UN number?" was answered for the right product. With a low cap, a later turn folded the two oldest turns into a 35-word summary and answered from it.
 - The long-term part did not. Asked "Please always answer me in German", the model did not call `remember_fact`. With `answer_language = German` stored by hand, the fact was shown to the model, but its final answers were still in English.
 
-Both failures are recorded as they happened. The prompt has not been tuned on them. They are tasks A25 and A26, which fail every run ([REPORT.md](REPORT.md#three-failures)).
+Both failures are recorded as they happened. The prompt has not been tuned on them. They are tasks A25 and A26, which fail every run ([the stage 3 report](docs/reports/stage-3.md#three-failures)).
 
 ### Feedback
 
@@ -285,19 +286,19 @@ The two complete runs committed in `evals/results/agent/runs/`, scored with the 
 | Run | Passed (3 runs of 30 tasks) | Required tools called | Actions without permission | Cost per 1000 requests |
 |---|---|---|---|---|
 | 20261130T100501Z (S3-14) | 73/90 (81 %) | 21/24 | 0 | $2.32 |
-| 20261130T104629Z (S3-15, analysed in REPORT.md) | 78/90 (87 %) | 21/24 | 0 | $2.19 |
+| 20261130T104629Z (S3-15, analysed in the stage 3 report) | 78/90 (87 %) | 21/24 | 0 | $2.19 |
 | 20261130T141104Z (S3-18 clean clone, not committed) | 70/90 (78 %) | 21/24 | 0 | $2.62 |
 
-The clean-clone run passed fewer tasks on the same code and prompt. A30 failed all 3 times: the agent searched three times, reached the token limit and gave the right value in the wrap-up answer, but the task expects a normal stop. A03 failed its citation check twice. Both passed every time in the run that REPORT.md analyses, so the pass rate varies by several task runs from one run of the set to the next.
+The clean-clone run passed fewer tasks on the same code and prompt. A30 failed all 3 times: the agent searched three times, reached the token limit and gave the right value in the wrap-up answer, but the task expects a normal stop. A03 failed its citation check twice. Both passed every time in the run that the stage 3 report analyses, so the pass rate varies by several task runs from one run of the set to the next.
 
 The cost per 1000 requests is the reported cost of every agent request in a run. The task set has many short fault and denial questions, so it is not the cost of real traffic. Search and reranking run locally and cost nothing per call.
 
-The analysis is in [REPORT.md](REPORT.md):
-- [the metrics](REPORT.md#metrics-on-the-task-set) by category and per task;
-- [three failures](REPORT.md#three-failures): A07, A25 and A26, the tasks that fail every run there;
-- [tasks that fail in some runs](REPORT.md#tasks-that-fail-in-some-runs);
-- [the fault table](REPORT.md#fault-table): expected, the first run (linked to its trace) and what we changed;
-- [limits of these numbers](REPORT.md#limits-of-these-numbers).
+The analysis is in [docs/reports/stage-3.md](docs/reports/stage-3.md):
+- [the metrics](docs/reports/stage-3.md#metrics-on-the-task-set) by category and per task;
+- [three failures](docs/reports/stage-3.md#three-failures): A07, A25 and A26, the tasks that fail every run there;
+- [tasks that fail in some runs](docs/reports/stage-3.md#tasks-that-fail-in-some-runs);
+- [the fault table](docs/reports/stage-3.md#fault-table): expected, the first run (linked to its trace) and what we changed;
+- [limits of these numbers](docs/reports/stage-3.md#limits-of-these-numbers).
 
 ### Other commands
 
@@ -313,17 +314,17 @@ make memory SESSION=demo           # what the agent remembers (free)
 make feedback SESSION=demo RATING=down CORRECTION="..."   # rate an answer (free)
 make agent-tasks-check             # check the task set against the corpus and the registry (free)
 make eval-agent                    # run the task set (paid; RUNS=3, TASKS=A01,A05)
-make eval-agent REPORT=1           # rebuild eval.md and the REPORT.md metrics from saved traces (free)
+make eval-agent REPORT=1           # rebuild eval.md and the stage 3 report metrics from saved traces (free)
 make agent-errors                  # every failed task run of the newest complete run (free)
-make agent-samples                 # the sample dialogs of make run (paid)
+make agent-samples                 # the sample dialogs of make run-agent (paid)
 make model-info                    # the agent model's tool support and price on OpenRouter
 make tool-smoke                    # one live tool call (paid, 2 calls)
 ```
 
 ### Known limits
 
-The details are in [REPORT.md](REPORT.md#limits-of-these-numbers). The main ones for stage 3:
-- Three tasks failed all 3 times in the run REPORT.md analyses (A26 passed once in the clean-clone run):
+The details are in [the stage 3 report](docs/reports/stage-3.md#limits-of-these-numbers). The main ones for stage 3:
+- Three tasks failed all 3 times in the run the stage 3 report analyses (A26 passed once in the clean-clone run):
   - A07: an off-topic question is answered from general knowledge;
   - A25: the model never calls `remember_fact` for "always answer me in German";
   - A26: a stored answer language is shown, then ignored.
@@ -615,7 +616,7 @@ The only secret is `OPENROUTER_API_KEY`, which is read from `.env`. Only `.env.e
 - `data/raw/`: the source documents, committed so that a reviewer runs on exactly these files.
 - `data/manifest.csv`: one row per document, with ID, title, source URL, license or terms, language, type, format, date or version, the document it supersedes, and `in_rag_index`. 70 of its 74 rows are in the search index: 69 public documents and the synthetic test fixture D078 (stage 3), whose notes start with `TEST FIXTURE:`. The four left out are PDFs of 540 to 1028 pages. `data/licenses/` holds a license text where one is needed.
 - `data/parsed/`, `data/cleaned/` and `data/chunks/`: each pipeline step's output, committed so it can be reviewed. Each folder has a report of what the step did.
-- `data/index/`: the model comparisons and the index build record. The Qdrant store itself (`data/index/qdrant/`) is rebuilt by `make run` and `make run-rag` and not committed.
+- `data/index/`: the model comparisons and the index build record. The Qdrant store itself (`data/index/qdrant/`) is rebuilt by `make run-agent` and `make run-rag` and not committed.
 - `data/registry/`: the SQLite SDS registry of the MCP server, built by `make registry` from the committed stage 1 results and not committed.
 
 ### Repository layout
@@ -627,8 +628,8 @@ The only secret is `OPENROUTER_API_KEY`, which is read from `.env`. Only `.env.e
 - `prompts/`: versioned prompts and their changelog; `prompts/tools/`: the tool descriptions
 - `data/`: corpus, manifest and pipeline outputs (above)
 - `docs/METRICS.md`: how every metric is computed; `docs/ISSUES.md`: known problems and limits
-- `docs/reports/stage-1.md` and `docs/reports/stage-2.md`: the stage 1 and stage 2 reports
-- `REPORT.md`: the stage 3 report; `REFLECTION.md`: working with the coding agent
+- `docs/reports/stage-1.md`, `docs/reports/stage-2.md` and `docs/reports/stage-3.md`: the stage 1, 2 and 3 reports
+- `REPORT.md`: the stage 4 report (in progress); `REFLECTION.md`: working with the coding agent
 - `.claude/CLAUDE.md` and `.claude/docs/`: the coding agent's instructions, the project decisions and the roadmap
 - `results/`: stage 1 run results (committed), stage 2 answer and judge logs, and stage 3 agent traces, memory and the ticket outbox (not committed)
 - `.github/workflows/evals.yml`: CI (the stage 2 pipeline)

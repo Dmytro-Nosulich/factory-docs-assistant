@@ -1,4 +1,4 @@
-"""Sample dialogs for `make run` (S3-15); scripts/agent_samples.py is the command.
+"""Sample dialogs for `make run-agent` (S3-15); scripts/agent_samples.py is the command.
 
 Each task in `[run] agent_samples` runs once more through `agent_runner.run_task`, the same code
 as the task-set eval: a fresh memory store with the task's seeds, a fresh outbox, the earlier
@@ -8,7 +8,7 @@ counted by the stage 3 guard like every log under results/agent/), so the user's
 in `[memory] dir` is never touched. `ask` prints each request as `make agent` does.
 
 The task's checks are printed for information only: `make eval-agent` measures the pass rate. A
-sample fails `make run` only when it could not be shown: the MCP server did not start, or a
+sample fails `make run-agent` only when it could not be shown: the MCP server did not start, or a
 request ended with a model error.
 """
 

@@ -245,7 +245,7 @@ class JudgeSettings(Settings):
 
 class RunSettings(Settings):
     """The one-command runs: the development questions `make run-rag` answers as samples (S2-15),
-    and the tasks `make run` runs as sample dialogs (S3-15)."""
+    and the tasks `make run-agent` runs as sample dialogs (S3-15)."""
 
     sample_questions: list[str] = Field(min_length=1)  # IDs in evals/dev_questions.toml
     agent_samples: list[str] = Field(min_length=1)  # IDs in evals/agent_tasks.toml

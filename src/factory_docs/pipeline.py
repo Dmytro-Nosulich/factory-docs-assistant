@@ -1,12 +1,12 @@
-"""Helpers for the one-command runs: `make run-rag` (stage 2, S2-15) and `make run` (stage 3,
+"""Helpers for the one-command runs: `make run-rag` (stage 2, S2-15) and `make run-agent` (stage 3,
 S3-15).
 
 Both chain make targets (see the Makefile). `make run-rag`: preflight, parse, clean, chunk,
 index (only when stale), the gold and dev-set checks, the evals, sample answers and the cost
-report. `make run`: preflight, the same corpus and index steps, the registry, the task-set check,
-the task-set eval, sample dialogs and the cost per 1000 requests. This module holds the parts
-with logic in them, so they are unit-tested: what preflight checks, and which development
-questions and tasks are the samples.
+report. `make run-agent`: preflight, the same corpus and index steps, the registry, the
+task-set check, the task-set eval, sample dialogs and the cost per 1000 requests. This module
+holds the parts with logic in them, so they are unit-tested: what preflight checks, and which
+development questions and tasks are the samples.
 """
 
 from collections.abc import Mapping, Sequence
@@ -52,11 +52,11 @@ def sample_questions(ids: Sequence[str], questions: Sequence[DevQuestion]) -> li
 
 
 def agent_preflight_problems(config: Config, env: Mapping[str, str], spent_usd: float) -> list[str]:
-    """What stops `make run` (stage 3) before any slow step; empty when it can go ahead.
+    """What stops `make run-agent` (stage 3) before any slow step; empty when it can go ahead.
 
     spent_usd: the stage 3 logs so far (`agent.spent_on_agent`), against the guard `[agent]
     stop_at_usd` (decision 29). The guard is checked again before every agent request, so a run
-    that reaches it on the way stops there and `make run` fails.
+    that reaches it on the way stops there and `make run-agent` fails.
     """
     problems = key_problems(env)
     limit = config.agent.stop_at_usd

@@ -1,5 +1,5 @@
 """Print one agent request as `make agent` shows it (S3-04 to S3-12; moved here in S3-15, so the
-`make run` sample dialogs print the same lines).
+`make run-agent` sample dialogs print the same lines).
 
 The MCP server start, the answer, each step with its tool calls, review-ticket actions, each
 search, the citation check, the memory shown and written, the session, the stop reason with

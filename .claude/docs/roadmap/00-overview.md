@@ -30,7 +30,12 @@ S4-00 (roadmap and decisions) done 2026-12-10, reviewed by the user:
   - a $5 stage 4 budget;
   - no chunk text in service traces.
 
-Next: S4-01 (repo layout).
+S4-01 (repo layout) done 2026-12-10:
+- `make run-agent` is the stage 3 pipeline, and plain `make run` is a placeholder until S4-22.
+- The stage 3 report is `docs/reports/stage-3.md`, and `make eval-agent REPORT=1` writes into it.
+- The root `REPORT.md` is the stage 4 skeleton, and the README says stage 4 is in progress.
+
+Next: S4-02 (stage 3 eval gate).
 
 ## Stage 3 history (2026-12-01)
 Stage 3 is SUBMITTED (S3-19, 2026-12-01). The assignment (Homework 3, "Agent System", 40 points; deadline 02.12 at 23:59, checkpoint already passed) was read in Chrome and summarized in `course-materials/Stage3/homework-3-summary.md`.
