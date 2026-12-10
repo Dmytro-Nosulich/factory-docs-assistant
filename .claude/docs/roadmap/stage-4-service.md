@@ -266,7 +266,54 @@ Decisions 31-43 are in `docs/PROJECT.md`. The user chose 32, 34, 35, 36 and 37 o
     - the output guardrails run on the full text, and `done` carries their result;
     - a client disconnect cancels the request.
   - Done when: tests read the event sequence, and a `curl -N` command in the README shows live tokens.
-- [ ] **S4-07 Sessions, memory and actions through the API** (Claude).
+- [x] **S4-07 Sessions, memory and actions through the API** (Claude). DONE 2026-12-10.
+  - User's choices:
+    - the ticket tool description v2 (`pending_confirmation`) is for the service only (`[api] create_review_ticket`); the CLI and the stage 3 evals keep v1;
+    - a request in a busy session waits up to `[api] session_wait_s` (60 s), then gets 409 `session_busy` with `Retry-After`;
+    - a limit above the `[agent]` value is 422 (not clamped);
+    - the feedback log is a file, `results/service/feedback.jsonl`.
+  - New dependencies: `redis` (redis-py 8.2, asyncio API) and, for tests only, `fakeredis` 2.41. We use our own session lock (`SET NX PX` plus a token check in `WATCH`/`MULTI`), not redis-py's `Lock`, because that one releases through Lua, which fakeredis runs only with an extra package.
+  - `service/state.py`:
+    - a Redis client is created once in the lifespan (`REDIS_URL` wins over `[api] redis_url`);
+    - keys are `fd:<API key name>:...`, so keys share nothing;
+    - `SessionLock` is held for a whole dialog turn;
+    - `RedisMemory` keeps long-term memory in one hash per key. A request works on a snapshot and writes back only the difference, and an expired entry is deleted only if nobody rewrote it;
+    - a session is one JSON string with a 7-day TTL.
+  - `service/actions.py` (decision 39):
+    - `DeferredTickets` runs the stage 3 checks, then stores a pending action and returns `pending_confirmation`;
+    - `SET NX` on `ticket:<idempotency key>` gives one action per key, and `SET NX` on `decision:<id>` lets only the first decision count;
+    - confirm appends the ticket to `[api] outbox`, and a second confirm is `already_exists`. A confirm after a reject, or a reject after a confirm, is 409;
+    - a pending action expires after 24 h, and a confirmed one is kept;
+    - the request ID hashes the key name and the question.
+  - Stage 3 code, with behaviour unchanged:
+    - `LongTermStore` reads and writes through a backend (`FileEntries` by default);
+    - `session_dict`/`session_from_dict` serialize a session;
+    - `RequestOptions` gained `memory` (`FileMemory` by default), `tickets` and `caller`. `caller` is written to the trace only when set;
+    - `turn_target` and `TargetNotFound` are in `feedback.py`;
+    - `TicketResult.outcome` gained `pending_confirmation`.
+  - Routes:
+    - `/v1/ask` and the stream take `session_id` and `limits`, and their reply adds `session_id`, `turn` and `pending_actions`;
+    - `POST /v1/feedback` takes a session turn or a trace of this key (another key's is 404);
+    - `GET /v1/actions/{id}`, `POST .../confirm` and `POST .../reject`;
+    - `/readyz` checks `redis`;
+    - a Redis failure is 503 `state_unavailable` with `Retry-After`; on the stream it is an `error` event;
+    - the stream takes the session lock before the 200 and releases it when the agent task ends (otherwise the lock's TTL frees it).
+  - Config: `[api] memory_dir` is removed. New keys: `feedback_log`, `redis_url`, `session_ttl_days`, `session_lock_ttl_s` (which must be above `request_timeout_s`), `session_wait_s`, `action_ttl_hours` and `create_review_ticket`.
+  - `make redis` starts a throwaway Redis container until S4-11.
+  - Tests: 70 new, all with no network:
+    - `test_service_sessions.py` (19), which includes two parallel requests in one session keeping both turns, plus a control with the lock switched off that loses one;
+    - `test_service_actions.py` (19);
+    - `test_service_limits.py` (13);
+    - `test_service_feedback.py` (14);
+    - 5 more in `test_service.py`, for Redis down and the config.
+  - `make test` (2250) and `make lint` pass. The stage 1-3 tests are unchanged and pass.
+  - First live run (`make redis`, `make serve` with a throwaway key in the environment, `.env` unchanged; $0.016 in total):
+    - Session `live1`: "What is the flash point of Borvida acetone?" gave −17 °C `[D003]` (2 calls, $0.0014). "And its UN number?" was answered from the history with 1 call: UN 1090 `[D003]`, citations `ok` through the carried sources.
+    - "Please open a review ticket for Borvida acetone, the label is damaged.": the model asked to confirm the reason and the name first, and did not call the tool. Nothing was pending, and no outbox existed. Stage 3 saw the same behaviour. Repeated as session `live2`: turn 1 asked again; turn 2 ("Yes: product Borvida acetone, reason: the label is damaged.") gave one pending action, and the answer said that the ticket waits for confirmation and is not created yet.
+    - The confirm wrote one outbox line (`confirmed_by: api:demo`), a second confirm gave `already_exists`, and a reject after it gave 409 `action_confirmed`.
+    - `limits: {"max_steps": 2}` on "Which gloves do the acetone SDS recommend? Check every acetone SDS." gave a partial answer with stop reason `max_steps`, with D003 glove quotes checked. `max_steps: 50` gave 422.
+    - Feedback down on `live1` turn 1 with "I need the document itself, with a quote." was stored. The same question then quoted the D003 chunk ("Temperatura zapłonu : -17 °C"), but it took 4 calls and stopped at `max_tokens` ($0.0087), so it was marked partial. Noted; nothing was changed.
+    - With Redis stopped: `/readyz` was 503 with `redis: false`, and `/v1/ask` was 503 `state_unavailable` with `Retry-After: 30`. There was no traceback in the server log.
   - Work:
     - `session_id` scoped to the API key;
     - Redis in the lifespan (moved from S4-05, user's choice), with `redis` and `fakeredis` added and a Redis ping in `/readyz`;

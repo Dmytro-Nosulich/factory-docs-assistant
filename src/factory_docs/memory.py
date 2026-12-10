@@ -39,6 +39,10 @@ document facts and are never cited (prompt agent v6).
 Known limits: the files are for one process at a time (no lock); a value the user did say can
 still be written for the wrong key; and the summary is model-written, so it can lose or bend a
 detail (the trace keeps every turn's full answer).
+
+The service (S4-07) keeps the same entries and sessions in Redis instead of files, with a lock
+per session (service.state): `LongTermStore` reads and writes through a backend (`FileEntries`
+here), and a session converts to and from the file's JSON (`session_dict`, `session_from_dict`).
 """
 
 import json
@@ -48,7 +52,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Protocol
 
 from pydantic import BaseModel, ConfigDict, StringConstraints, create_model
 
@@ -137,24 +141,63 @@ def entry_dict(entry: Entry) -> dict:
     return data
 
 
-class LongTermStore:
-    """long_term.json: `{"entries": [...]}`, one entry per key. Loading drops expired entries
-    and rewrites the file; `dropped` keeps what the first load removed, for the trace."""
+class EntryBackend(Protocol):
+    """Where a LongTermStore keeps its entries (S4-07): a file for the CLI, a snapshot of a
+    Redis hash for the service (service.state). location: what the trace shows."""
 
-    def __init__(self, path: Path, clock: Clock = utc_now):
+    location: str
+
+    def read(self) -> list[Entry]: ...
+
+    def write(self, entries: list[Entry]) -> None: ...
+
+
+class FileEntries:
+    """long_term.json: `{"entries": [...]}` (the stage 3 store)."""
+
+    def __init__(self, path: Path):
         self.path = path
-        self.clock = clock
-        self.dropped: list[Entry] = []
-        self.entries = self.load()
+        self.location = shown(path)
 
-    def _read(self) -> list[Entry]:
+    def read(self) -> list[Entry]:
         if not self.path.exists():
             return []
         data = json.loads(self.path.read_text(encoding="utf-8"))
         return [Entry(**e) for e in data.get("entries", [])]
 
-    def _write(self, entries: list[Entry]) -> None:
+    def write(self, entries: list[Entry]) -> None:
         write_json(self.path, {"entries": [entry_dict(e) for e in entries]})
+
+
+class LongTermStore:
+    """One entry per key. Loading drops expired entries and writes the rest back; `dropped`
+    keeps what the first load removed, for the trace. path: long_term.json (the stage 3 file);
+    S4-07: or another backend (path None)."""
+
+    def __init__(
+        self,
+        path: Path | None = None,
+        clock: Clock = utc_now,
+        *,
+        backend: EntryBackend | None = None,
+    ):
+        if (path is None) == (backend is None):
+            raise ValueError("give a path or a backend")
+        self.path = path
+        self.backend: EntryBackend = backend or FileEntries(path)
+        self.clock = clock
+        self.dropped: list[Entry] = []
+        self.entries = self.load()
+
+    @property
+    def location(self) -> str:
+        return self.backend.location
+
+    def _read(self) -> list[Entry]:
+        return self.backend.read()
+
+    def _write(self, entries: list[Entry]) -> None:
+        self.backend.write(entries)
 
     def load(self) -> list[Entry]:
         """The entries that have not expired; expired ones are removed from the file."""
@@ -353,12 +396,20 @@ class Turn:
 
 @dataclass
 class Session:
+    """path: sessions/<name>.json (the stage 3 file), or None for a session the caller stores
+    elsewhere (S4-07: Redis), which names itself in `label` for the trace."""
+
     name: str
-    path: Path
+    path: Path | None
     summary: str | None = None
     turns: list[Turn] = field(default_factory=list)
     folded: int = 0  # turns folded into the summary or dropped so far
     created_at: str | None = None
+    label: str | None = None
+
+    @property
+    def location(self) -> str:
+        return self.label or shown(self.path)
 
     def history(self) -> list[dict]:
         return [m for t in self.turns for m in t.messages()]
@@ -375,25 +426,47 @@ class Session:
         return self.folded + len(self.turns) + 1
 
     def save(self) -> None:
-        write_json(
-            self.path,
-            {
-                "name": self.name,
-                "created_at": self.created_at,
-                "summary": self.summary,
-                "folded": self.folded,
-                "turns": [asdict(t) for t in self.turns],
-            },
-        )
+        if self.path is None:
+            raise ValueError(f"session {self.name!r} has no file; its caller stores it")
+        write_json(self.path, session_dict(self))
 
 
-def session_path(memory_dir: Path, name: str) -> Path:
+def session_dict(session: Session) -> dict:
+    """A session as JSON: the file's content, and the value the service stores (S4-07)."""
+    return {
+        "name": session.name,
+        "created_at": session.created_at,
+        "summary": session.summary,
+        "folded": session.folded,
+        "turns": [asdict(t) for t in session.turns],
+    }
+
+
+def session_from_dict(
+    name: str, data: dict, path: Path | None = None, label: str | None = None
+) -> Session:
+    return Session(
+        name=name,
+        path=path,
+        summary=data.get("summary"),
+        turns=[Turn(**t) for t in data.get("turns", [])],
+        folded=data.get("folded", 0),
+        created_at=data.get("created_at"),
+        label=label,
+    )
+
+
+def check_session_name(name: str) -> str:
     if not SESSION_NAME.match(name):
         raise ValueError(
             f"session name {name!r}: use letters, digits, - and _ (up to 64, not starting with "
             "- or _)"
         )
-    return memory_dir / SESSIONS / f"{name}.json"
+    return name
+
+
+def session_path(memory_dir: Path, name: str) -> Path:
+    return memory_dir / SESSIONS / f"{check_session_name(name)}.json"
 
 
 def load_session(memory_dir: Path, name: str, clock: Clock = utc_now) -> Session:
@@ -402,14 +475,7 @@ def load_session(memory_dir: Path, name: str, clock: Clock = utc_now) -> Session
     if not path.exists():
         return Session(name, path, created_at=stamp(clock()))
     data = json.loads(path.read_text(encoding="utf-8"))
-    return Session(
-        name=name,
-        path=path,
-        summary=data.get("summary"),
-        turns=[Turn(**t) for t in data.get("turns", [])],
-        folded=data.get("folded", 0),
-        created_at=data.get("created_at"),
-    )
+    return session_from_dict(name, data, path)
 
 
 def turn_sources(run: AgentRun, carried: Seen) -> dict:
@@ -560,7 +626,7 @@ def memory_block(
 
 
 def memory_context(
-    memory_dir: Path,
+    memory_dir: Path | str,
     store: LongTermStore,
     writer: MemoryWriter,
     session: Session | None = None,
@@ -568,12 +634,13 @@ def memory_context(
     max_corrections: int | None = None,
 ) -> MemoryContext:
     """What memory brings to one request, with the trace's `memory` section. max_corrections
-    caps the corrections shown (`[memory] max_corrections_shown`; None: all)."""
+    caps the corrections shown (`[memory] max_corrections_shown`; None: all). memory_dir: the
+    folder, or what another backend calls its place (S4-07)."""
     carried = session.carried() if session else Seen()
     record = {
-        "dir": shown(memory_dir),
+        "dir": memory_dir if isinstance(memory_dir, str) else shown(memory_dir),
         "long_term": {
-            "path": shown(store.path),
+            "path": store.location,
             "facts_shown": [entry_dict(e) for e in store.entries if e.kind == "fact"],
             "corrections_shown": [
                 entry_dict(e) for e in corrections_shown(store.entries, max_corrections)
@@ -587,7 +654,7 @@ def memory_context(
     if session is not None:
         record["session"] = {
             "name": session.name,
-            "path": shown(session.path),
+            "path": session.location,
             "turn": session.next_n(),
             "kept_turns": [t.n for t in session.turns],
             "summary_shown": session.summary is not None,

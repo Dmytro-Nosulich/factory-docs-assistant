@@ -67,7 +67,7 @@ def terminal(events) -> tuple[str, dict]:
 
 
 def test_steps_tools_and_tokens_arrive_before_done(tmp_path):
-    answer = "I could not open the ticket; ask the safety team."
+    answer = "The ticket waits for your confirmation."
     client = ScriptedClient([tool_turn(TICKET, cost_usd=0.001), text_turn(answer, cost_usd=0.002)])
     response, events = stream(build(tmp_path, client), "Open a review ticket for RM 110.")
 
@@ -91,8 +91,9 @@ def test_steps_tools_and_tokens_arrive_before_done(tmp_path):
     assert done["guardrails"] == {"citations": "none", "flag": None, "blocked": False}
     assert done["model_calls"] == 2 and done["cost_usd"] == pytest.approx(0.003)
     assert done["trace_id"] == response.headers["X-Trace-Id"]
+    assert [a["product_name"] for a in done["pending_actions"]] == ["RM 110"]  # S4-07
     trace = trace_of(tmp_path, done["trace_id"])
-    assert trace["answer"] == answer and trace["actions"][0]["action"] == "declined"
+    assert trace["answer"] == answer and trace["actions"][0]["action"] == "deferred"
     assert not (tmp_path / "service" / "outbox.jsonl").exists()
 
 

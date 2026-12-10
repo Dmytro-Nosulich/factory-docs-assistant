@@ -6,6 +6,7 @@ Every error body is `{"error": {"code", "message", "details"}, "trace_id"}`, wit
 - a request that does not match its schema: 422 `invalid_request`, with Pydantic's errors in
   `details` (location, message and type only: never the input, which may hold personal data);
 - Starlette's own HTTP errors (404 for an unknown path, 405 for a wrong method);
+- Redis down or failing (S4-07): 503 `state_unavailable` with `Retry-After`, logged on the server;
 - anything else: 500 `internal_error`, logged on the server with its traceback. The client gets
   the envelope only, never the traceback or Starlette's plain-text page.
 """
@@ -15,6 +16,7 @@ import logging
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from redis.exceptions import RedisError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 log = logging.getLogger("factory_docs.service")
@@ -22,6 +24,7 @@ log = logging.getLogger("factory_docs.service")
 TRACE_HEADER = "X-Trace-Id"
 HTTP_CODES = {404: "not_found", 405: "method_not_allowed"}
 INTERNAL_MESSAGE = "Something went wrong on our side; quote the trace_id."
+STATE_MESSAGE = "The session and memory store is unavailable; try again later."
 
 
 class ApiError(Exception):
@@ -94,6 +97,14 @@ async def http_error(request: Request, exc: StarletteHTTPException) -> JSONRespo
     return error_response(request, exc.status_code, code, str(exc.detail), headers=exc.headers)
 
 
+async def state_unavailable(request: Request, exc: RedisError) -> JSONResponse:
+    log.error("Redis failed, trace_id=%s: %r", trace_id_of(request), exc)
+    retry = str(request.app.state.services.config.api.retry_after_s)
+    return error_response(
+        request, 503, "state_unavailable", STATE_MESSAGE, headers={"Retry-After": retry}
+    )
+
+
 async def internal_error(request: Request, exc: Exception) -> JSONResponse:
     log.error(
         "unhandled error, trace_id=%s",
@@ -107,4 +118,5 @@ def add_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(ApiError, api_error)
     app.add_exception_handler(RequestValidationError, invalid_request)
     app.add_exception_handler(StarletteHTTPException, http_error)
+    app.add_exception_handler(RedisError, state_unavailable)
     app.add_exception_handler(Exception, internal_error)

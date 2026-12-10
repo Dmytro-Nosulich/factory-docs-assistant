@@ -9,34 +9,46 @@ so far, for the stage 4 guard (decision 42). Every request then shares them.
 
 Routes:
 - `POST /v1/ask` (X-API-Key): one agent request, `agent_request.ask_agent` as `make agent` runs
-  it, with the key's groups, no ticket writes (the `AlwaysNo` policy until S4-07 adds `defer`), a
-  memory dir per key under `[api] memory_dir`, and a trace in `[api] traces_dir` named after the
-  request's trace ID. The reply carries the output checks (service.output_checks, S4-06);
+  it, with the key's groups and a trace in `[api] traces_dir` named after the request's trace
+  ID. The reply carries the output checks (service.output_checks, S4-06). S4-07:
+  - memory and sessions live in Redis per API key (service.state). With `session_id` the
+    request is a dialog turn, and the session's lock is held for the whole request, so two
+    parallel requests in one session run one after the other (the second waits up to
+    `[api] session_wait_s`, then gets 409 `session_busy`);
+  - `limits` may lower the `[agent]` limits, never raise them (422);
+  - a review ticket is deferred (service.actions): the reply lists it in `pending_actions`;
 - `POST /v1/ask/stream` (X-API-Key, S4-06): the same request, answered as server-sent events
   (`step`, `tool`, `token`, then one `done` or `error`; service.streaming). The checks before
   the agent runs (key, schema, length, guard, index) are still plain HTTP errors; after the 200
   a failure is an `error` event with the same envelope. A client that disconnects cancels the
   request, and a small trace of what it did and cost is saved;
+- `POST /v1/feedback` (S4-07): rate an earlier answer of this key (a session turn or a trace),
+  as `make feedback` does; a down rating becomes a correction in the key's long-term memory;
+- `GET /v1/actions/{id}`, `POST /v1/actions/{id}/confirm` and `/reject` (S4-07, decision 39):
+  the user's decision on a pending review ticket; only confirm writes it;
 - `GET /healthz`: the process is up (no checks);
 - `GET /readyz`: the lifespan finished, the index is open, the registry file exists, the model key
-  is set and the guard is not reached; 503 with each check when one fails. No model call.
+  is set, the guard is not reached and Redis answers a PING; 503 with each check when one fails.
+  No model call.
 
 Every response carries `X-Trace-Id` (decision 36); a failure is the envelope of
 factory_docs.service.errors. A model failure is not raised by the agent loop: the run ends with
 `stop_reason = "model_error"`, and the route turns that into 503 `model_unavailable` with
 `Retry-After` (decision 40 adds a fallback model before that point, S4-15).
 
-The model client, the retriever and the MCP server start are FastAPI dependencies, so tests
-replace them with `app.dependency_overrides` (a scripted model, no network). Local Qdrant locks
+The model client, the retriever, Redis and the MCP server start are FastAPI dependencies, so
+tests replace them with `app.dependency_overrides` (a scripted model, fakeredis, no network).
+A Redis failure is 503 `state_unavailable` with `Retry-After`. Local Qdrant locks
 its folder, so one process serves the index: run one uvicorn worker until S4-11 adds the Qdrant
 server (decision 34).
 """
 
 import asyncio
+import json
 import logging
 import os
 from collections.abc import AsyncIterator, Callable, Sequence
-from contextlib import AbstractAsyncContextManager, AsyncExitStack, asynccontextmanager
+from contextlib import AbstractAsyncContextManager, AsyncExitStack, asynccontextmanager, nullcontext
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -45,37 +57,56 @@ from uuid import uuid4
 
 from fastapi import Depends, FastAPI, Request
 from fastapi.responses import JSONResponse, StreamingResponse
+from redis.asyncio import Redis
+from redis.exceptions import RedisError
 from starlette.datastructures import MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from factory_docs.agent import AgentRun, Limits, logs_under, save_trace, spent_in
-from factory_docs.agent_request import RequestOptions, ask_agent, mcp_connection
+from factory_docs.agent_request import RequestOptions, RequestResult, ask_agent, mcp_connection
 from factory_docs.clients import make_async_client
 from factory_docs.config import ROOT, Config, load_config, load_env
+from factory_docs.feedback import (
+    FeedbackError,
+    TargetNotFound,
+    record_feedback,
+    trace_target,
+    turn_target,
+)
 from factory_docs.mcp_client import McpStartError
 from factory_docs.retriever import IndexNotReady, Retriever, open_retriever
-from factory_docs.review_tickets import AlwaysNo
+from factory_docs.review_tickets import Outbox
+from factory_docs.service.actions import ActionStore, DeferredTickets, service_request_id, status_of
 from factory_docs.service.auth import ENV_NAME, Caller, KeyRing, parse_api_keys, require_key
 from factory_docs.service.errors import (
     INTERNAL_MESSAGE,
+    STATE_MESSAGE,
     TRACE_HEADER,
     ApiError,
     add_error_handlers,
 )
 from factory_docs.service.output_checks import output_checks
 from factory_docs.service.schemas import (
+    ActionResponse,
     AskRequest,
     AskResponse,
     ErrorBody,
     ErrorDetail,
+    FeedbackRequest,
+    FeedbackResponse,
+    FeedbackStored,
     Health,
+    LimitsIn,
+    PendingAction,
     StreamError,
 )
+from factory_docs.service.state import Keys, RedisMemory, SessionLock, open_redis
 from factory_docs.service.streaming import SSE_HEADERS, Tally, event_stream
 
 log = logging.getLogger("factory_docs.service")
 
 ConnectMcp = Callable[[Config, Sequence[str]], AbstractAsyncContextManager]
+PING_TIMEOUT_S = 1.0
 
 
 @dataclass
@@ -88,6 +119,7 @@ class Services:
     keys: KeyRing
     client: object | None = None
     retriever: Retriever | None = None
+    redis: Redis | None = None
     index_error: str | None = None
     ready: bool = False
     spent_usd: float = 0.0
@@ -138,6 +170,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             log.warning("index not ready: %s", e)
         results = services.path(config.api.results_dir)
         services.spent_usd = await asyncio.to_thread(lambda: spent_in(logs_under(results)))
+        services.redis = open_redis(config)  # connects on first use; /readyz pings it
+        stack.push_async_callback(services.redis.aclose)
         services.ready = True
         try:
             yield
@@ -145,6 +179,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             services.ready = False
     services.client = None
     services.retriever = None
+    services.redis = None
 
 
 def get_services(request: Request) -> Services:
@@ -169,6 +204,16 @@ def get_retriever(services: ServicesDep) -> Retriever | None:
     return services.retriever
 
 
+def get_redis(services: ServicesDep) -> Redis:
+    """The Redis client opened in the lifespan (S4-07); tests override it with fakeredis."""
+    if services.redis is None:
+        raise ApiError(503, "not_ready", "The service is starting; try again shortly.", None, 5)
+    return services.redis
+
+
+RedisDep = Annotated[Redis, Depends(get_redis)]
+
+
 def get_mcp_connect() -> ConnectMcp:
     """How a request starts our MCP server (the SDS registry); tests override it."""
     return mcp_connection
@@ -177,7 +222,7 @@ def get_mcp_connect() -> ConnectMcp:
 def create_app(config: Config | None = None, api_keys: dict[str, str] | None = None) -> FastAPI:
     """The app. config: default config.toml. api_keys: name: secret; default `API_KEYS` from the
     environment or .env (a test passes its own, so .env is not read)."""
-    config = config or load_config()
+    config = service_config(config or load_config())
     if api_keys is None:
         load_env()
         api_keys = parse_api_keys(os.environ.get(ENV_NAME, ""), config)
@@ -187,6 +232,8 @@ def create_app(config: Config | None = None, api_keys: dict[str, str] | None = N
         lifespan=lifespan,
         responses={
             401: {"model": ErrorBody},
+            404: {"model": ErrorBody},
+            409: {"model": ErrorBody},
             422: {"model": ErrorBody},
             500: {"model": ErrorBody},
             503: {"model": ErrorBody},
@@ -199,20 +246,32 @@ def create_app(config: Config | None = None, api_keys: dict[str, str] | None = N
     return app
 
 
+def service_config(config: Config) -> Config:
+    """The config the service runs with: the ticket tool described by `[api]
+    create_review_ticket` (v2 has `pending_confirmation`; the CLI keeps `[tools]`)."""
+    version = config.api.create_review_ticket
+    if config.tools.create_review_ticket == version:
+        return config
+    tools = config.tools.model_copy(update={"create_review_ticket": version})
+    return config.model_copy(update={"tools": tools})
+
+
 def add_routes(app: FastAPI) -> None:
     @app.get("/healthz", response_model=Health)
     async def healthz() -> Health:
         return Health(status="ok")
 
     @app.get("/readyz", response_model=Health, responses={503: {"model": Health}})
-    async def readyz(services: ServicesDep):
+    async def readyz(services: ServicesDep, request: Request):
         config = services.config
+        redis = get_override(request, get_redis, services.redis)
         checks = {
             "started": services.ready,
             "index": services.retriever is not None,
             "registry": services.path(config.registry.database).exists(),
             "model_key": bool(os.environ.get("OPENROUTER_API_KEY")),
             "budget": services.spent_usd < config.api.stop_at_usd,
+            "redis": await redis_up(redis),
         }
         ok = all(checks.values())
         body = Health(status="ok" if ok else "not_ready", checks=checks)
@@ -226,21 +285,23 @@ def add_routes(app: FastAPI) -> None:
         services: ServicesDep,
         client: Annotated[object, Depends(get_model_client)],
         retriever: Annotated[Retriever | None, Depends(get_retriever)],
+        redis: RedisDep,
         connect: Annotated[ConnectMcp, Depends(get_mcp_connect)],
     ) -> AskResponse:
         config = services.config
         trace_id = request.state.trace_id
         check_request(body, services)
-        opts = request_options(services, caller, trace_id)
-        try:
-            result = await ask_agent(body.question, config, client, retriever, opts, connect)
-        except McpStartError as e:
-            raise mcp_error(e, config, trace_id) from e
+        opts = request_options(services, caller, trace_id, body, redis)
+        async with session_lock(services, redis, caller, body.session_id) or nullcontext():
+            try:
+                result = await ask_agent(body.question, config, client, retriever, opts, connect)
+            except McpStartError as e:
+                raise mcp_error(e, config, trace_id) from e
         run = result.run
         services.spent_usd += run.cost_usd
         if (error := run_error(run, config, trace_id)) is not None:
             raise error
-        return answer_of(run, trace_id)
+        return answer_of(result, trace_id, body.session_id)
 
     @app.post(
         "/v1/ask/stream",
@@ -262,23 +323,35 @@ def add_routes(app: FastAPI) -> None:
         services: ServicesDep,
         client: Annotated[object, Depends(get_model_client)],
         retriever: Annotated[Retriever | None, Depends(get_retriever)],
+        redis: RedisDep,
         connect: Annotated[ConnectMcp, Depends(get_mcp_connect)],
     ) -> StreamingResponse:
         config = services.config
         trace_id = request.state.trace_id
         check_request(body, services)  # before the 200: these are plain HTTP errors
-        opts = request_options(services, caller, trace_id)
+        opts = request_options(services, caller, trace_id, body, redis)
+        lock = session_lock(services, redis, caller, body.session_id)
+        if lock is not None:
+            # Before the 200, so a busy session is a plain 409. If the stream never starts
+            # (the client left at once), the lock expires after [api] session_lock_ttl_s.
+            await lock.acquire()
 
         async def run(on_event):
-            return await ask_agent(
-                body.question, config, client, retriever, opts, connect, on_event
-            )
+            try:
+                return await ask_agent(
+                    body.question, config, client, retriever, opts, connect, on_event
+                )
+            finally:
+                if lock is not None:
+                    await lock.release()
 
         def finish(result, error: BaseException | None, tally: Tally) -> tuple[str, dict]:
             if error is not None:
                 services.spent_usd += tally.cost_usd
                 if isinstance(error, McpStartError):
                     api_error = mcp_error(error, config, trace_id)
+                elif isinstance(error, RedisError):
+                    api_error = state_error(error, config, trace_id)
                 else:
                     log.error(
                         "unhandled error in a stream, trace_id=%s",
@@ -292,7 +365,7 @@ def add_routes(app: FastAPI) -> None:
             services.spent_usd += run_.cost_usd
             if (api_error := run_error(run_, config, trace_id)) is not None:
                 return "error", error_event(api_error, trace_id)
-            return "done", answer_of(run_, trace_id).model_dump()
+            return "done", answer_of(result, trace_id, body.session_id).model_dump()
 
         def stopped(tally: Tally) -> None:
             services.spent_usd += tally.cost_usd
@@ -310,10 +383,85 @@ def add_routes(app: FastAPI) -> None:
             headers=SSE_HEADERS,
         )
 
+    @app.post("/v1/feedback", response_model=FeedbackResponse)
+    async def feedback(
+        body: FeedbackRequest,
+        caller: Annotated[Caller, Depends(require_key)],
+        services: ServicesDep,
+        redis: RedisDep,
+    ) -> FeedbackResponse:
+        config = services.config
+        memory = memory_for(services, redis, caller)
+        try:
+            if body.session_id is not None:
+                session = await memory.find_session(body.session_id)
+                if session is None:
+                    raise TargetNotFound(f"session {body.session_id!r} has no turns to rate")
+                target = turn_target(session, body.turn)
+            else:
+                target = own_trace(services, caller, body.trace_id)
+            store = await memory.load_store()
+            record = await asyncio.to_thread(
+                record_feedback,
+                store,
+                services.path(config.api.feedback_log),
+                target,
+                body.rating,
+                body.correction,
+                config,
+                via=f"api:{caller.name}",
+            )
+        except TargetNotFound as e:
+            raise ApiError(404, "not_found", str(e)) from e
+        except FeedbackError as e:
+            raise ApiError(422, "invalid_feedback", str(e)) from e
+        await memory.save_store(store)
+        stored = record["stored"]
+        return FeedbackResponse(
+            rating=body.rating,
+            session_id=target.source.get("session"),
+            turn=target.source.get("turn"),
+            trace_id=body.trace_id,
+            stored=FeedbackStored(**stored) if stored else None,
+        )
+
+    @app.get("/v1/actions/{action_id}", response_model=ActionResponse)
+    async def get_action(
+        action_id: str,
+        caller: Annotated[Caller, Depends(require_key)],
+        services: ServicesDep,
+        redis: RedisDep,
+    ) -> ActionResponse:
+        action = await actions_for(services, redis, caller).found(action_id)
+        return action_response(action)
+
+    @app.post("/v1/actions/{action_id}/confirm", response_model=ActionResponse)
+    async def confirm_action(
+        action_id: str,
+        caller: Annotated[Caller, Depends(require_key)],
+        services: ServicesDep,
+        redis: RedisDep,
+    ) -> ActionResponse:
+        action, outcome = await actions_for(services, redis, caller).confirm(action_id)
+        log.info("action %s confirmed by %s: %s", action_id, caller.name, outcome)
+        return action_response(action, outcome)
+
+    @app.post("/v1/actions/{action_id}/reject", response_model=ActionResponse)
+    async def reject_action(
+        action_id: str,
+        caller: Annotated[Caller, Depends(require_key)],
+        services: ServicesDep,
+        redis: RedisDep,
+    ) -> ActionResponse:
+        action, outcome = await actions_for(services, redis, caller).reject(action_id)
+        log.info("action %s rejected by %s", action_id, caller.name)
+        return action_response(action, outcome)
+
 
 def check_request(body: AskRequest, services: Services) -> None:
     """The checks a request passes before the agent runs (the schema has already passed):
-    the question's length (`[api] max_question_chars`) and the stage 4 guard."""
+    the question's length (`[api] max_question_chars`), the request's limits (never above the
+    `[agent]` limits, S4-07) and the stage 4 guard."""
     config = services.config
     limit = config.api.max_question_chars
     if len(body.question) > limit:
@@ -323,24 +471,120 @@ def check_request(body: AskRequest, services: Services) -> None:
             "type": "string_too_long",
         }
         raise ApiError(422, "invalid_request", "The question is too long.", [detail])
+    if details := limits_above_config(body.limits, Limits.from_config(config)):
+        message = "A request may lower the server's limits, never raise them; see details."
+        raise ApiError(422, "invalid_request", message, details)
     if services.spent_usd >= config.api.stop_at_usd:
         message = "The service has reached its spending limit; the operator must raise it."
         raise ApiError(503, "budget_exhausted", message)
 
 
-def request_options(services: Services, caller: Caller, trace_id: str) -> RequestOptions:
-    """One API request as `ask_agent` runs it: the key's groups, no ticket writes (`AlwaysNo`
-    until S4-07 adds `defer`), a memory dir per key, the trace named after the trace ID."""
+def limits_above_config(limits: LimitsIn | None, server: Limits) -> list[dict]:
+    """A 422 detail for each requested limit above the server's."""
+    if limits is None:
+        return []
+    return [
+        {
+            "loc": ["body", "limits", name],
+            "msg": f"Input should be at most {getattr(server, name)} (the server's limit)",
+            "type": "less_than_equal",
+        }
+        for name, value in limits.model_dump(exclude_none=True).items()
+        if value > getattr(server, name)
+    ]
+
+
+def request_limits(config: Config, limits: LimitsIn | None) -> Limits:
+    server = Limits.from_config(config)
+    return server.with_overrides(**limits.model_dump()) if limits else server
+
+
+def memory_for(services: Services, redis: Redis, caller: Caller) -> RedisMemory:
+    days = services.config.api.session_ttl_days
+    return RedisMemory(redis, Keys(caller.name), days * 86400)
+
+
+def actions_for(services: Services, redis: Redis, caller: Caller) -> ActionStore:
+    api = services.config.api
+    outbox = Outbox(services.path(api.outbox))
+    return ActionStore(redis, Keys(caller.name), api.action_ttl_hours * 3600, outbox, caller.name)
+
+
+def session_lock(
+    services: Services, redis: Redis, caller: Caller, session_id: str | None
+) -> SessionLock | None:
+    """The lock of a dialog turn, or None for a request with no session."""
+    if session_id is None:
+        return None
+    api = services.config.api
+    key = Keys(caller.name).lock(session_id)
+    return SessionLock(redis, key, api.session_lock_ttl_s, api.session_wait_s, api.retry_after_s)
+
+
+def request_options(
+    services: Services, caller: Caller, trace_id: str, body: AskRequest, redis: Redis
+) -> RequestOptions:
+    """One API request as `ask_agent` runs it: the key's groups, its limits, memory and session
+    in Redis, a deferred ticket handler (decision 39), the trace named after the trace ID."""
     config = services.config
+    store = actions_for(services, redis, caller)
+    tickets = DeferredTickets(
+        store.outbox,
+        service_request_id(caller.name, body.question),
+        body.question,
+        store,
+        trace_id,
+    )
     return RequestOptions(
-        limits=Limits.from_config(config),
-        confirm=AlwaysNo(),
+        limits=request_limits(config, body.limits),
+        confirm=tickets.confirm,
         groups=caller.groups,
-        memory_dir=services.path(config.api.memory_dir) / caller.name,
-        outbox=services.path(config.api.outbox),
+        session=body.session_id,
+        outbox=store.outbox.path,
         traces_dir=services.path(config.api.traces_dir),
         trace_name=trace_id,
+        memory=memory_for(services, redis, caller),
+        tickets=tickets,
+        caller=caller.name,
     )
+
+
+def own_trace(services: Services, caller: Caller, trace_id: str):
+    """The feedback target of a request this API key made (another key's trace is 404, so
+    whether it exists is not given away)."""
+    path = services.path(services.config.api.traces_dir) / f"{trace_id}.json"
+    try:
+        trace = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        trace = None
+    if not isinstance(trace, dict) or trace.get("caller") != caller.name:
+        raise TargetNotFound(f"no request {trace_id} for this API key")
+    return trace_target(path)
+
+
+def action_response(action: dict, outcome: str | None = None) -> ActionResponse:
+    fields = {k: action.get(k) for k in ActionResponse.model_fields if k in action}
+    return ActionResponse(**fields, status=status_of(action), outcome=outcome)
+
+
+async def redis_up(redis: Redis | None) -> bool:
+    if redis is None:
+        return False
+    try:
+        return bool(await asyncio.wait_for(redis.ping(), PING_TIMEOUT_S))
+    except (RedisError, OSError, TimeoutError):
+        return False
+
+
+def get_override(request: Request, dependency: Callable, default):
+    """A dependency's test override, called by hand (/readyz must not fail when it is down)."""
+    override = request.app.dependency_overrides.get(dependency)
+    return override() if override is not None else default
+
+
+def state_error(error: RedisError, config: Config, trace_id: str) -> ApiError:
+    log.error("Redis failed, trace_id=%s: %r", trace_id, error)
+    return ApiError(503, "state_unavailable", STATE_MESSAGE, None, config.api.retry_after_s)
 
 
 def mcp_error(error: McpStartError, config: Config, trace_id: str) -> ApiError:
@@ -359,7 +603,10 @@ def run_error(run: AgentRun, config: Config, trace_id: str) -> ApiError | None:
     return ApiError(503, "model_unavailable", message, None, config.api.retry_after_s)
 
 
-def answer_of(run: AgentRun, trace_id: str) -> AskResponse:
+def answer_of(result: RequestResult, trace_id: str, session_id: str | None) -> AskResponse:
+    run = result.run
+    session = (run.trace.get("memory") or {}).get("session") or {}
+    pending = getattr(result.tickets, "pending", [])
     return AskResponse(
         trace_id=trace_id,
         answer=run.answer,
@@ -371,6 +618,11 @@ def answer_of(run: AgentRun, trace_id: str) -> AskResponse:
         tokens=run.tokens,
         cost_usd=round(run.cost_usd, 8),
         elapsed_s=run.elapsed_s,
+        session_id=session_id,
+        turn=session.get("turn") if session_id else None,
+        pending_actions=[
+            PendingAction(**{k: a[k] for k in PendingAction.model_fields}) for a in pending
+        ],
     )
 
 

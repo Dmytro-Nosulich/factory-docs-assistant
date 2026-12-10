@@ -25,6 +25,10 @@ and no terminal at all, means no), `yes` and `no` are for evals and tests.
 
 Known limits: the outbox is a local file for one process at a time (no lock); and the time a
 person takes to answer counts against the request timeout (tools.py).
+
+The service (S4-07, decision 39) has no terminal: `service.actions.DeferredTickets` runs steps 1
+and 2 the same way, then stores a pending action in Redis and returns `pending_confirmation`; a
+confirm endpoint writes the ticket later. That outcome never comes from this module.
 """
 
 import hashlib
@@ -46,7 +50,7 @@ TOOL = "create_review_ticket"
 REQUIRED = ("product_name", "reason")
 CHUNK_ID = r"^D\d{3}-s-\d{4}$"  # a structure chunk ID, as in corpus_tools
 
-Outcome = Literal["created", "already_exists", "declined"]
+Outcome = Literal["created", "already_exists", "declined", "pending_confirmation"]
 Priority = Literal["low", "normal", "high"]
 ProductName = Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)]
 Reason = Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)]
@@ -69,7 +73,7 @@ class TicketResult(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     outcome: Outcome
-    ticket_id: str | None  # None: declined, no ticket exists
+    ticket_id: str | None  # None: declined or pending, no ticket exists
     idempotency_key: str
     product_name: str
     priority: Priority
@@ -230,24 +234,45 @@ class ReviewTickets:
             "outbox": shown(self.outbox.path),
         }
 
-    def create(self, args: CreateReviewTicketArgs) -> TicketResult:
+    def key_for(self, args: CreateReviewTicketArgs) -> str:
+        """Step 1 and the idempotency key: NeedsInput when the product or the reason is
+        missing (and the trace says so)."""
         missing = [name for name in REQUIRED if not getattr(args, name)]
         if missing:
             self.actions.append({"action": "needs_input", "fields": missing})
             raise NeedsInput(missing)
-        product, reason = args.product_name, args.reason
-        key = idempotency_key(self.request_id, product)
+        return idempotency_key(self.request_id, args.product_name)
+
+    def preview(self, args: CreateReviewTicketArgs, key: str) -> TicketPreview:
+        return TicketPreview(
+            ticket_id(key),
+            key,
+            args.product_name,
+            args.reason,
+            args.priority,
+            list(args.chunk_ids),
+            shown(self.outbox.path),
+        )
+
+    @staticmethod
+    def result(
+        args: CreateReviewTicketArgs, key: str, outcome: Outcome, ticket: str | None, message: str
+    ) -> TicketResult:
+        return TicketResult(
+            outcome=outcome,
+            ticket_id=ticket,
+            idempotency_key=key,
+            product_name=args.product_name,
+            priority=args.priority,
+            message=message,
+        )
+
+    def create(self, args: CreateReviewTicketArgs) -> TicketResult:
+        key = self.key_for(args)
         tid = ticket_id(key)
 
         def result(outcome: Outcome, ticket: str | None, message: str) -> TicketResult:
-            return TicketResult(
-                outcome=outcome,
-                ticket_id=ticket,
-                idempotency_key=key,
-                product_name=product,
-                priority=args.priority,
-                message=message,
-            )
+            return self.result(args, key, outcome, ticket, message)
 
         existing = self.outbox.find(key)
         if existing is not None:
@@ -255,23 +280,13 @@ class ReviewTickets:
             return result(
                 "already_exists",
                 existing["ticket_id"],
-                f"A ticket for this product was already created for this request (at "
-                f"{existing['created_at']}). Nothing new was written. Tell the user its ticket_id.",
+                already_exists_message(existing["created_at"]),
             )
 
         approved = self.decisions.get(key)
         asked = approved is None
         if asked:
-            preview = TicketPreview(
-                tid,
-                key,
-                product,
-                reason,
-                args.priority,
-                list(args.chunk_ids),
-                shown(self.outbox.path),
-            )
-            approved = bool(self.confirm(preview))
+            approved = bool(self.confirm(self.preview(args, key)))
             self.decisions[key] = approved
         if not approved:
             self.actions.append({"action": "declined", "ticket_id": tid, "asked": asked})
@@ -282,22 +297,37 @@ class ReviewTickets:
                 f"{TOOL} again for it in this request, and do not say that a ticket was created.",
             )
 
-        self.outbox.append(
-            {
-                "ticket_id": tid,
-                "idempotency_key": key,
-                "created_at": datetime.now(UTC).isoformat(timespec="seconds"),
-                "request_id": self.request_id,
-                "question": self.question,
-                "product_name": product,
-                "reason": reason,
-                "priority": args.priority,
-                "chunk_ids": list(args.chunk_ids),
-                "confirmed_by": self.confirm.name,
-            }
+        record = ticket_record(
+            self.preview(args, key), self.request_id, self.question, self.confirm.name
         )
+        self.outbox.append(record)
         self.actions.append({"action": "created", "ticket_id": tid})
         return result("created", tid, f"Ticket {tid} was created. Tell the user its ticket_id.")
+
+
+def already_exists_message(created_at: str) -> str:
+    return (
+        f"A ticket for this product was already created for this request (at {created_at}). "
+        "Nothing new was written. Tell the user its ticket_id."
+    )
+
+
+def ticket_record(
+    preview: TicketPreview, request_id: str, question: str, confirmed_by: str
+) -> dict:
+    """One outbox line (the service adds its action ID, S4-07)."""
+    return {
+        "ticket_id": preview.ticket_id,
+        "idempotency_key": preview.idempotency_key,
+        "created_at": datetime.now(UTC).isoformat(timespec="seconds"),
+        "request_id": request_id,
+        "question": question,
+        "product_name": preview.product_name,
+        "reason": preview.reason,
+        "priority": preview.priority,
+        "chunk_ids": list(preview.chunk_ids),
+        "confirmed_by": confirmed_by,
+    }
 
 
 def review_tickets_for(

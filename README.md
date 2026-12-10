@@ -17,7 +17,7 @@ Each stage builds on the one before. The stage 3 agent uses the stage 2 search a
 
 **Stage 4 so far.** The agent can already run as an HTTP service. The full API documentation comes when stage 4 is done. To try it:
 1. Make a key with `make api-key NAME=demo`, and put the line it prints into `API_KEYS` in `.env`. `config.toml` `[api.keys.demo]` gives the key its access groups.
-2. Start the service with `make serve`.
+2. Start Redis with `make redis` (it needs Docker running), then the service with `make serve`. Redis holds sessions, memory and pending tickets.
 3. Ask a question:
 
 ```bash
@@ -52,6 +52,18 @@ The reply is a stream of server-sent events. Here is a shortened excerpt from th
 - The stream ends with exactly one `done` or `error`. An `error` event has the same JSON shape as an HTTP error, plus `retry_after_s`.
 - A missing key, a bad request or a spent budget is still a plain HTTP error, because these are checked before the stream starts.
 - If the client disconnects, the request is cancelled, and a small trace records the steps and the cost of the model calls that finished. A model call cut off mid-stream reports no cost, so that call is not counted.
+
+Dialogs, limits, feedback and review tickets work through the API too. Everything is scoped to the API key, so one key never sees another key's sessions, memory or tickets.
+- **A dialog.** Add `"session_id": "s1"` to each question. Earlier turns of that session go to the model, and the reply names its `turn`. Two requests in one session run one after the other, so no turn is lost. The second one waits up to 60 s, then gets 409 `session_busy`.
+- **Limits.** `"limits": {"max_steps": 3}` (or `max_tokens`, `max_usd`, `request_timeout_s`) can only lower the server's limits. A value above them is 422. A request that reaches a limit gets a partial answer with its `stop_reason`, as in stage 3.
+- **Feedback.** `POST /v1/feedback` with `{"session_id": "s1", "rating": "down", "correction": "..."}` (or a `trace_id` instead of the session) works like `make feedback`. A down rating becomes a correction that the agent sees in later requests.
+- **Review tickets wait for you.** When the agent wants to open a ticket, nothing is written yet. The reply lists it in `pending_actions`. Only you can create it, with the action's ID:
+
+```bash
+curl -s -X POST http://127.0.0.1:8000/v1/actions/$ACTION_ID/confirm -H "X-API-Key: $KEY"
+```
+
+`/reject` drops it, and `GET /v1/actions/$ACTION_ID` shows its status. A second confirm returns `already_exists` and writes nothing. A rejected ticket cannot be confirmed. The model has no way to confirm a ticket: text in a document or a tool result cannot create one.
 
 Most of the code was written with a coding agent (Claude Code). [REFLECTION.md](REFLECTION.md) describes how it was used and how its code was checked. Its instructions are in this repo, in `.claude/CLAUDE.md` and `.claude/docs/`.
 

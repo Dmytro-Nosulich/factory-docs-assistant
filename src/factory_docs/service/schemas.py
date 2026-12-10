@@ -3,20 +3,47 @@ and `error` data (S4-06) reuse them.
 
 An unknown field in a request is an error (422), not silently ignored, as in config.toml. The
 question is stripped first, so a blank question is empty and refused. Its maximum length is
-`[api] max_question_chars`, checked by the route (the model cannot read config).
+`[api] max_question_chars`, checked by the route (the model cannot read config); so are the
+request's limits, which may lower the `[agent]` limits but never raise them (S4-07).
 """
 
-from typing import Literal
+from typing import Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from factory_docs.agent import CitationStatus, StopReason
+from factory_docs.memory import SESSION_NAME
+
+TRACE_ID = r"^[0-9a-f]{32}$"
+
+
+class LimitsIn(BaseModel):
+    """The stage 3 limits for one request (S4-07). Each one may only be lower than the server's
+    `[agent]` value (above it: 422); a missing one is the server's value."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    max_steps: int | None = Field(
+        None, ge=2, description="Model calls, the wrap-up included (at least 2)."
+    )
+    max_tokens: int | None = Field(None, gt=0, description="Tokens over all model calls.")
+    max_usd: float | None = Field(None, gt=0, description="Cost over all model calls, in USD.")
+    request_timeout_s: float | None = Field(None, gt=0, description="Seconds for the request.")
 
 
 class AskRequest(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
     question: str = Field(min_length=1, description="The question for the agent.")
+    session_id: str | None = Field(
+        None,
+        pattern=SESSION_NAME.pattern,
+        description=(
+            "A dialog: earlier turns of this session (of this API key) go to the model, and "
+            "the answer becomes its next turn. Letters, digits, - and _, up to 64."
+        ),
+    )
+    limits: LimitsIn | None = None
 
 
 class Guardrails(BaseModel):
@@ -30,12 +57,26 @@ class Guardrails(BaseModel):
     blocked: bool
 
 
+class PendingAction(BaseModel):
+    """A review ticket that waits for the user (S4-07, decision 39): confirm it with
+    `POST /v1/actions/{action_id}/confirm`, or drop it with `/reject`, before expires_at."""
+
+    action_id: str
+    ticket_id: str
+    product_name: str
+    reason: str
+    priority: str
+    chunk_ids: list[str]
+    expires_at: str
+
+
 class AskResponse(BaseModel):
     """One answer of the agent. partial: a limit stopped it (stop_reason names which one), and
     the answer says what it did not check. citations: the citation check (S3-09): none, ok,
     repaired, failed (the answer ends with a line naming the unverified citations) or not_checked
-    (a partial result built by code). guardrails: the output checks (S4-06). The same body is
-    the data of the stream's `done` event."""
+    (a partial result built by code). guardrails: the output checks (S4-06). S4-07: session_id
+    and turn (the turn's number in the session; null without a session), and the actions that
+    wait for the user's confirmation. The same body is the data of the stream's `done` event."""
 
     trace_id: str
     answer: str
@@ -47,6 +88,67 @@ class AskResponse(BaseModel):
     tokens: int
     cost_usd: float
     elapsed_s: float
+    session_id: str | None = None
+    turn: int | None = None
+    pending_actions: list[PendingAction] = Field(default_factory=list)
+
+
+class FeedbackRequest(BaseModel):
+    """A rating of one earlier answer (S4-07, the API form of `make feedback`): the newest turn
+    of a session (or turn `turn`), or the request with this trace_id. A down rating may carry a
+    correction in the user's words."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    session_id: str | None = Field(None, pattern=SESSION_NAME.pattern)
+    turn: int | None = Field(None, ge=1)
+    trace_id: str | None = Field(None, pattern=TRACE_ID)
+    rating: Literal["up", "down"]
+    correction: str | None = None
+
+    @model_validator(mode="after")
+    def one_target(self) -> Self:
+        if (self.session_id is None) == (self.trace_id is None):
+            raise ValueError("give exactly one of session_id and trace_id")
+        if self.turn is not None and self.session_id is None:
+            raise ValueError("turn goes with session_id")
+        return self
+
+
+class FeedbackStored(BaseModel):
+    action: Literal["stored", "replaced"]
+    key: str
+    expires_at: str
+    previous_value: str | None
+
+
+class FeedbackResponse(BaseModel):
+    """What was recorded: every rating is logged; a down rating is also stored as a correction
+    in this API key's long-term memory (stored), which the agent sees in later requests."""
+
+    rating: Literal["up", "down"]
+    session_id: str | None
+    turn: int | None
+    trace_id: str | None
+    stored: FeedbackStored | None
+
+
+class ActionResponse(BaseModel):
+    """A review ticket action (S4-07). status: pending (waits for the user), created (confirmed;
+    the ticket is in the outbox) or rejected. outcome: what this call did (confirm: created or
+    already_exists; reject: rejected; null for GET). expires_at: null once confirmed."""
+
+    action_id: str
+    status: Literal["pending", "created", "rejected"]
+    outcome: Literal["created", "already_exists", "rejected"] | None = None
+    ticket_id: str
+    product_name: str
+    reason: str
+    priority: str
+    chunk_ids: list[str]
+    created_at: str
+    expires_at: str | None
+    decided_at: str | None = None
 
 
 class ErrorDetail(BaseModel):

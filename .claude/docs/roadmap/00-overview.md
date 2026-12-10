@@ -68,7 +68,22 @@ S4-06 (SSE stream) done 2026-12-10:
 - `make test` (2180) and `make lint` pass.
 - First live run: tokens from 1.35 s and `done` at 3.40 s ($0.0014). A disconnect after 2 s left a cancelled trace ($0.00069) and no MCP process.
 
-Next: S4-07 (sessions, memory and actions through the API).
+S4-07 (sessions, memory and actions through the API) done 2026-12-10:
+- Sessions, long-term memory and pending actions live in Redis, scoped by API key (`service/state.py`). `redis` and `fakeredis` (tests) were added, and `make redis` starts a local one.
+- `session_id` makes a dialog turn under a lock per session. A parallel request waits up to 60 s, then gets 409 (user's choice).
+- `limits` may lower the `[agent]` limits; a higher value is 422 (user's choice).
+- `POST /v1/feedback` rates a session turn or a trace of the key.
+- Tickets are deferred (decision 39): `pending_actions` in the reply, and `POST /v1/actions/{id}/confirm|reject` writes or drops them. `SET NX` gives one action per idempotency key, and only the first decision counts. The ticket description is v2 for the service only (user's choice).
+- `make test` (2250, 70 new) and `make lint` pass.
+- First live run ($0.016):
+  - a 2-turn session worked;
+  - the model first asked before calling the ticket tool, and in turn 2 the ticket was pending;
+  - confirm wrote one line, and a second confirm gave `already_exists`;
+  - `max_steps: 2` gave a partial answer;
+  - a feedback correction made the next answer quote D003, but it stopped at `max_tokens`;
+  - with Redis down, the API answered 503 `state_unavailable`.
+
+Next: S4-08 (Redis cache).
 
 ## Stage 3 history (2026-12-01)
 Stage 3 is SUBMITTED (S3-19, 2026-12-01). The assignment (Homework 3, "Agent System", 40 points; deadline 02.12 at 23:59, checkpoint already passed) was read in Chrome and summarized in `course-materials/Stage3/homework-3-summary.md`.

@@ -32,7 +32,7 @@ from typing import Literal
 
 from factory_docs.config import ROOT, Config
 from factory_docs.lexical import tokenize
-from factory_docs.memory import Clock, LongTermStore, load_session, shown, stamp, utc_now
+from factory_docs.memory import Clock, LongTermStore, Session, load_session, shown, stamp, utc_now
 
 LOG = "feedback.jsonl"
 RATINGS = ("up", "down")
@@ -42,6 +42,10 @@ Rating = Literal["up", "down"]
 
 class FeedbackError(ValueError):
     """Feedback that cannot be recorded; the message says why."""
+
+
+class TargetNotFound(FeedbackError):
+    """The session, turn or trace to rate does not exist (the API answers 404, S4-07)."""
 
 
 @dataclass(frozen=True)
@@ -60,10 +64,19 @@ def one_line(text: str, limit: int) -> str:
 
 
 def session_target(memory_dir: Path, name: str, turn: int | None = None) -> Target:
-    """The newest kept turn of a session, or turn `turn`."""
+    """The newest kept turn of a session file, or turn `turn`."""
     session = load_session(memory_dir, name)
     if not session.path.exists() or not session.turns:
-        raise FeedbackError(f"session {name!r} has no turns to rate ({shown(session.path)})")
+        raise TargetNotFound(f"session {name!r} has no turns to rate ({shown(session.path)})")
+    return turn_target(session, turn)
+
+
+def turn_target(session: Session, turn: int | None = None) -> Target:
+    """The newest kept turn of a loaded session, or turn `turn` (S4-07: the service loads it
+    from Redis)."""
+    name = session.name
+    if not session.turns:
+        raise TargetNotFound(f"session {name!r} has no turns to rate")
     if turn is None:
         chosen = session.turns[-1]
     else:
@@ -71,11 +84,11 @@ def session_target(memory_dir: Path, name: str, turn: int | None = None) -> Targ
         if chosen is None:
             kept = [t.n for t in session.turns]
             if 1 <= turn <= session.folded:
-                raise FeedbackError(
+                raise TargetNotFound(
                     f"turn {turn} of session {name!r} was folded into the summary, so its answer "
                     f"is no longer stored; kept turns: {kept}"
                 )
-            raise FeedbackError(f"session {name!r} has no turn {turn}; kept turns: {kept}")
+            raise TargetNotFound(f"session {name!r} has no turn {turn}; kept turns: {kept}")
     request_id = None
     if chosen.trace and (ROOT / chosen.trace).exists():
         request_id = json.loads((ROOT / chosen.trace).read_text(encoding="utf-8")).get("request_id")
@@ -89,7 +102,7 @@ def session_target(memory_dir: Path, name: str, turn: int | None = None) -> Targ
 def trace_target(path: Path) -> Target:
     """The question and the answer of one request, from its trace file."""
     if not path.exists():
-        raise FeedbackError(f"no trace file {path}")
+        raise TargetNotFound(f"no trace file {path}")
     try:
         trace = json.loads(path.read_text(encoding="utf-8"))
     except json.JSONDecodeError as e:
@@ -136,8 +149,10 @@ def record_feedback(
     correction: str | None,
     config: Config,
     clock: Clock = utc_now,
+    via: str = "make feedback",
 ) -> dict:
-    """Log the rating and, for a down rating, store the correction; returns the log record."""
+    """Log the rating and, for a down rating, store the correction; returns the log record.
+    via: who recorded it, in the correction's source (S4-07: the API says `api:<key name>`)."""
     text = check_feedback(rating, correction, config.memory.correction_max_chars)
     answer_start = one_line(target.answer, ANSWER_START_CHARS)
     record = {
@@ -155,7 +170,7 @@ def record_feedback(
             key,
             text or "",
             "correction",
-            {"via": "make feedback", **target.source},
+            {"via": via, **target.source},
             config.memory.correction_ttl_days,
             about={"question": target.question, "answer_start": answer_start},
         )

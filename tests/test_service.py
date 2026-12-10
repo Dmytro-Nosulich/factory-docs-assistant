@@ -1,14 +1,15 @@
 """The FastAPI service (S4-05): routes, schemas, API keys, errors and the lifespan.
 
-No network and no model call: the model client, the retriever and the MCP server start are
-replaced with `app.dependency_overrides` (a scripted model, no retriever, a fake server), and
-every file the service writes goes to tmp_path through a test config.
+No network and no model call: the model client, the retriever, Redis and the MCP server start
+are replaced with `app.dependency_overrides` (a scripted model, no retriever, fakeredis, a fake
+server), and every file the service writes goes to tmp_path through a test config.
 """
 
 import json
 import tomllib
 from contextlib import contextmanager
 
+import fakeredis
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
@@ -24,6 +25,7 @@ from factory_docs.service.app import (
     create_app,
     get_mcp_connect,
     get_model_client,
+    get_redis,
     get_retriever,
 )
 from factory_docs.service.auth import PLACEHOLDER, ApiKeyError, KeyRing, parse_api_keys
@@ -72,8 +74,8 @@ def service_config(tmp_path, registry: str | None = None, **api) -> Config:
     paths = {
         "results_dir": str(service),
         "traces_dir": str(service / "traces"),
-        "memory_dir": str(service / "memory"),
         "outbox": str(service / "outbox.jsonl"),
+        "feedback_log": str(service / "feedback.jsonl"),
     }
     update = {"api": CONFIG.api.model_copy(update=paths | api)}
     if registry is not None:
@@ -81,14 +83,23 @@ def service_config(tmp_path, registry: str | None = None, **api) -> Config:
     return CONFIG.model_copy(update=update)
 
 
-def build(tmp_path, client=None, connect=FakeConnection, retriever=True, **api):
-    """An app with a scripted model, no retriever and a fake MCP server; the lifespan is not run
-    (TestClient is not entered), so nothing heavy is opened."""
+def fake_redis():
+    """An in-memory Redis of its own (S4-07), as the service's client sees it."""
+    return fakeredis.FakeAsyncRedis(server=fakeredis.FakeServer(), decode_responses=True)
+
+
+def build(tmp_path, client=None, connect=FakeConnection, retriever=True, redis=None, **api):
+    """An app with a scripted model, no retriever, fakeredis and a fake MCP server; the lifespan
+    is not run (TestClient is not entered), so nothing heavy is opened. `app.state.redis` is the
+    fake Redis, for tests that look inside."""
     app = create_app(service_config(tmp_path, **api), KEYS)
     if client is not None:
         app.dependency_overrides[get_model_client] = lambda: client
     if retriever:
         app.dependency_overrides[get_retriever] = lambda: None
+    redis = redis or fake_redis()
+    app.state.redis = redis
+    app.dependency_overrides[get_redis] = lambda: redis
     app.dependency_overrides[get_mcp_connect] = lambda: connect
     return app
 
@@ -146,17 +157,22 @@ def test_the_keys_groups_start_the_mcp_server_and_reach_the_trace(tmp_path):
     assert [trace_of(tmp_path, i)["caller_groups"] for i in ids] == [["public"], ["public", "ehs"]]
 
 
-def test_no_ticket_is_written_through_the_api(tmp_path):
+def test_a_ticket_waits_for_a_confirm_through_the_api(tmp_path):
+    """S4-07 (decision 39): the request defers the ticket; nothing is written until a confirm
+    (tests/test_service_actions.py)."""
     args = json.dumps({"product_name": "RM 110", "reason": "check the flash point"})
     call = ToolCall("c1", "create_review_ticket", args)
-    client = ScriptedClient([tool_turn(call), text_turn("I could not open the ticket.")])
+    client = ScriptedClient([tool_turn(call), text_turn("The ticket waits for your confirm.")])
     response = TestClient(build(tmp_path, client)).post(
         "/v1/ask", json={"question": "Open a review ticket for RM 110."}, headers=DEMO
     )
     assert response.status_code == 200
+    pending = response.json()["pending_actions"]
+    assert [a["product_name"] for a in pending] == ["RM 110"]
     trace = trace_of(tmp_path, response.json()["trace_id"])
-    assert trace["confirm_policy"] == "no"
-    assert [a["action"] for a in trace["actions"]] == ["declined"]
+    assert trace["confirm_policy"] == "defer"
+    assert trace["caller"] == "demo"
+    assert [a["action"] for a in trace["actions"]] == ["deferred"]
     assert not (tmp_path / "service" / "outbox.jsonl").exists()
 
 
@@ -341,6 +357,7 @@ def lifespan_parts(monkeypatch, tmp_path):
 
     monkeypatch.setattr(service_app, "make_async_client", lambda key, config: ClientContext())
     monkeypatch.setattr(service_app, "open_retriever", fake_retriever)
+    monkeypatch.setattr(service_app, "open_redis", lambda config: fake_redis())
     monkeypatch.setenv("OPENROUTER_API_KEY", "test-key-not-real")
     registry = tmp_path / "registry.sqlite"
     registry.write_bytes(b"")
@@ -364,6 +381,7 @@ def test_the_lifespan_opens_the_client_and_retriever_once_and_closes_them(tmp_pa
                 "registry": True,
                 "model_key": True,
                 "budget": True,
+                "redis": True,
             },
         }
         for _ in range(3):
@@ -446,3 +464,52 @@ def test_every_configured_key_has_known_groups():
     data["api"]["keys"]["demo"]["groups"] = ["finance"]
     with pytest.raises(ValidationError, match="unknown groups"):
         Config.model_validate(data)
+
+
+# Redis (S4-07)
+
+
+def down_redis():
+    """A fake Redis whose server is unreachable: every command raises ConnectionError."""
+    server = fakeredis.FakeServer()
+    server.connected = False
+    return fakeredis.FakeAsyncRedis(server=server, decode_responses=True)
+
+
+def test_readyz_says_when_redis_is_down(tmp_path):
+    http = TestClient(build(tmp_path, ScriptedClient([]), redis=down_redis()))
+    ready = http.get("/readyz")
+    assert ready.status_code == 503 and ready.json()["checks"]["redis"] is False
+
+
+def test_a_request_with_redis_down_is_a_structured_503(tmp_path):
+    client = ScriptedClient([])
+    http = TestClient(build(tmp_path, client, redis=down_redis()), raise_server_exceptions=False)
+    for body in ({"question": "Hi"}, {"question": "Hi", "session_id": "s1"}):
+        response = http.post("/v1/ask", json=body, headers=DEMO)
+        assert_envelope(response, 503, "state_unavailable")
+        assert response.headers["Retry-After"] == str(CONFIG.api.retry_after_s)
+    assert client.seen == []  # memory is read before the first model call
+
+
+def test_a_stream_with_redis_down_ends_with_a_state_error_event(tmp_path):
+    http = TestClient(build(tmp_path, ScriptedClient([]), redis=down_redis()))
+    response = http.post("/v1/ask/stream", json={"question": "Hi"}, headers=DEMO)
+    assert response.status_code == 200
+    assert "event: error" in response.text and '"state_unavailable"' in response.text
+    assert "Traceback" not in response.text
+
+
+def test_the_session_lock_must_outlive_a_request():
+    api = CONFIG.api.model_dump() | {"session_lock_ttl_s": int(CONFIG.agent.request_timeout_s)}
+    with pytest.raises(ValidationError, match="session_lock_ttl_s"):
+        Config.model_validate(CONFIG.model_dump() | {"api": api})
+
+
+def test_redis_url_comes_from_the_environment_first(monkeypatch):
+    from factory_docs.service.state import redis_url
+
+    monkeypatch.delenv("REDIS_URL", raising=False)
+    assert redis_url(CONFIG) == CONFIG.api.redis_url
+    monkeypatch.setenv("REDIS_URL", "redis://redis:6379/0")
+    assert redis_url(CONFIG) == "redis://redis:6379/0"

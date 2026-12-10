@@ -469,3 +469,13 @@ never edited after it has been measured: a change is a new version.
 - Why: decision 25 (long-term memory of user facts). The keys are an enum from `[memory]
   fact_keys` in the schema; this text names them for the model.
 - Measured effect: none yet (S3-13).
+
+## create_review_ticket v2 (2026-12-10)
+- What: v1 plus a fourth outcome, `pending_confirmation` (S4-07, decision 39): the ticket is not
+  created yet and waits until the user confirms or rejects it in the app. The model tells the user
+  that it waits, does not call the tool again for it, and never says that a ticket was created.
+- Why: the API has no terminal, so the service stores a pending action in Redis and performs the
+  write only on `POST /v1/actions/{id}/confirm`. v1 names only created, already_exists and
+  declined. The service uses v2 (`[api] create_review_ticket`); the CLI and the stage 3 evals keep
+  v1, so the stage 3 gate compares the same prompts (user's choice).
+- Measured effect: none (no eval runs through the API yet). First live run: the S4-07 DONE note.

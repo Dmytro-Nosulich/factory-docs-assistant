@@ -210,6 +210,12 @@ Each stage builds on the previous one. Do not design later stages in detail unti
     - There is no terminal, so `create_review_ticket` runs under a new `defer` policy. It stores a pending action in Redis and tells the model that it waits for the user's confirmation.
     - `POST /v1/actions/{id}/confirm` or `/reject` performs or drops the write.
     - The idempotency check moves to Redis `SET NX`, which closes the stage 3 check-then-append race.
+    - **Built in S4-07 (2026-12-10, user's choices):**
+      - the tool description `create_review_ticket` v2 adds `pending_confirmation`. The service uses it (`[api] create_review_ticket`), and the CLI and the stage 3 evals keep v1, so the stage 3 gate compares the same prompts;
+      - `SET NX` on `ticket:<idempotency key>` gives one action per key, and `SET NX` on `decision:<id>` lets only the first decision count. A second confirm is `already_exists`, and a confirm after a reject (or the reverse) is 409. The request ID hashes the API key's name and the question;
+      - sessions and long-term memory are in Redis per API key, with a lock per session. A busy session waits up to `session_wait_s` (60 s), then gets 409;
+      - a request's `limits` may only lower the `[agent]` limits; a higher value is 422, not clamped;
+      - the API feedback log is a file (`results/service/feedback.jsonl`), and corrections go to the key's long-term memory in Redis.
   - **Fallback (decision 40):**
     - On a timeout, a 5xx or a 429 from the primary model after the retries, the rest of the request switches to a fallback model.
     - The fallback model is picked in S4-15 with `make model-info` and a live tool-call check, preferring another vendor.

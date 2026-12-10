@@ -350,19 +350,32 @@ correction_ttl_days = 90
 correction_max_chars = 300
 
 # The service (S4-05; factory_docs.service, `make serve`). Every path is under results_dir
-# (gitignored): one trace per request named after its trace_id, a memory dir per API key (keys do
-# not share memory, and the CLI's [memory] dir is not used) and the review-ticket outbox (no
-# ticket can be written through the API until S4-07 adds the `defer` confirm policy).
-# stop_at_usd is the stage 4 guard (decision 42): /v1/ask refuses with 503 once the logs under
-# results_dir cost that much. retry_after_s is the Retry-After of a 503. Starting values, not tuned.
+# (gitignored): one trace per request named after its trace_id, the review-ticket outbox and the
+# feedback log. stop_at_usd is the stage 4 guard (decision 42): /v1/ask refuses with 503 once the
+# logs under results_dir cost that much. retry_after_s is the Retry-After of a 503.
+# S4-07: sessions, long-term memory and pending actions live in Redis at redis_url (REDIS_URL in
+# the environment wins), scoped by API key, so keys do not share memory and the CLI's [memory]
+# dir is not used. A session expires session_ttl_days after its last turn. One request at a time
+# holds a session's lock (released after the request, or after session_lock_ttl_s if the process
+# died; above request_timeout_s plus the summary call and the MCP start); another request waits
+# up to session_wait_s, then gets 409. A pending review ticket waits action_ttl_hours for
+# POST /v1/actions/{id}/confirm or /reject. create_review_ticket: the tool description the service
+# uses (v2 adds `pending_confirmation`; the CLI keeps [tools] create_review_ticket). Starting
+# values, not tuned.
 [api]
 max_question_chars = 2000
 retry_after_s = 30
 stop_at_usd = 5.0
 results_dir = "results/service"
 traces_dir = "results/service/traces"
-memory_dir = "results/service/memory"
 outbox = "results/service/outbox.jsonl"
+feedback_log = "results/service/feedback.jsonl"
+redis_url = "redis://localhost:6379/0"
+session_ttl_days = 7
+session_lock_ttl_s = 300
+session_wait_s = 60
+action_ttl_hours = 24
+create_review_ticket = "v2"
 
 # API keys (decision 38): the secrets are in .env as API_KEYS=name:secret,... (`make api-key
 # NAME=...` makes one); each name needs a table here with the key's access groups (they replace

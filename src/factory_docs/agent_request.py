@@ -15,12 +15,20 @@ reranker models load once), and checks the stage 3 budget guard. Per request thi
 Async since S4-04 (decision 32): the client is the async one (`make_async_client`), the summary
 call and the loop are awaited, and the MCP server is an async context manager. The trace and
 session files are still written with plain file calls: they are small and local.
+
+The service (S4-07) runs the same function with three options the CLI leaves at None:
+- `memory`: where long-term memory and the session live (`MemoryBackend`; the default is the
+  stage 3 files under `[memory] dir`, and the service keeps them in Redis);
+- `tickets`: the ticket handler, built by the caller (the service defers every ticket to a
+  confirm endpoint instead of asking in a terminal);
+- `caller`: the API key's name, written to the trace so feedback can check who owns it.
 """
 
 from collections.abc import Callable, Sequence
 from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Protocol
 
 from factory_docs.agent import (
     TRACES,
@@ -32,23 +40,54 @@ from factory_docs.agent import (
     save_trace,
     trace_header,
 )
-from factory_docs.config import ROOT, Config
+from factory_docs.config import Config
 from factory_docs.corpus_tools import agent_registry
 from factory_docs.faults import Fault
 from factory_docs.mcp_client import McpConnection, mcp_agent_tools, server_parameters
 from factory_docs.memory import (
     LONG_TERM,
     LongTermStore,
+    Session,
     add_turn,
     compact,
     load_session,
     memory_context,
     memory_dir_for,
+    shown,
     writer_for,
 )
 from factory_docs.prompts import load_prompt
 from factory_docs.retriever import Retriever
 from factory_docs.review_tickets import ConfirmPolicy, ReviewTickets, review_tickets_for
+
+
+class MemoryBackend(Protocol):
+    """Where one request's memory lives (S4-07). open: the long-term store and the session
+    (None: no dialog); save: after the run, with the new turn added. location: the trace's
+    `memory.dir`."""
+
+    location: str
+
+    async def open(self, session: str | None) -> tuple[LongTermStore, Session | None]: ...
+
+    async def save(self, store: LongTermStore, session: Session | None) -> None: ...
+
+
+class FileMemory:
+    """The stage 3 files: long_term.json and sessions/<name>.json under one folder. The store
+    writes its file at once; save writes the session."""
+
+    def __init__(self, memory_dir: Path):
+        self.memory_dir = memory_dir
+        self.location = shown(memory_dir)
+
+    async def open(self, session: str | None) -> tuple[LongTermStore, Session | None]:
+        store = LongTermStore(self.memory_dir / LONG_TERM)
+        return store, load_session(self.memory_dir, session) if session else None
+
+    async def save(self, store: LongTermStore, session: Session | None) -> None:
+        if session is not None:
+            session.save()
 
 
 def mcp_connection(config: Config, groups: Sequence[str]) -> McpConnection:
@@ -60,7 +99,8 @@ def mcp_connection(config: Config, groups: Sequence[str]) -> McpConnection:
 class RequestOptions:
     """How to run one request. None means the config default (groups: `[registry]
     caller_groups`, memory_dir: `[memory] dir`, outbox: `[tools] outbox`, history cap:
-    `[memory] history_max_tokens`); session None means no dialog."""
+    `[memory] history_max_tokens`); session None means no dialog. memory, tickets and caller:
+    S4-07, see the module docstring (memory replaces memory_dir when given)."""
 
     limits: Limits
     confirm: ConfirmPolicy
@@ -73,6 +113,9 @@ class RequestOptions:
     outbox: Path | None = None
     traces_dir: Path = TRACES
     trace_name: str | None = None  # default: the UTC time (agent.save_trace)
+    memory: MemoryBackend | None = None
+    tickets: ReviewTickets | None = None
+    caller: str | None = None
 
 
 @dataclass(frozen=True)
@@ -81,14 +124,6 @@ class RequestResult:
     tickets: ReviewTickets
     trace_path: Path
     groups: list[str] = field(default_factory=list)
-
-
-def shown(path: Path) -> str:
-    """A path from the repo root when inside it (as traces and sessions record paths)."""
-    try:
-        return str(path.relative_to(ROOT))
-    except ValueError:
-        return str(path)
 
 
 async def ask_agent(
@@ -108,11 +143,14 @@ async def ask_agent(
     groups = list(opts.groups) if opts.groups else list(config.registry.caller_groups)
     prompt = load_prompt(settings.prompt, settings.prompt_version)
     prices = Prices.of(config.models[settings.model])
-    tickets = review_tickets_for(config, opts.confirm, question, opts.request_id, opts.outbox)
+    tickets = opts.tickets or review_tickets_for(
+        config, opts.confirm, question, opts.request_id, opts.outbox
+    )
     header = trace_header(config, settings.model, [f.describe() for f in opts.faults])
-    memory_dir = memory_dir_for(config, opts.memory_dir)
-    store = LongTermStore(memory_dir / LONG_TERM)
-    session = load_session(memory_dir, opts.session) if opts.session else None
+    if opts.caller is not None:
+        header["caller"] = opts.caller
+    backend = opts.memory or FileMemory(memory_dir_for(config, opts.memory_dir))
+    store, session = await backend.open(opts.session)
     compaction = None
     if session is not None:
         cap = opts.history_max_tokens or config.memory.history_max_tokens
@@ -124,7 +162,7 @@ async def ask_agent(
         )
     writer = writer_for(config, store, question, tickets.request_id, session)
     memory = memory_context(
-        memory_dir, store, writer, session, compaction, config.memory.max_corrections_shown
+        backend.location, store, writer, session, compaction, config.memory.max_corrections_shown
     )
     async with connect(config, groups) as connection:
         with agent_registry(
@@ -162,5 +200,5 @@ async def ask_agent(
     path = save_trace(run.trace, opts.traces_dir, opts.trace_name)
     if session is not None:
         add_turn(session, question, run, shown(path), memory.carried)
-        session.save()
+    await backend.save(store, session)
     return RequestResult(run, tickets, path, groups)
