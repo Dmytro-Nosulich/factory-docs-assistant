@@ -1,10 +1,20 @@
-.PHONY: run run-agent run-rag model-info tool-smoke tool agent memory feedback registry mcp-server mcp-call samples cost eval judge eval-gate answer-errors report-summary calibration-answers calibrate-judge run-extraction repair texts parse clean-corpus ingest compare-embeddings compare-rerankers index search ask retrieval-gold-check dev-questions-check test-set-check agent-tasks-check eval-agent agent-gate agent-errors agent-samples eval-retrieval eval-refusal section-labels golden-check extract-one metrics comparison errors test lint format
+.PHONY: run serve api-key run-agent run-rag model-info tool-smoke tool agent memory feedback registry mcp-server mcp-call samples cost eval judge eval-gate answer-errors report-summary calibration-answers calibrate-judge run-extraction repair texts parse clean-corpus ingest compare-embeddings compare-rerankers index search ask retrieval-gold-check dev-questions-check test-set-check agent-tasks-check eval-agent agent-gate agent-errors agent-samples eval-retrieval eval-refusal section-labels golden-check extract-one metrics comparison errors test lint format
 
 # Stage 4 one-command run: the service pipeline, added in S4-22. Until then it only points to the
 # earlier stages' runs (S4-01).
 run:
 	@echo "make run is the stage 4 service pipeline (added in S4-22). Stage 3: make run-agent. Stage 2: make run-rag. Stage 1: make run-extraction." >&2
 	@exit 1
+
+# The stage 4 service (S4-05): the FastAPI app on http://127.0.0.1:$(PORT) (default 8000), one
+# worker (local Qdrant locks its folder until S4-11). Needs API_KEYS in .env (`make api-key`).
+# POST /v1/ask is paid (one agent request each) and stops at the [api] stop_at_usd guard.
+serve:
+	uv run uvicorn factory_docs.service.app:create_app --factory --host 127.0.0.1 --port $(or $(PORT),8000)
+
+# Print a new API key entry for .env: make api-key NAME=demo (S4-05; free, writes nothing)
+api-key:
+	uv run python scripts/api_key.py --name "$(or $(NAME),demo)"
 
 # Stage 3 one-command run (S3-15; was `make run` until S4-01): checks the key and the stage 3
 # budget, rebuilds the corpus files (no diff: every step is deterministic), the index only when

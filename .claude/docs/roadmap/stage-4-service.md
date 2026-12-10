@@ -180,9 +180,47 @@ Decisions 31-43 are in `docs/PROJECT.md`. The user chose 32, 34, 35, 36 and 37 o
     - `make eval-agent RUNS=1` passes `make agent-gate` (about $0.08).
 
 ## Phase C: Course step 1, API layer
-- [ ] **S4-05 FastAPI app, schemas and auth** (Claude).
+- [x] **S4-05 FastAPI app, schemas and auth** (Claude). DONE 2026-12-10.
+  - User's choices:
+    - Redis comes with its first use in S4-07, so the lifespan creates no Redis client yet.
+    - The stage 4 guard (decision 42) is built now: `[api] stop_at_usd` ($5) over `results/service/`. It is read at startup and grows with each request's cost. Over it, `/v1/ask` is 503 `budget_exhausted`.
+  - New dependencies: `fastapi` (the web framework) and `uvicorn` (the server; it was already in the lock through `mcp`).
+  - `factory_docs.service` (`app`, `auth`, `schemas`, `errors`):
+    - `create_app` reads the config and the keys. uvicorn starts it with `--factory` (`make serve`).
+    - The lifespan opens the async client and the retriever once. The models load in a worker thread. A missing index leaves the service up, with `/readyz` 503 and `/v1/ask` 503 `index_not_ready`.
+  - Routes:
+    - `POST /v1/ask` runs `ask_agent` with the key's groups, `AlwaysNo` (no ticket until `defer` in S4-07), a memory dir per key and a trace named after the trace ID.
+    - `GET /healthz` and `GET /readyz` (the lifespan finished, the index, the registry file, the model key, the guard).
+  - Every response has `X-Trace-Id`. Every failure has the envelope `{"error": {code, message, details}, "trace_id"}`:
+    - 401 `unauthorized`;
+    - 422 `invalid_request` (location, message and type only, never the input);
+    - 404 and 405;
+    - 503 `model_unavailable` and `tool_unavailable`, with `Retry-After`;
+    - 503 `index_not_ready`, `not_ready` and `budget_exhausted`;
+    - 500 `internal_error`, with no traceback.
+  - Keys:
+    - `.env` `API_KEYS=name:secret,...` maps to `[api.keys.<name>]` (groups, plus the S4-09 limits `requests_per_minute` and `daily_usd`).
+    - Startup refuses an unknown name, a secret under 24 characters, the `.env.example` placeholder, and a name or secret given twice.
+    - Keys are compared in constant time. `make api-key NAME=...` prints a key and writes nothing.
+  - `tests/test_service.py` (42 tests, no network: `dependency_overrides` with a scripted model, a fake MCP server and no retriever):
+    - 200;
+    - 401 (4 cases);
+    - 422 (8 cases);
+    - a structured 503 on a model error (with `Retry-After` and the trace saved);
+    - the other 503s;
+    - the 500 envelope;
+    - probes;
+    - the lifespan opening the client and the retriever once and closing them;
+    - key parsing.
+  - `make test` (2163) and `make lint` pass.
+  - First live run (`make serve` with a throwaway key in the environment, `.env` unchanged), all as planned:
+    - `/healthz` 200;
+    - `/readyz` 200 with all 5 checks true;
+    - no key 401;
+    - empty question with an extra field 422 (2 details);
+    - "What is the flash point of Borvida acetone?" 200: −17 °C `[D003]` from `lookup_product`, citations `ok`, 2 model calls, 12,846 tokens, $0.0013, 2.2 s; trace in `results/service/traces/<trace_id>.json`.
   - Work:
-    - `factory_docs.service` with a lifespan that creates the async client, the retriever, Redis and the config once;
+    - `factory_docs.service` with a lifespan that creates the async client, the retriever and the config once (Redis moved to S4-07, user's choice);
     - `POST /v1/ask` (JSON), `GET /healthz` and `GET /readyz`;
     - Pydantic request and response models;
     - `X-API-Key` auth (decision 38);
@@ -198,6 +236,7 @@ Decisions 31-43 are in `docs/PROJECT.md`. The user chose 32, 34, 35, 36 and 37 o
 - [ ] **S4-07 Sessions, memory and actions through the API** (Claude).
   - Work:
     - `session_id` scoped to the API key;
+    - Redis in the lifespan (moved from S4-05, user's choice), with `redis` and `fakeredis` added and a Redis ping in `/readyz`;
     - sessions and long-term memory in Redis, with a lock per session;
     - `POST /v1/feedback` (the API form of `make feedback`);
     - the `defer` confirm policy with `POST /v1/actions/{id}/confirm` and `/reject` (decision 39);

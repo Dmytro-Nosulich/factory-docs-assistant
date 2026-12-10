@@ -15,6 +15,18 @@ The project is built in stages over an AI engineering course. Each stage is one 
 
 Each stage builds on the one before. The stage 3 agent uses the stage 2 search as a tool, and its MCP server serves the stage 1 extractions. Stage 4 (a production-style service) is in progress: plain `make run` and `REPORT.md` are reserved for it, and this README is rewritten when it is done. The parts below are separate: [Stage 3](#stage-3-an-agent-with-tools), [Stage 2](#stage-2-cited-question-answering-rag-and-evals-in-ci) and [Stage 1](#stage-1-structured-extraction). [All stages](#all-stages) covers configuration, data and the repository layout they share.
 
+**Stage 4 so far.** The agent can already run as an HTTP service. The full API documentation comes when stage 4 is done. To try it:
+1. Make a key with `make api-key NAME=demo`, and put the line it prints into `API_KEYS` in `.env`. `config.toml` `[api.keys.demo]` gives the key its access groups.
+2. Start the service with `make serve`.
+3. Ask a question:
+
+```bash
+curl -s -X POST http://127.0.0.1:8000/v1/ask -H "X-API-Key: $KEY" \
+  -H 'Content-Type: application/json' -d '{"question": "What is the flash point of Borvida acetone?"}'
+```
+
+The reply is JSON with the answer, its citation status, the cost and a `trace_id`. A missing key gives 401, and a bad request gives 422. When the model service is down, the reply is 503 with `Retry-After`. Every error has the same JSON shape.
+
 Most of the code was written with a coding agent (Claude Code). [REFLECTION.md](REFLECTION.md) describes how it was used and how its code was checked. Its instructions are in this repo, in `.claude/CLAUDE.md` and `.claude/docs/`.
 
 ## Stage 3: an agent with tools

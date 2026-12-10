@@ -79,7 +79,7 @@ and so are the task-set traces of `make eval-agent` in evals/results/agent/runs/
 import json
 import re
 import time
-from collections.abc import Awaitable, Callable, Sequence
+from collections.abc import Awaitable, Callable, Iterable, Sequence
 from dataclasses import asdict, dataclass, field, replace
 from datetime import UTC, datetime
 from pathlib import Path
@@ -657,19 +657,30 @@ def record_spent(record: dict) -> float:
     return sum(((c or {}).get("response") or {}).get("cost_usd") or 0.0 for c in calls)
 
 
-def spent_on_agent(agent_dir: Path = AGENT, eval_runs: Path = EVAL_RUNS) -> float:
-    """Reported cost of every log under results/agent/ and of every trace of a task-set run in
-    evals/results/agent/runs/<run>/traces/ (S3-14; committed, so they are stored once and still
-    counted): the stage 3 guard total (decision 29). A run's run.json is not a log."""
-    paths = list(agent_dir.rglob("*.json")) if agent_dir.exists() else []
-    if eval_runs.exists():
-        paths += eval_runs.glob("*/traces/*.json")
+def spent_in(paths: Iterable[Path]) -> float:
+    """Reported cost of these logs (`record_spent` of each JSON object)."""
     total = 0.0
     for path in paths:
         record = json.loads(path.read_text(encoding="utf-8"))
         if isinstance(record, dict):
             total += record_spent(record)
     return total
+
+
+def logs_under(directory: Path) -> list[Path]:
+    """Every JSON log under a directory, none when it does not exist."""
+    return list(directory.rglob("*.json")) if directory.exists() else []
+
+
+def spent_on_agent(agent_dir: Path = AGENT, eval_runs: Path = EVAL_RUNS) -> float:
+    """Reported cost of every log under results/agent/ and of every trace of a task-set run in
+    evals/results/agent/runs/<run>/traces/ (S3-14; committed, so they are stored once and still
+    counted): the stage 3 guard total (decision 29). A run's run.json is not a log. The stage 4
+    guard (S4-05) counts results/service/ with the same `spent_in`."""
+    paths = logs_under(agent_dir)
+    if eval_runs.exists():
+        paths += eval_runs.glob("*/traces/*.json")
+    return spent_in(paths)
 
 
 def check_agent_budget(

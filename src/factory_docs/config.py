@@ -399,6 +399,34 @@ class RegistrySettings(Settings):
         )
 
 
+KEY_NAME = r"^[a-z][a-z0-9_-]{0,31}$"
+
+
+class ApiKeySettings(Settings):
+    """One API key's access (S4-05, decision 38). The secret lives in .env (`API_KEYS`), never
+    here. groups: the caller's access groups (they replace `[registry] caller_groups`).
+    requests_per_minute and daily_usd are enforced in S4-09."""
+
+    groups: list[Annotated[str, Field(pattern=GROUP)]] = Field(min_length=1)
+    requests_per_minute: int = Field(gt=0)
+    daily_usd: float = Field(gt=0)
+
+
+class ApiSettings(Settings):
+    """The service (S4-05; factory_docs.service). Paths are from the repo root (gitignored).
+    stop_at_usd is the stage 4 guard over results/service/ (decision 42); retry_after_s is the
+    `Retry-After` of a 503."""
+
+    max_question_chars: int = Field(gt=0)
+    retry_after_s: int = Field(gt=0)
+    stop_at_usd: float = Field(gt=0)
+    results_dir: str
+    traces_dir: str
+    memory_dir: str
+    outbox: str
+    keys: dict[Annotated[str, Field(pattern=KEY_NAME)], ApiKeySettings] = Field(min_length=1)
+
+
 class Config(Settings):
     extraction: ExtractionSettings
     budget: BudgetSettings
@@ -424,6 +452,15 @@ class Config(Settings):
     agent: AgentSettings
     registry: RegistrySettings
     memory: MemorySettings
+    api: ApiSettings
+
+    @model_validator(mode="after")
+    def api_key_groups_exist(self) -> "Config":
+        for name, key in self.api.keys.items():
+            unknown = set(key.groups) - self.registry.groups()
+            if unknown:
+                raise ValueError(f"[api.keys.{name}] groups: unknown groups {sorted(unknown)}")
+        return self
 
     @model_validator(mode="after")
     def agent_model_calls_tools(self) -> "Config":

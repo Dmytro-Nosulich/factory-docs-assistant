@@ -223,6 +223,7 @@ Each stage builds on the previous one. Do not design later stages in detail unti
       - `make agent-gate` checks the newest run of every task. It must be complete and made at HEAD, as in stage 2; `RUN=<folder>` checks a named run. The run is rescored with the current task file. A task run that did not finish counts as failed.
       - Not in `make run-agent` or CI. Rules in `docs/METRICS.md`.
   - **Stage 4 budget (decision 42):** a separate $5 guard over the service logs and benchmark runs.
+    - **Built in S4-05 (2026-12-10, user's choice: now):** `[api] stop_at_usd = 5.0` over every log under `results/service/`, counted like the stage 3 guard (`agent.spent_in`). It is read at startup and grows with each request's cost. Over it, `/v1/ask` is 503 `budget_exhausted`, and `/readyz` shows `budget: false`. The total is in one process; S4-09 moves spending into Redis.
   - **Document text in service traces (decision 43):**
     - A service trace stores chunk IDs, scores and lengths, not chunk text, because in a real deployment the documents would be internal.
     - The committed stage 3 eval traces keep their text because the corpus is public (decision 9). The README explains this.

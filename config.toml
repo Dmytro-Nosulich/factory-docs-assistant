@@ -348,3 +348,31 @@ summary_prompt_version = "v1"
 max_corrections_shown = 10
 correction_ttl_days = 90
 correction_max_chars = 300
+
+# The service (S4-05; factory_docs.service, `make serve`). Every path is under results_dir
+# (gitignored): one trace per request named after its trace_id, a memory dir per API key (keys do
+# not share memory, and the CLI's [memory] dir is not used) and the review-ticket outbox (no
+# ticket can be written through the API until S4-07 adds the `defer` confirm policy).
+# stop_at_usd is the stage 4 guard (decision 42): /v1/ask refuses with 503 once the logs under
+# results_dir cost that much. retry_after_s is the Retry-After of a 503. Starting values, not tuned.
+[api]
+max_question_chars = 2000
+retry_after_s = 30
+stop_at_usd = 5.0
+results_dir = "results/service"
+traces_dir = "results/service/traces"
+memory_dir = "results/service/memory"
+outbox = "results/service/outbox.jsonl"
+
+# API keys (decision 38): the secrets are in .env as API_KEYS=name:secret,... (`make api-key
+# NAME=...` makes one); each name needs a table here with the key's access groups (they replace
+# [registry] caller_groups) and its limits. requests_per_minute and daily_usd are enforced in S4-09.
+[api.keys.demo]
+groups = ["public"]
+requests_per_minute = 20
+daily_usd = 0.5
+
+[api.keys.ehs-demo]
+groups = ["public", "ehs"]
+requests_per_minute = 20
+daily_usd = 0.5

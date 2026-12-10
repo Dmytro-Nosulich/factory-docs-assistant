@@ -8,6 +8,7 @@ authors = [
 requires-python = ">=3.11"
 dependencies = [
     "beautifulsoup4>=4.15.0",
+    "fastapi>=0.167.0",
     "fastembed>=0.9.1",
     "httpx>=0.28.1",
     "jsonschema>=4.26.0",
@@ -16,6 +17,7 @@ dependencies = [
     "pypdf>=6.21.1",
     "python-docx>=1.2.0",
     "qdrant-client>=1.20.0",
+    "uvicorn>=0.55.0",
 ]
 
 [build-system]

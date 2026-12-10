@@ -54,7 +54,15 @@ S4-04 (async agent loop) done 2026-12-10:
 - `make eval-agent RUNS=1`: 27/30, 0 actions without permission, $0.081; `make agent-gate` OK.
 - `make test` (2121) and `make lint` pass.
 
-Next: S4-05 (FastAPI app, schemas and auth).
+S4-05 (FastAPI app, schemas and auth) done 2026-12-10:
+- `make serve` runs the app (`factory_docs.service`). The lifespan opens the async client and the retriever once.
+- Routes: `POST /v1/ask` with `X-API-Key` (decision 38: `API_KEYS` in `.env`, `[api.keys.*]` in config; `make api-key`), plus `/healthz` and `/readyz`.
+- Every error has one JSON envelope and an `X-Trace-Id`. A model error is 503 with `Retry-After`, and no raw 500 reaches the client.
+- User's choices: Redis comes in S4-07, and the stage 4 $5 guard is built now over `results/service/`.
+- Tests: `tests/test_service.py`, 42 tests with no network. `make test` (2163) and `make lint` pass.
+- First live run: 200 for the Borvida flash point ($0.0013, 2.2 s), plus 401, 422 and both probes.
+
+Next: S4-06 (SSE stream).
 
 ## Stage 3 history (2026-12-01)
 Stage 3 is SUBMITTED (S3-19, 2026-12-01). The assignment (Homework 3, "Agent System", 40 points; deadline 02.12 at 23:59, checkpoint already passed) was read in Chrome and summarized in `course-materials/Stage3/homework-3-summary.md`.
