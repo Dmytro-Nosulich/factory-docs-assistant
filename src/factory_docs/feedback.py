@@ -99,15 +99,19 @@ def turn_target(session: Session, turn: int | None = None) -> Target:
     )
 
 
+TRACE_KINDS = ("agent_trace", "agent_trace_cached")
+
+
 def trace_target(path: Path) -> Target:
-    """The question and the answer of one request, from its trace file."""
+    """The question and the answer of one request, from its trace file: an agent trace, or the
+    trace of an answer served from the service's cache (S4-08)."""
     if not path.exists():
         raise TargetNotFound(f"no trace file {path}")
     try:
         trace = json.loads(path.read_text(encoding="utf-8"))
     except json.JSONDecodeError as e:
         raise FeedbackError(f"{path} is not JSON: {e}") from e
-    if not isinstance(trace, dict) or trace.get("kind") != "agent_trace":
+    if not isinstance(trace, dict) or trace.get("kind") not in TRACE_KINDS:
         raise FeedbackError(f"{path} is not an agent trace")
     session = (trace.get("memory") or {}).get("session") or {}
     return Target(

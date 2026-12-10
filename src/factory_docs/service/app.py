@@ -17,11 +17,16 @@ Routes:
     `[api] session_wait_s`, then gets 409 `session_busy`);
   - `limits` may lower the `[agent]` limits, never raise them (422);
   - a review ticket is deferred (service.actions): the reply lists it in `pending_actions`;
+  - S4-08: a request without a session is looked up in the answer cache (service.cache) after
+    the checks, so a hit still needs a key and counts against the guard. A hit answers with no
+    model call and saves a small `agent_trace_cached`; a miss runs the agent and stores the
+    answer when `not_cacheable` allows it. `X-Cache` says hit, miss or bypass (a session turn,
+    or the cache is off);
 - `POST /v1/ask/stream` (X-API-Key, S4-06): the same request, answered as server-sent events
   (`step`, `tool`, `token`, then one `done` or `error`; service.streaming). The checks before
   the agent runs (key, schema, length, guard, index) are still plain HTTP errors; after the 200
   a failure is an `error` event with the same envelope. A client that disconnects cancels the
-  request, and a small trace of what it did and cost is saved;
+  request, and a small trace of what it did and cost is saved. A cache hit is one `done` event;
 - `POST /v1/feedback` (S4-07): rate an earlier answer of this key (a session turn or a trace),
   as `make feedback` does; a down rating becomes a correction in the key's long-term memory;
 - `GET /v1/actions/{id}`, `POST /v1/actions/{id}/confirm` and `/reject` (S4-07, decision 39):
@@ -47,6 +52,7 @@ import asyncio
 import json
 import logging
 import os
+import time
 from collections.abc import AsyncIterator, Callable, Sequence
 from contextlib import AbstractAsyncContextManager, AsyncExitStack, asynccontextmanager, nullcontext
 from dataclasses import dataclass
@@ -55,7 +61,7 @@ from pathlib import Path
 from typing import Annotated
 from uuid import uuid4
 
-from fastapi import Depends, FastAPI, Request
+from fastapi import Depends, FastAPI, Request, Response
 from fastapi.responses import JSONResponse, StreamingResponse
 from redis.asyncio import Redis
 from redis.exceptions import RedisError
@@ -74,10 +80,19 @@ from factory_docs.feedback import (
     turn_target,
 )
 from factory_docs.mcp_client import McpStartError
+from factory_docs.memory import memory_block
 from factory_docs.retriever import IndexNotReady, Retriever, open_retriever
 from factory_docs.review_tickets import Outbox
 from factory_docs.service.actions import ActionStore, DeferredTickets, service_request_id, status_of
 from factory_docs.service.auth import ENV_NAME, Caller, KeyRing, parse_api_keys, require_key
+from factory_docs.service.cache import (
+    AnswerCache,
+    cache_basis,
+    cache_entry,
+    cache_key,
+    index_build_id,
+    not_cacheable,
+)
 from factory_docs.service.errors import (
     INTERNAL_MESSAGE,
     STATE_MESSAGE,
@@ -95,25 +110,28 @@ from factory_docs.service.schemas import (
     FeedbackRequest,
     FeedbackResponse,
     FeedbackStored,
+    Guardrails,
     Health,
     LimitsIn,
     PendingAction,
     StreamError,
 )
 from factory_docs.service.state import Keys, RedisMemory, SessionLock, open_redis
-from factory_docs.service.streaming import SSE_HEADERS, Tally, event_stream
+from factory_docs.service.streaming import SSE_HEADERS, Tally, event_stream, sse
 
 log = logging.getLogger("factory_docs.service")
 
 ConnectMcp = Callable[[Config, Sequence[str]], AbstractAsyncContextManager]
 PING_TIMEOUT_S = 1.0
+CACHE_HEADER = "X-Cache"
 
 
 @dataclass
 class Services:
     """What every request shares: config and keys from `create_app`, the rest from the lifespan.
     spent_usd: what results/service/ cost at startup plus every request since (the stage 4
-    guard). A single process: S4-09 moves spending into Redis for the API and the worker."""
+    guard). A single process: S4-09 moves spending into Redis for the API and the worker.
+    index_build: the hash of the opened index's build record (S4-08; None: no cache)."""
 
     config: Config
     keys: KeyRing
@@ -121,6 +139,7 @@ class Services:
     retriever: Retriever | None = None
     redis: Redis | None = None
     index_error: str | None = None
+    index_build: str | None = None
     ready: bool = False
     spent_usd: float = 0.0
 
@@ -168,6 +187,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         except IndexNotReady as e:  # the service starts; /readyz and /v1/ask say why
             services.index_error = str(e)
             log.warning("index not ready: %s", e)
+        else:
+            services.index_build = await asyncio.to_thread(index_build_id, config)
         results = services.path(config.api.results_dir)
         services.spent_usd = await asyncio.to_thread(lambda: spent_in(logs_under(results)))
         services.redis = open_redis(config)  # connects on first use; /readyz pings it
@@ -179,6 +200,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             services.ready = False
     services.client = None
     services.retriever = None
+    services.index_build = None
     services.redis = None
 
 
@@ -281,6 +303,7 @@ def add_routes(app: FastAPI) -> None:
     async def ask(
         body: AskRequest,
         request: Request,
+        response: Response,
         caller: Annotated[Caller, Depends(require_key)],
         services: ServicesDep,
         client: Annotated[object, Depends(get_model_client)],
@@ -290,7 +313,12 @@ def add_routes(app: FastAPI) -> None:
     ) -> AskResponse:
         config = services.config
         trace_id = request.state.trace_id
+        started = time.perf_counter()
         check_request(body, services)
+        lookup = await cache_lookup(services, redis, caller, body.question, body.session_id)
+        response.headers[CACHE_HEADER] = lookup.status
+        if lookup.answer is not None:
+            return cached_answer(services, caller, body.question, trace_id, lookup, started)
         opts = request_options(services, caller, trace_id, body, redis)
         async with session_lock(services, redis, caller, body.session_id) or nullcontext():
             try:
@@ -301,6 +329,7 @@ def add_routes(app: FastAPI) -> None:
         services.spent_usd += run.cost_usd
         if (error := run_error(run, config, trace_id)) is not None:
             raise error
+        await cache_store(services, redis, lookup, result, trace_id)
         return answer_of(result, trace_id, body.session_id)
 
     @app.post(
@@ -328,7 +357,17 @@ def add_routes(app: FastAPI) -> None:
     ) -> StreamingResponse:
         config = services.config
         trace_id = request.state.trace_id
+        started = time.perf_counter()
         check_request(body, services)  # before the 200: these are plain HTTP errors
+        lookup = await cache_lookup(services, redis, caller, body.question, body.session_id)
+        headers = SSE_HEADERS | {CACHE_HEADER: lookup.status}
+        if lookup.answer is not None:
+            answer = cached_answer(services, caller, body.question, trace_id, lookup, started)
+
+            async def one_event() -> AsyncIterator[str]:
+                yield sse("done", answer.model_dump())
+
+            return StreamingResponse(one_event(), media_type="text/event-stream", headers=headers)
         opts = request_options(services, caller, trace_id, body, redis)
         lock = session_lock(services, redis, caller, body.session_id)
         if lock is not None:
@@ -338,9 +377,11 @@ def add_routes(app: FastAPI) -> None:
 
         async def run(on_event):
             try:
-                return await ask_agent(
+                result = await ask_agent(
                     body.question, config, client, retriever, opts, connect, on_event
                 )
+                await cache_store(services, redis, lookup, result, trace_id)
+                return result
             finally:
                 if lock is not None:
                     await lock.release()
@@ -380,7 +421,7 @@ def add_routes(app: FastAPI) -> None:
         return StreamingResponse(
             event_stream(run, finish, stopped),
             media_type="text/event-stream",
-            headers=SSE_HEADERS,
+            headers=headers,
         )
 
     @app.post("/v1/feedback", response_model=FeedbackResponse)
@@ -519,6 +560,119 @@ def session_lock(
     api = services.config.api
     key = Keys(caller.name).lock(session_id)
     return SessionLock(redis, key, api.session_lock_ttl_s, api.session_wait_s, api.retry_after_s)
+
+
+@dataclass(frozen=True)
+class CacheLookup:
+    """One request's cache lookup (S4-08). status: hit, miss or bypass (a session turn, the
+    cache off, or no index build). key and basis: set unless bypassed. answer: a hit's fields."""
+
+    status: str
+    key: str | None = None
+    basis: dict | None = None
+    answer: dict | None = None
+    entry: dict | None = None
+
+
+BYPASS = CacheLookup("bypass")
+
+
+async def cache_lookup(
+    services: Services, redis: Redis, caller: Caller, question: str, session_id: str | None
+) -> CacheLookup:
+    """Look the request up in the answer cache. The key needs the memory block this key's
+    prompt would show, so the key's long-term memory is read here (a Redis error is 503
+    `state_unavailable`, as for any Redis failure)."""
+    config = services.config
+    ttl = config.api.cache_ttl_s
+    if session_id is not None or ttl == 0 or services.index_build is None:
+        return BYPASS
+    basis = await asyncio.to_thread(cache_basis, config, services.index_build)
+    store = await memory_for(services, redis, caller).load_store()
+    block = memory_block(store.entries, None, config.memory.max_corrections_shown)
+    key = cache_key(basis, question, caller.groups, block)
+    entry = await AnswerCache(redis, ttl).get(key)
+    answer = hit_fields(entry) if entry is not None else None
+    if answer is None:
+        return CacheLookup("miss", key, basis)
+    return CacheLookup("hit", key, basis, answer, entry)
+
+
+def hit_fields(entry: dict) -> dict | None:
+    """The answer fields of a cache entry, None when the entry is not one (read as a miss)."""
+    try:
+        return {
+            "answer": str(entry["answer"]),
+            "stop_reason": entry["stop_reason"],
+            "partial": bool(entry["partial"]),
+            "citations": entry["citations"],
+            "guardrails": Guardrails(**entry["guardrails"]),
+        }
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
+async def cache_store(
+    services: Services, redis: Redis, lookup: CacheLookup, result: RequestResult, trace_id: str
+) -> None:
+    """Store a missed answer when it qualifies (cache.not_cacheable). A Redis failure here is
+    logged only: the answer is paid for and still goes to the client."""
+    if lookup.status != "miss" or lookup.key is None:
+        return
+    config = services.config
+    reason = not_cacheable(result.run, config, getattr(result.tickets, "pending", []))
+    if reason is not None:
+        log.info("answer not cached, trace_id=%s: %s", trace_id, reason)
+        return
+    entry = cache_entry(result.run, trace_id, lookup.basis or {})
+    try:
+        await AnswerCache(redis, config.api.cache_ttl_s).put(lookup.key, entry)
+    except RedisError as e:
+        log.warning("answer not cached, Redis failed, trace_id=%s: %r", trace_id, e)
+
+
+def cached_answer(
+    services: Services,
+    caller: Caller,
+    question: str,
+    trace_id: str,
+    lookup: CacheLookup,
+    started: float,
+) -> AskResponse:
+    """The reply of a cache hit, with a small trace of its own (`agent_trace_cached`), so
+    feedback on this trace ID works and the hit is counted with the other requests."""
+    config = services.config
+    answer = lookup.answer or {}
+    entry = lookup.entry or {}
+    elapsed_s = round(time.perf_counter() - started, 3)
+    trace = {
+        "kind": "agent_trace_cached",
+        "trace_id": trace_id,
+        "saved_at": datetime.now(UTC).isoformat(timespec="seconds"),
+        "caller": caller.name,
+        "caller_groups": list(caller.groups),
+        "question": question,
+        "answer": answer["answer"],
+        "stop_reason": answer["stop_reason"],
+        "citations": answer["citations"],
+        "cache": {
+            "status": "hit",
+            "key": lookup.key,
+            "source_trace_id": entry.get("source_trace_id"),
+            "stored_at": entry.get("stored_at"),
+        },
+        "elapsed_s": elapsed_s,
+        "totals": {"model_calls": 0, "tokens": 0, "cost_usd": 0.0},
+    }
+    save_trace(trace, services.path(config.api.traces_dir), trace_id)
+    return AskResponse(
+        trace_id=trace_id,
+        model_calls=0,
+        tokens=0,
+        cost_usd=0.0,
+        elapsed_s=elapsed_s,
+        **answer,
+    )
 
 
 def request_options(

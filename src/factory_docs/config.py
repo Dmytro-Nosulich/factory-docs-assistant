@@ -416,7 +416,8 @@ class ApiSettings(Settings):
     """The service (S4-05; factory_docs.service). Paths are from the repo root (gitignored).
     stop_at_usd is the stage 4 guard over results/service/ (decision 42); retry_after_s is the
     `Retry-After` of a 503. S4-07: Redis (sessions, memory, pending actions), the session lock,
-    the pending-action lifetime and the ticket description the service uses."""
+    the pending-action lifetime and the ticket description the service uses. S4-08: the
+    answer cache's lifetime (0: no cache)."""
 
     max_question_chars: int = Field(gt=0)
     retry_after_s: int = Field(gt=0)
@@ -431,6 +432,7 @@ class ApiSettings(Settings):
     session_wait_s: float = Field(ge=0)
     action_ttl_hours: int = Field(gt=0)
     create_review_ticket: str
+    cache_ttl_s: int = Field(ge=0)
     keys: dict[Annotated[str, Field(pattern=KEY_NAME)], ApiKeySettings] = Field(min_length=1)
 
 

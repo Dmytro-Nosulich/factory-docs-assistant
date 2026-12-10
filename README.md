@@ -65,6 +65,36 @@ curl -s -X POST http://127.0.0.1:8000/v1/actions/$ACTION_ID/confirm -H "X-API-Ke
 
 `/reject` drops it, and `GET /v1/actions/$ACTION_ID` shows its status. A second confirm returns `already_exists` and writes nothing. A rejected ticket cannot be confirmed. The model has no way to confirm a ticket: text in a document or a tool result cannot create one.
 
+**The answer cache: what is never cached, and why.** When a question without a `session_id` is asked again, the answer comes from Redis, with no model call and no cost. Every reply to `/v1/ask` and `/v1/ask/stream` has an `X-Cache` header:
+- `hit`: the answer came from the cache. Its `model_calls`, `tokens` and `cost_usd` are 0, and it has its own `trace_id`, so you can rate it with `/v1/feedback`;
+- `miss`: the agent ran, and the answer was stored if it qualifies;
+- `bypass`: the cache was not used, because the request is a dialog turn or the cache is off (`[api] cache_ttl_s = 0`).
+
+A cached answer must be one that a fresh run would also give. So the cache key is a hash of everything the answer depends on:
+- the question, with case and spacing ignored. Punctuation counts, so "-17" and "17" are different questions;
+- the model, the prompt version and its file hash, and the version and file hash of every tool description;
+- the index build and the registry file;
+- the key's access groups, because an `ehs` key sees records that a `public` key does not;
+- the memory the prompt would show (stored facts and corrections). After you rate an answer down, your next request runs again and sees your correction.
+
+The key's name is not in the cache key. So two keys with the same groups and no stored memory share answers. A fast reply can show that someone else asked the same question before. Entries expire after `cache_ttl_s` (24 h).
+
+These answers are never cached:
+
+| Not cached | Why |
+|---|---|
+| a dialog turn (`session_id`) | the answer depends on the earlier turns |
+| an error, or a partial answer after a limit | a fresh run may succeed |
+| an answer whose citations failed the check | it would repeat an answer we could not verify |
+| an answer after a tool failure (timeout, unavailable, error, bad response) | it says "the service is unavailable", which is true only at that moment |
+| an answer that created a pending ticket or called the ticket tool | a hit would skip the action |
+| an answer that stored a memory fact | a hit would skip the write |
+| an answer the output checks blocked, or a fallback model's answer (later stage 4 tasks) | it is not the normal answer |
+
+There is no lock between misses: if the same new question arrives twice at once, both requests run the agent.
+
+In the first live run (2026-12-10), the Borvida flash point question took 3.17 s and $0.0014 as a miss, and 0.003 s and $0 as a hit. The same question in other case and spacing was a hit too, and with a `session_id` it was a `bypass`. To see the header, add `-i` to the `curl` command above.
+
 Most of the code was written with a coding agent (Claude Code). [REFLECTION.md](REFLECTION.md) describes how it was used and how its code was checked. Its instructions are in this repo, in `.claude/CLAUDE.md` and `.claude/docs/`.
 
 ## Stage 3: an agent with tools

@@ -175,6 +175,7 @@ Each stage builds on the previous one. Do not design later stages in detail unti
     - SSE goes through FastAPI's `StreamingResponse`, with no extra library.
     - Async tests use the anyio pytest plugin, which is already installed.
     - Each dependency is explained when it is added.
+    - **Answer cache (S4-08, 2026-12-10, user's choices):** the key hashes the memory block the prompt would show (keys with the same groups and no memory share an entry); the question is normalized by NFKC, casefold and whitespace only; both `/v1/ask` and the stream use the cache. Rules in `service/cache.py` and the README.
   - **Index sharing (decision 34, user's choice):**
     - A Qdrant server in compose. `make index` builds locally as today, then `scripts/load_index.py` copies both collections (dense and BM25 vectors, payloads) into the server.
     - The retriever gets an `[index] url` setting (or `QDRANT_URL`). The CLI and the tests keep local and in-memory mode.

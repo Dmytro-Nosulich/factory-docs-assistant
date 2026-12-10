@@ -83,7 +83,13 @@ S4-07 (sessions, memory and actions through the API) done 2026-12-10:
   - a feedback correction made the next answer quote D003, but it stopped at `max_tokens`;
   - with Redis down, the API answered 503 `state_unavailable`.
 
-Next: S4-08 (Redis cache).
+S4-08 (Redis cache) done 2026-12-10:
+- A question without a session is answered from Redis when the same question was answered before with the same model, prompt, tool descriptions, index build, registry file, groups and memory (`service/cache.py`; user's choices: the memory block is in the key, case and spacing are ignored, both routes).
+- Never cached: errors, partial answers, failed citations, tool failures, ticket calls and pending actions, memory writes, guardrail blocks, other models, and session requests. `X-Cache` is hit, miss or bypass. `[api] cache_ttl_s` is 24 h.
+- `make test` (2277, 27 new) and `make lint` pass.
+- First live run: miss 3.17 s and $0.0014, then hit 0.003 s and $0; a session request was `bypass`, and a stream hit was one `done` event.
+
+Next: S4-09 (rate limit and daily budget per key).
 
 ## Stage 3 history (2026-12-01)
 Stage 3 is SUBMITTED (S3-19, 2026-12-01). The assignment (Homework 3, "Agent System", 40 points; deadline 02.12 at 23:59, checkpoint already passed) was read in Chrome and summarized in `course-materials/Stage3/homework-3-summary.md`.

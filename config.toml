@@ -376,6 +376,11 @@ session_lock_ttl_s = 300
 session_wait_s = 60
 action_ttl_hours = 24
 create_review_ticket = "v2"
+# S4-08: a stateless answer is cached in Redis for this long (24 h; a starting value, untuned;
+# 0 turns the cache off). The prompt, the tool descriptions, the index build, the registry file,
+# the groups and the memory are in the key, so the TTL only bounds what lives outside the key
+# and Redis memory use.
+cache_ttl_s = 86400
 
 # API keys (decision 38): the secrets are in .env as API_KEYS=name:secret,... (`make api-key
 # NAME=...` makes one); each name needs a table here with the key's access groups (they replace

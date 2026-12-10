@@ -326,7 +326,24 @@ Decisions 31-43 are in `docs/PROJECT.md`. The user chose 32, 34, 35, 36 and 37 o
     - a duplicate confirm gives `already_exists`;
     - a limit reached through the API returns a partial answer with its stop reason;
     - two parallel requests in one session do not lose a turn.
-- [ ] **S4-08 Redis cache** (Claude).
+- [x] **S4-08 Redis cache** (Claude). DONE 2026-12-10.
+  - User's choices:
+    - the key also hashes the memory block the prompt would show (long-term facts and corrections), so keys with the same groups and no memory share an entry, and a key with a fact or a correction gets its own;
+    - the question is normalized by NFKC, casefold and collapsed whitespace only (punctuation counts);
+    - both `/v1/ask` and `/v1/ask/stream` use the cache.
+  - `service/cache.py`:
+    - the key `fd:_cache:<sha256>` covers the normalized question, the model slug, the agent prompt (name, version, hash), every tool description the service gives the model (version, hash), the MCP server version and allowlist, the index build (hash of `index_build.json`, read when the lifespan opens the index), the registry file hash, the sorted groups and the memory block hash. The registry file is one addition to the task's list. The API key name is not in it. No masking yet (S4-12 adds it in front);
+    - `not_cacheable` names why an answer is not stored: a stop reason other than `answered` or a partial answer, citations `failed` or `not_checked`, a guardrail block, a model other than `[agent] model` (the seam for S4-15), a tool result `tool_error`, `timeout`, `unavailable` or `bad_response`, a ticket tool call, a pending action, or a memory write. `access_denied` is kept, since it follows from the groups;
+    - `[api] cache_ttl_s = 86400` (untuned; 0 turns the cache off).
+  - Routes: the lookup runs after the request checks, so a hit still needs a key and counts against the guard. `X-Cache` is `hit`, `miss` or `bypass` (a session turn, the cache off, or no index build). `bypass` is a small extension of the task's hit|miss. A hit costs $0, saves an `agent_trace_cached` trace with its source trace ID, and on the stream is one `done` event. A Redis error on the lookup is 503 `state_unavailable`; on the store it is only logged, and the paid answer still goes out. `feedback.trace_target` accepts the cached trace, so a hit can be rated, and a down rating changes the key's memory, so its next request misses.
+  - README: "The answer cache: what is never cached, and why".
+  - Tests: `tests/test_service_cache.py`, 27 tests with no network. `make test` (2277) and `make lint` pass.
+  - First live run (`make redis`, `make serve` with a throwaway key in the environment, `.env` unchanged), all as planned, $0.0028 in total:
+    - Borvida flash point: miss in 3.17 s ($0.0014, 2 model calls, `[D003]`), then hit in 0.003 s ($0, 0 calls, the same answer);
+    - the same question in other case and spacing: hit;
+    - with `session_id`: `bypass`, 3.50 s, $0.0014;
+    - the stream route: one `done` event with `X-Cache: hit`;
+    - one key in Redis, TTL 86396 s.
   - Work:
     - the key is a sha256 over the masked and normalized question, the model slug, the prompt name and hash, the tool description versions, the index build ID and the caller's groups;
     - a TTL from config;
