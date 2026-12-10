@@ -7,9 +7,9 @@ question is stripped first, so a blank question is empty and refused. Its maximu
 request's limits, which may lower the `[agent]` limits but never raise them (S4-07).
 """
 
-from typing import Literal, Self
+from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from factory_docs.agent import CitationStatus, StopReason
 from factory_docs.memory import SESSION_NAME
@@ -167,6 +167,65 @@ class StreamError(ErrorBody):
     wait before a retry (the `Retry-After` the JSON route would send), or null."""
 
     retry_after_s: int | None = None
+
+
+class JobRequest(BaseModel):
+    """A background job (S4-10): questions answered one by one by a worker, each as `/v1/ask`
+    would answer it without a session (the answer cache included). At most `[jobs]
+    max_questions`; a job of N questions takes N of the key's requests per minute when it is
+    submitted. limits: as for `/v1/ask`, applied to every question."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    questions: list[Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]] = Field(
+        min_length=1, description="The questions for the agent, answered in this order."
+    )
+    limits: LimitsIn | None = None
+
+
+JobStatus = Literal["queued", "running", "done", "failed"]
+
+
+class JobAccepted(BaseModel):
+    """The reply to a submitted job (202): follow status_url (also the Location header)."""
+
+    job_id: str
+    status: JobStatus
+    total: int
+    status_url: str
+
+
+class JobResult(BaseModel):
+    """One question of a job: its answer (the `/v1/ask` body) or the error `/v1/ask` would have
+    given. trace_id: the question's own trace (rate it with `/v1/feedback`, or quote it)."""
+
+    index: int
+    question: str
+    trace_id: str
+    status: Literal["answered", "error"]
+    answer: AskResponse | None = None
+    error: ErrorDetail | None = None
+
+
+class JobResponse(BaseModel):
+    """A job's state (S4-10). status: queued (waits for a worker; also after a worker stopped
+    and the job was put back), running, done (every question has a result: an answer or an
+    error) or failed (stopped early: error says why, e.g. the key's daily budget ran out or its
+    worker stopped twice). progress: done/total. attempts: how many workers started it.
+    cost_usd: the sum over the answers so far."""
+
+    job_id: str
+    status: JobStatus
+    progress: str
+    done: int
+    total: int
+    attempts: int
+    cost_usd: float
+    created_at: str
+    started_at: str | None
+    finished_at: str | None
+    error: ErrorDetail | None
+    results: list[JobResult]
 
 
 class Health(BaseModel):

@@ -438,6 +438,31 @@ class ApiSettings(Settings):
     keys: dict[Annotated[str, Field(pattern=KEY_NAME)], ApiKeySettings] = Field(min_length=1)
 
 
+class JobSettings(Settings):
+    """Background jobs (S4-10, decision 35; factory_docs.service.jobs and factory_docs.worker).
+    max_questions: questions in one job (each takes a rate slot when the job is submitted).
+    max_attempts: how many workers may start a job; a job whose worker stopped beating that
+    often is failed. heartbeat_s: how often a worker refreshes its heartbeat, which expires
+    after heartbeat_ttl_s. poll_s: how long a worker waits on the queue before it looks for dead
+    workers again. ttl_hours: how long a finished job's record stays in Redis."""
+
+    max_questions: int = Field(gt=0)
+    max_attempts: int = Field(gt=0)
+    heartbeat_s: float = Field(gt=0)
+    heartbeat_ttl_s: int = Field(gt=0)
+    poll_s: int = Field(gt=0)
+    ttl_hours: int = Field(gt=0)
+
+    @model_validator(mode="after")
+    def heartbeat_outlives_its_interval(self) -> "JobSettings":
+        if self.heartbeat_ttl_s <= 2 * self.heartbeat_s:
+            raise ValueError(
+                "[jobs] heartbeat_ttl_s must be above 2 x heartbeat_s, or one late beat makes a "
+                "live worker look dead"
+            )
+        return self
+
+
 class Config(Settings):
     extraction: ExtractionSettings
     budget: BudgetSettings
@@ -464,6 +489,7 @@ class Config(Settings):
     registry: RegistrySettings
     memory: MemorySettings
     api: ApiSettings
+    jobs: JobSettings
 
     @model_validator(mode="after")
     def api_key_groups_exist(self) -> "Config":
@@ -476,6 +502,12 @@ class Config(Settings):
                 "[api] session_lock_ttl_s must be above [agent] request_timeout_s, or a lock "
                 "can expire while its request still runs"
             )
+        for name, key in self.api.keys.items():
+            if self.jobs.max_questions > key.requests_per_minute:
+                raise ValueError(
+                    f"[jobs] max_questions is above [api.keys.{name}] requests_per_minute, so "
+                    "a full job could never be admitted"
+                )
         return self
 
     @model_validator(mode="after")

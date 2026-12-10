@@ -383,7 +383,44 @@ Decisions 31-43 are in `docs/PROJECT.md`. The user chose 32, 34, 35, 36 and 37 o
     - a $ budget per key per day: the real cost is added with `INCRBYFLOAT` after the request and checked before the next one, giving 429 until midnight UTC;
     - jobs count against both.
   - Done when: fakeredis tests cover the limit, `Retry-After`, the window reset, the budget overrun and keys not affecting each other.
-- [ ] **S4-10 Background jobs** (Claude).
+- [x] **S4-10 Background jobs** (Claude). DONE 2026-12-10.
+  - User's choices:
+    - the local Qdrant index can be open in one process only, so `make serve` and `make worker` run in turns until S4-11 (`[index] url` stays there);
+    - job questions use the answer cache by the `/v1/ask` rules.
+  - `service/jobs.py` (`JobStore`):
+    - the record `fd:<key>:job:<id>` (JSON, scoped to the key, so another key's job is 404). It expires `[jobs] ttl_hours` (24) after the job finishes;
+    - the queue `fd:_jobs:queue` (items `<key>/<job_id>`). `BLMOVE` moves an item into the worker's own list `fd:_jobs:processing:<worker_id>`;
+    - the heartbeat: `fd:_jobs:workers` (a set) and `fd:_jobs:alive:<worker_id>` (a TTL of `heartbeat_ttl_s`, 30 s, refreshed every `heartbeat_s`, 10 s);
+    - `reap` moves each item of a dead worker into the reaper's own list (one `LMOVE`, so two reapers never take the same item). It is then requeued at the head of the queue, or failed with `worker_lost` once `max_attempts` (2) workers started the job;
+    - every record write is `WATCH`/`MULTI` and names its worker, so a worker that was taken for dead cannot write after a takeover (`LostJob`).
+  - `service/app.py`:
+    - `answer_question` is the per-question path that `/v1/ask` and the worker share (cache, agent, charge, model error, cache store);
+    - `POST /v1/jobs` (202, `Location`): `check_job` (at most `[jobs] max_questions` = 20, each question's length, the limits), then `admit(n=N)`. It needs no model and no index;
+    - `GET /v1/jobs/{id}`: status `queued|running|done|failed`, progress n/N, attempts, cost and the results. A result is an answer or the error `/v1/ask` would give, each with its own trace ID.
+  - `factory_docs/worker.py` (`make worker`):
+    - one job at a time. A job resumes after its last saved answer;
+    - `admit(n=0)` runs before each question, and a budget that runs out fails the job with that error;
+    - any other error is that question's result.
+  - Changed from the plan: SIGTERM finishes the current question before the job is put back (no attempt counted), because cancelling a question would leave its cost out of the guard. A second signal stops at once.
+  - Config: `[jobs]`, with two checks: `max_questions` must not exceed any key's `requests_per_minute`, and `heartbeat_ttl_s` must be above 2 x `heartbeat_s`.
+  - README: "Background jobs" (why a queue and a worker, the restart table, the run-in-turns limit).
+  - Tests:
+    - `tests/test_service_jobs.py`, 33 tests with no network: happy path, progress while running, 404 for an unknown job and for another key's job, a worker that dies (requeued once, then done), dying twice (failed), resume, a slow worker after a takeover, a graceful stop and a forced stop, rate slots, 422s, the daily budget midway, the guard, cache hits, a model error, a removed key, and the config checks;
+    - two deliberate breaks (the attempt limit, the resume) each failed tests;
+    - `make test` (2328) and `make lint` pass.
+  - First live run (`make redis`, uvicorn and the worker in turns, a throwaway key in the environment, `.env` unchanged; script outside the repo). Every step went as planned:
+    - the API queued job 1 (3 questions) and job 2 (3) while no worker ran: 202 and `queued` 0/3. An unknown ID gave 404;
+    - worker 1 answered job 1 (question 1 a cache hit of a `/v1/ask` miss: 0 model calls, $0) and was `kill -9`ed after job 2's 1/3;
+    - worker 2 requeued job 2 27 s after the kill and resumed at 1/3 (attempt 2), then finished it;
+    - an API restart showed both jobs `done` with every result;
+    - job 3 lost two workers (each killed after one more answer). The third worker failed it 27 s after the second kill: `worker_lost`, 2/3 answered, attempts 2;
+    - a SIGTERM during job 4's first question: the question was finished, the job was put back at 1/2, and the worker exited 0. The next worker finished it with attempts 1.
+  - Live-run notes:
+    - a killed worker's MCP server child printed a broken-pipe traceback into the worker's log and exited, with no orphan process;
+    - the answers cited D003, D039, D050, D053, D063 and others.
+  - Cost:
+    - $0.0174 was charged: jobs $0.0160 plus one `/v1/ask` at $0.0014. The Redis guard total was then $0.0423, which matches the logs;
+    - the model calls in flight when a worker was killed (3 at most) have no trace, so they are not counted.
   - Work:
     - `POST /v1/jobs` (a batch of up to N questions) returns 202 with a `job_id`, and `GET /v1/jobs/{id}` returns the status, progress n/N and results;
     - a worker process `python -m factory_docs.worker` with a reliable Redis queue: `LMOVE` into a processing list, plus a heartbeat (decision 35);

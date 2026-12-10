@@ -1,4 +1,4 @@
-.PHONY: run serve redis api-key run-agent run-rag model-info tool-smoke tool agent memory feedback registry mcp-server mcp-call samples cost eval judge eval-gate answer-errors report-summary calibration-answers calibrate-judge run-extraction repair texts parse clean-corpus ingest compare-embeddings compare-rerankers index search ask retrieval-gold-check dev-questions-check test-set-check agent-tasks-check eval-agent agent-gate agent-errors agent-samples eval-retrieval eval-refusal section-labels golden-check extract-one metrics comparison errors test lint format
+.PHONY: run serve worker redis api-key run-agent run-rag model-info tool-smoke tool agent memory feedback registry mcp-server mcp-call samples cost eval judge eval-gate answer-errors report-summary calibration-answers calibrate-judge run-extraction repair texts parse clean-corpus ingest compare-embeddings compare-rerankers index search ask retrieval-gold-check dev-questions-check test-set-check agent-tasks-check eval-agent agent-gate agent-errors agent-samples eval-retrieval eval-refusal section-labels golden-check extract-one metrics comparison errors test lint format
 
 # Stage 4 one-command run: the service pipeline, added in S4-22. Until then it only points to the
 # earlier stages' runs (S4-01).
@@ -12,6 +12,15 @@ run:
 # POST /v1/ask is paid (one agent request each) and stops at the [api] stop_at_usd guard.
 serve:
 	uv run uvicorn factory_docs.service.app:create_app --factory --host 127.0.0.1 --port $(or $(PORT),8000)
+
+# The background job worker (S4-10, decision 35): answers the jobs queued with POST /v1/jobs, one
+# at a time, each question as /v1/ask answers it (paid; the same budgets and the stage 4 guard).
+# Needs Redis (`make redis`) and the index. Until S4-11 adds the Qdrant server, the local index
+# can be open in one process only: stop `make serve` first (they run in turns). Ctrl-C stops it
+# after the current question; a second Ctrl-C stops at once. Either way the job goes back on
+# the queue.
+worker:
+	uv run python -m factory_docs.worker
 
 # A local Redis for `make serve` (S4-07) until S4-11 adds compose: a throwaway container on
 # port 6379, removed when stopped (`docker stop factory-redis`). Needs Docker running.

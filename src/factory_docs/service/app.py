@@ -35,6 +35,10 @@ Routes:
   as `make feedback` does; a down rating becomes a correction in the key's long-term memory;
 - `GET /v1/actions/{id}`, `POST /v1/actions/{id}/confirm` and `/reject` (S4-07, decision 39):
   the user's decision on a pending review ticket; only confirm writes it;
+- `POST /v1/jobs` and `GET /v1/jobs/{id}` (S4-10, decision 35): a batch of questions queued in
+  Redis (service.jobs) and answered by the worker process (factory_docs.worker), each as
+  `/v1/ask` answers it (`answer_question`); the submission takes one rate slot per question and
+  needs no model or index, and the status shows the progress n/N and the results so far;
 - `GET /healthz`: the process is up (no checks);
 - `GET /readyz`: the lifespan finished, the index is open, the registry file exists, the model key
   is set, the guard total in Redis is under its limit and Redis answers a PING; 503 with each
@@ -104,6 +108,7 @@ from factory_docs.service.errors import (
     ApiError,
     add_error_handlers,
 )
+from factory_docs.service.jobs import JobStore
 from factory_docs.service.output_checks import output_checks
 from factory_docs.service.quota import Guard, Quota
 from factory_docs.service.schemas import (
@@ -117,6 +122,10 @@ from factory_docs.service.schemas import (
     FeedbackStored,
     Guardrails,
     Health,
+    JobAccepted,
+    JobRequest,
+    JobResponse,
+    JobResult,
     LimitsIn,
     PendingAction,
     StreamError,
@@ -316,28 +325,16 @@ def add_routes(app: FastAPI) -> None:
         redis: RedisDep,
         connect: Annotated[ConnectMcp, Depends(get_mcp_connect)],
     ) -> AskResponse:
-        config = services.config
         trace_id = request.state.trace_id
         started = time.perf_counter()
         check_request(body, services)
         quota = quota_for(services, redis, caller)
         await quota.admit()
-        lookup = await cache_lookup(services, redis, caller, body.question, body.session_id)
-        response.headers[CACHE_HEADER] = lookup.status
-        if lookup.answer is not None:
-            return cached_answer(services, caller, body.question, trace_id, lookup, started)
-        opts = request_options(services, caller, trace_id, body, redis)
-        async with session_lock(services, redis, caller, body.session_id) or nullcontext():
-            try:
-                result = await ask_agent(body.question, config, client, retriever, opts, connect)
-            except McpStartError as e:
-                raise mcp_error(e, config, trace_id) from e
-        run = result.run
-        await charge(quota, run.cost_usd, trace_id)
-        if (error := run_error(run, config, trace_id)) is not None:
-            raise error
-        await cache_store(services, redis, lookup, result, trace_id)
-        return answer_of(result, trace_id, body.session_id)
+        answer, cache_status = await answer_question(
+            services, caller, body, trace_id, started, quota, client, retriever, redis, connect
+        )
+        response.headers[CACHE_HEADER] = cache_status
+        return answer
 
     @app.post(
         "/v1/ask/stream",
@@ -434,6 +431,43 @@ def add_routes(app: FastAPI) -> None:
             headers=headers,
         )
 
+    @app.post("/v1/jobs", status_code=202, response_model=JobAccepted)
+    async def submit_job(
+        body: JobRequest,
+        response: Response,
+        caller: Annotated[Caller, Depends(require_key)],
+        services: ServicesDep,
+        redis: RedisDep,
+    ) -> JobAccepted:
+        """Queue a batch of questions for the worker (S4-10). It needs no model and no index:
+        the worker answers, and `GET /v1/jobs/{job_id}` shows the progress and the results."""
+        check_job(body, services)
+        await quota_for(services, redis, caller).admit(n=len(body.questions))
+        limits = body.limits.model_dump(exclude_none=True) if body.limits else None
+        record = await jobs_for(services, redis).submit(
+            caller.name, caller.groups, body.questions, limits
+        )
+        url = f"/v1/jobs/{record['job_id']}"
+        response.headers["Location"] = url
+        log.info(
+            "job %s queued by %s: %d questions", record["job_id"], caller.name, record["total"]
+        )
+        return JobAccepted(
+            job_id=record["job_id"], status=record["status"], total=record["total"], status_url=url
+        )
+
+    @app.get("/v1/jobs/{job_id}", response_model=JobResponse)
+    async def get_job(
+        job_id: str,
+        caller: Annotated[Caller, Depends(require_key)],
+        services: ServicesDep,
+        redis: RedisDep,
+    ) -> JobResponse:
+        record = await jobs_for(services, redis).get(caller.name, job_id)
+        if record is None:  # another key's job too: whether it exists is not given away
+            raise ApiError(404, "job_not_found", "No job with this ID for this API key.")
+        return job_response(record)
+
     @app.post("/v1/feedback", response_model=FeedbackResponse)
     async def feedback(
         body: FeedbackRequest,
@@ -513,16 +547,47 @@ def check_request(body: AskRequest, services: Services) -> None:
     """The checks a request passes before the agent runs (the schema has already passed):
     the question's length (`[api] max_question_chars`) and the request's limits (never above
     the `[agent]` limits, S4-07). The budgets and the rate limit are in Redis (`quota_for`)."""
-    config = services.config
-    limit = config.api.max_question_chars
-    if len(body.question) > limit:
-        detail = {
-            "loc": ["body", "question"],
-            "msg": f"String should have at most {limit} characters",
-            "type": "string_too_long",
-        }
+    limit = services.config.api.max_question_chars
+    if (detail := too_long(body.question, limit, ["body", "question"])) is not None:
         raise ApiError(422, "invalid_request", "The question is too long.", [detail])
-    if details := limits_above_config(body.limits, Limits.from_config(config)):
+    check_limits(body.limits, services)
+
+
+def check_job(body: JobRequest, services: Services) -> None:
+    """A job's checks (S4-10): at most `[jobs] max_questions`, then each question and the
+    limits as for one request. All before the job takes a rate slot."""
+    config = services.config
+    most = config.jobs.max_questions
+    if len(body.questions) > most:
+        detail = {
+            "loc": ["body", "questions"],
+            "msg": f"List should have at most {most} items",
+            "type": "too_long",
+        }
+        raise ApiError(422, "invalid_request", f"A job holds at most {most} questions.", [detail])
+    limit = config.api.max_question_chars
+    details = [
+        detail
+        for i, question in enumerate(body.questions)
+        if (detail := too_long(question, limit, ["body", "questions", i])) is not None
+    ]
+    if details:
+        raise ApiError(422, "invalid_request", "A question is too long; see details.", details)
+    check_limits(body.limits, services)
+
+
+def too_long(question: str, limit: int, loc: list) -> dict | None:
+    if len(question) <= limit:
+        return None
+    return {
+        "loc": loc,
+        "msg": f"String should have at most {limit} characters",
+        "type": "string_too_long",
+    }
+
+
+def check_limits(limits: LimitsIn | None, services: Services) -> None:
+    if details := limits_above_config(limits, Limits.from_config(services.config)):
         message = "A request may lower the server's limits, never raise them; see details."
         raise ApiError(422, "invalid_request", message, details)
 
@@ -580,6 +645,65 @@ async def under_guard(services: Services, redis: Redis) -> bool:
         return not await guard_for(services, redis).reached()
     except (RedisError, OSError):
         return False
+
+
+def jobs_for(services: Services, redis: Redis) -> JobStore:
+    return JobStore(redis, services.config.jobs)
+
+
+def job_response(record: dict) -> JobResponse:
+    results = [JobResult(**r) for r in record["results"]]
+    cost = sum(r.answer.cost_usd for r in results if r.answer is not None)
+    return JobResponse(
+        job_id=record["job_id"],
+        status=record["status"],
+        progress=f"{record['done']}/{record['total']}",
+        done=record["done"],
+        total=record["total"],
+        attempts=record["attempts"],
+        cost_usd=round(cost, 8),
+        created_at=record["created_at"],
+        started_at=record["started_at"],
+        finished_at=record["finished_at"],
+        error=record["error"],
+        results=results,
+    )
+
+
+async def answer_question(
+    services: Services,
+    caller: Caller,
+    body: AskRequest,
+    trace_id: str,
+    started: float,
+    quota: Quota,
+    client,
+    retriever: Retriever | None,
+    redis: Redis,
+    connect: ConnectMcp,
+) -> tuple[AskResponse, str]:
+    """One checked and admitted question, as `/v1/ask` answers it and the S4-10 worker answers
+    each question of a job: the answer cache, else the agent under the session lock; the real
+    cost is charged, and a qualifying answer is cached. Returns the answer and the cache status
+    (hit, miss or bypass). Raises ApiError (a model or tool failure, a busy session) and
+    RedisError."""
+    config = services.config
+    lookup = await cache_lookup(services, redis, caller, body.question, body.session_id)
+    if lookup.answer is not None:
+        answer = cached_answer(services, caller, body.question, trace_id, lookup, started)
+        return answer, lookup.status
+    opts = request_options(services, caller, trace_id, body, redis)
+    async with session_lock(services, redis, caller, body.session_id) or nullcontext():
+        try:
+            result = await ask_agent(body.question, config, client, retriever, opts, connect)
+        except McpStartError as e:
+            raise mcp_error(e, config, trace_id) from e
+    run = result.run
+    await charge(quota, run.cost_usd, trace_id)
+    if (error := run_error(run, config, trace_id)) is not None:
+        raise error
+    await cache_store(services, redis, lookup, result, trace_id)
+    return answer_of(result, trace_id, body.session_id), lookup.status
 
 
 def memory_for(services: Services, redis: Redis, caller: Caller) -> RedisMemory:

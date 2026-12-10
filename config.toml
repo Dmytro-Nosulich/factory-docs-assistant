@@ -396,3 +396,17 @@ daily_usd = 0.5
 groups = ["public", "ehs"]
 requests_per_minute = 20
 daily_usd = 0.5
+
+# Background jobs (S4-10, decision 35): `POST /v1/jobs` queues a batch of questions in Redis, and
+# a worker (`make worker`) answers them. A job of N questions takes N rate slots when it is
+# submitted. A worker refreshes its heartbeat every heartbeat_s; when it has been silent for
+# heartbeat_ttl_s, another worker puts its job back on the queue, and a job that max_attempts
+# workers started is failed. poll_s: how long a worker waits on the queue between its checks for
+# dead workers. A finished job stays readable for ttl_hours. Starting values, untuned.
+[jobs]
+max_questions = 20
+max_attempts = 2
+heartbeat_s = 10
+heartbeat_ttl_s = 30
+poll_s = 5
+ttl_hours = 24

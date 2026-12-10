@@ -60,14 +60,15 @@ def redis_url(config: Config) -> str:
     return os.environ.get(ENV_NAME) or config.api.redis_url
 
 
-def open_redis(config: Config) -> Redis:
+def open_redis(config: Config, socket_timeout: float = 5) -> Redis:
     """The client (no connection yet: redis-py connects on the first command). Short timeouts,
-    so a Redis that is down is a quick 503, not a hanging request."""
+    so a Redis that is down is a quick 503, not a hanging request. The S4-10 worker passes a
+    socket_timeout above its blocking wait on the queue."""
     return Redis.from_url(
         redis_url(config),
         decode_responses=True,
         socket_connect_timeout=2,
-        socket_timeout=5,
+        socket_timeout=socket_timeout,
     )
 
 
@@ -103,6 +104,10 @@ class Keys:
     def spent(self, day: str) -> str:
         """The key's spend on one UTC day, as YYYY-MM-DD (S4-09, service.quota)."""
         return f"{self.base}:spent:{day}"
+
+    def job(self, job_id: str) -> str:
+        """A background job's record (S4-10, service.jobs)."""
+        return f"{self.base}:job:{job_id}"
 
 
 # --- the session lock ---------------------------------------------------------------------

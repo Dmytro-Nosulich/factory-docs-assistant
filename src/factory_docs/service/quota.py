@@ -19,8 +19,9 @@ The limits sit in Redis, not in the process, so the API and (S4-10) the worker s
   charge adds to it. At or over `[api] stop_at_usd`, the answer is 503 `budget_exhausted`. A
   `_` cannot start an API key name (config `KEY_NAME`), so this key cannot clash with one.
 
-A job of N questions (S4-10) calls `admit(n=N)` once, and the worker calls `charge` after each
-question and `admit(n=0)` before it (the budget checks only, no rate slot).
+A job of N questions (S4-10) calls `admit(n=N)` when it is submitted, and the worker calls
+`admit(n=0)` before each question (the budget checks only, no rate slot) and charges each
+question's cost (service.app.answer_question).
 """
 
 import asyncio

@@ -185,6 +185,12 @@ Each stage builds on the previous one. Do not design later stages in detail unti
     - Job status lives in Redis, so an API restart loses nothing. A job whose worker died is requeued once, then marked failed.
     - A job is a batch of questions answered by the agent, with progress n/N.
     - Rejected: FastAPI `BackgroundTasks`, which loses a running job when the server restarts.
+    - **Built in S4-10 (2026-12-10, user's choices):**
+      - until S4-11 adds the Qdrant server, the API and the worker run in turns, because local Qdrant locks its folder;
+      - job questions use the answer cache by the `/v1/ask` rules;
+      - each worker has its own processing list (`BLMOVE`), and a heartbeat key with a TTL of 30 s, refreshed every 10 s. Any worker reaps the lists of dead workers: a job goes back to the queue, and is failed with `worker_lost` after 2 starts. A job resumes after its last saved answer;
+      - SIGTERM finishes the current question, then puts the job back with no attempt counted;
+      - `[jobs]` in `config.toml`. Rules in `service/jobs.py` and the README.
   - **Observability (decision 36, user's choice):**
     - Our JSON trace gets timed spans and a shared `trace_id` (a response header and every log line).
     - `/metrics` through `prometheus_client`. Prometheus and Alertmanager run in compose, and Alertmanager sends to a local webhook receiver log, so there is no external channel.

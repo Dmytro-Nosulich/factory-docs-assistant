@@ -93,7 +93,7 @@ These answers are never cached:
 
 There is no lock between misses: if the same new question arrives twice at once, both requests run the agent.
 
-**Limits per key.** Each key in `[api.keys.<name>]` has a request limit and a daily budget. Both are kept in Redis, so every API process (and the background worker, later in stage 4) counts the same numbers. Only the routes that ask the agent count: `/v1/ask` and `/v1/ask/stream`. Feedback and the ticket routes do not.
+**Limits per key.** Each key in `[api.keys.<name>]` has a request limit and a daily budget. Both are kept in Redis, so every API process and the background worker count the same numbers. Only the routes that ask the agent count: `/v1/ask`, `/v1/ask/stream` and `POST /v1/jobs` (one request per question). Feedback, the ticket routes and reading a job's status do not.
 
 | Reply | When | `Retry-After` |
 |---|---|---|
@@ -108,6 +108,34 @@ There is no lock between misses: if the same new question arrives twice at once,
 - The service total starts from the logs in `results/service/` when Redis has no total yet, for example after Redis lost its data.
 
 In the first live run (2026-12-10), the Borvida flash point question took 3.17 s and $0.0014 as a miss, and 0.003 s and $0 as a hit. The same question in other case and spacing was a hit too, and with a `session_id` it was a `bypass`. To see the header, add `-i` to the `curl` command above.
+
+**Background jobs.** A batch of questions can run in the background. `POST /v1/jobs` queues it and answers at once with 202 and a `job_id`:
+
+```bash
+curl -s -X POST http://127.0.0.1:8000/v1/jobs -H "X-API-Key: $KEY" -H 'Content-Type: application/json' \
+  -d '{"questions": ["What is the flash point of Borvida acetone?", "Which UN number has RM 110?"]}'
+curl -s http://127.0.0.1:8000/v1/jobs/$JOB_ID -H "X-API-Key: $KEY"
+```
+
+A separate worker process, `make worker`, answers the questions one by one. Each answer is what `/v1/ask` would give without a session: the cache, the key's groups, and a trace of its own. `GET /v1/jobs/{job_id}` shows the status (`queued`, `running`, `done` or `failed`), the progress as `n/N`, and each result so far: the answer, or the error `/v1/ask` would have given. One failed question does not stop the job. Another key's job, like an unknown one, is 404. A job holds up to `[jobs] max_questions` (20) questions. It takes one request of the minute per question when it is submitted, and each answer is charged to the key's day and the service total. When a budget runs out midway, the job stops as `failed` with that error, and the answers so far stay.
+
+Why a queue and a worker, and not FastAPI's `BackgroundTasks`? A background task runs inside the API process, so a restart or a crash of the API loses the job, and a long batch holds the API's resources. Here the job and its results live in Redis, so the API only writes a record and reads it back. Any worker can take a job over, and more workers can run side by side.
+
+What happens when something restarts:
+
+| Event | What happens to a job |
+|---|---|
+| the API restarts | nothing: queued and running jobs, and their results, are in Redis |
+| the worker stops (Ctrl-C or `docker stop`, SIGTERM) | it finishes the current question, puts the job back at the head of the queue without counting the attempt, and exits. A second signal stops at once; what the cut-off question had cost is then not counted |
+| the worker is killed (`kill -9`, a crash, a lost machine) | its heartbeat stops. About 30 s later (`[jobs] heartbeat_ttl_s`), the next worker to look puts the job back on the queue. The job resumes after the last saved answer, so those answers are not paid for again. The question that was running is asked again |
+| a second worker dies on the same job | the job is `failed` with `worker_lost` (`[jobs] max_attempts` = 2), so a question that crashes the worker cannot loop forever |
+| Redis restarts | the jobs are lost unless Redis saves its data to disk. `make redis` starts a throwaway Redis; the compose file in S4-11 turns persistence on |
+
+The queue is reliable because a job is never only in the worker's memory. `BLMOVE` moves the job from the queue into the worker's own list in one step, and it leaves that list only when it is finished or put back. A worker that was only slow and missed its heartbeat cannot write into a job that another worker took over.
+
+In the first live run (2026-12-10), a job queued while no worker ran waited as `queued` 0/3. A worker killed after a job's first answer had its job requeued 27 s later, and the next worker went on at 1/3. A job that lost two workers ended `failed` with `worker_lost` and its 2 answers. After a SIGTERM, a worker finished its question and put the job back at 1/2.
+
+Until S4-11 adds a shared Qdrant server, the search index can be open in only one process. So `make serve` and `make worker` run in turns: queue jobs with the API, stop it, run the worker, and then start the API again to read the results.
 
 Most of the code was written with a coding agent (Claude Code). [REFLECTION.md](REFLECTION.md) describes how it was used and how its code was checked. Its instructions are in this repo, in `.claude/CLAUDE.md` and `.claude/docs/`.
 

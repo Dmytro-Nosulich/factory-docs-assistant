@@ -104,7 +104,18 @@ S4-09 (rate limit and daily budget per key) done 2026-12-10:
   - an exhausted `demo` budget was 429 with `Retry-After: 5040`, while `ehs-demo` answered;
   - the Redis guard total matched the logs.
 
-Next: S4-10 (background jobs).
+S4-10 (background jobs) done 2026-12-10:
+- `POST /v1/jobs` queues up to 20 questions (202, one rate slot each), and `GET /v1/jobs/{id}` shows the status, progress n/N, attempts, cost and results (404 for an unknown job or another key's).
+- `make worker` (`factory_docs.worker`) answers jobs one at a time, each question as `/v1/ask` does (`answer_question`, the cache included).
+- The queue is reliable (`service/jobs.py`):
+  - `BLMOVE` moves a job into the worker's own list, and a 30 s heartbeat marks the worker alive;
+  - the job of a dead worker is requeued once, then failed (`worker_lost`), and a requeued job resumes after its last answer;
+  - SIGTERM finishes the current question and puts the job back.
+- User's choices: the API and the worker run in turns until S4-11 (the local index lock), and jobs use the cache.
+- `make test` (2328, 33 new) and `make lint` pass.
+- First live run ($0.0174): queued with the API down; a worker was killed (requeued after 27 s and resumed); a job lost two workers (failed); a SIGTERM put a job back at 1/2; an API restart showed every result.
+
+Next: S4-11 (Docker, compose and CI).
 
 ## Stage 3 history (2026-12-01)
 Stage 3 is SUBMITTED (S3-19, 2026-12-01). The assignment (Homework 3, "Agent System", 40 points; deadline 02.12 at 23:59, checkpoint already passed) was read in Chrome and summarized in `course-materials/Stage3/homework-3-summary.md`.
