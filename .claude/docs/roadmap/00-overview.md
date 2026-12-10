@@ -40,7 +40,13 @@ S4-02 (stage 3 eval gate) done 2026-12-10:
 - The run must be from HEAD unless `RUN=<folder>` is given. Both committed stage 3 runs pass (78/90 and 73/90). Doctored copies fail in tests.
 - `make test` (2081) and `make lint` pass.
 
-Next: S4-03 (async model client with streaming).
+S4-03 (async model client with streaming) done 2026-12-10:
+- `AsyncOpenRouterClient` on `httpx.AsyncClient` shares its request bodies with the sync client, and can stream the reply with a token callback and a time to the first token (`ttft_s`). An error after tokens were sent is not retried.
+- Both clients honour `Retry-After` and give up when it asks for more than 20 s.
+- First live streamed call: a tool call, then a 9-piece text answer, with usage and cost in the final chunk ($0.00016).
+- `make test` (2105) and `make lint` pass. The stage 1 and 2 byte snapshots are unchanged.
+
+Next: S4-04 (async agent loop).
 
 ## Stage 3 history (2026-12-01)
 Stage 3 is SUBMITTED (S3-19, 2026-12-01). The assignment (Homework 3, "Agent System", 40 points; deadline 02.12 at 23:59, checkpoint already passed) was read in Chrome and summarized in `course-materials/Stage3/homework-3-summary.md`.

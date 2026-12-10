@@ -44,9 +44,10 @@ run-rag:
 model-info:
 	uv run python scripts/model_info.py --model $(or $(MODEL),haiku-5.5)
 
-# Live tool-calling smoke test: one tool call, then a text answer; 2 paid calls (S3-02)
+# Live tool-calling smoke test: one tool call, then a text answer; 2 paid calls (S3-02).
+# STREAM=1: the same on the async client with streamed replies and the time to first token (S4-03)
 tool-smoke:
-	uv run python scripts/tool_smoke.py --model $(or $(MODEL),haiku-5.5)
+	uv run python scripts/tool_smoke.py --model $(or $(MODEL),haiku-5.5) $(if $(STREAM),--stream)
 
 # Run one agent tool through the registry on the real index, no model call (S3-03):
 # make tool NAME=search_corpus ARGS='{"query": "flash point"}' [PRETTY=1] [FAULTS=503,schema],

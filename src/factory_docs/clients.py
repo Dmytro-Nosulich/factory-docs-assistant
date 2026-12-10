@@ -13,7 +13,7 @@ from factory_docs.config import (
     sent_sampling,
 )
 from factory_docs.ollama import OllamaClient
-from factory_docs.openrouter import OpenRouterClient
+from factory_docs.openrouter import AsyncOpenRouterClient, OpenRouterClient
 
 
 def make_client(
@@ -32,3 +32,19 @@ def make_client(
     if isinstance(model, OllamaModel):
         return OllamaClient(config.ollama, model, resolved[1])
     raise ValueError(f"no client for model {model_key!r}")
+
+
+def make_async_client(
+    model_key: str, config: Config, sampling: str | None = None
+) -> AsyncOpenRouterClient:
+    """The async tool-calling client for the service (S4-03); OpenRouter models only."""
+    model = config.models[model_key]
+    if not isinstance(model, OpenRouterModel):
+        raise ValueError(f"no async client for model {model_key!r}: OpenRouter models only")
+    resolved = resolve_sampling(config, model_key, sampling)
+    return AsyncOpenRouterClient(
+        config.openrouter,
+        model,
+        require_env("OPENROUTER_API_KEY"),
+        sampling=sent_sampling(model, resolved[1]) if resolved else None,
+    )

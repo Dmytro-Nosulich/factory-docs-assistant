@@ -5,10 +5,19 @@ cost and timing. Parsing and validating the reply is `extract.py`'s job. Since S
 also send OpenAI-format tools and return the model's tool calls (`chat_with_tools`); the
 structured-output request bodies of stages 1 and 2 are unchanged. No response-healing
 plugin is used, so the share of valid first responses stays an honest measurement.
+
+Since S4-03 there is also `AsyncOpenRouterClient` for the service (decision 32): the same
+request bodies on `httpx.AsyncClient`, with an optional streamed reply (server-sent events)
+that passes each text piece to a callback and records the time to the first token. Both
+clients wait as long as a `Retry-After` header asks, up to `retry_after_max_s`.
 """
 
+import asyncio
+import json
 import time
-from collections.abc import Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
+from datetime import UTC, datetime
+from email.utils import parsedate_to_datetime
 
 import httpx
 
@@ -19,6 +28,7 @@ from factory_docs.models import (
     ModelResponse,
     ToolCall,
     ToolTurn,
+    acall_with_retry,
     call_with_retry,
 )
 
@@ -26,30 +36,19 @@ RETRY_STATUS = {408, 429, 500, 502, 503, 504}
 SCHEMA_NAME = "safety_data_sheet"  # stage 1 default, so stage 1 request bodies stay the same
 
 
-class OpenRouterClient:
+class _OpenRouterBase:
+    """The request bodies, shared by the sync and the async client (S4-03)."""
+
     def __init__(
         self,
         settings: OpenRouterSettings,
         model: OpenRouterModel,
-        api_key: str,
         sampling: dict[str, float] | None = None,
-        transport: httpx.BaseTransport | None = None,
-        sleep: Callable[[float], None] = time.sleep,
     ):
         """sampling: the values to send (`config.sent_sampling`); None sends none (I-003)."""
         self.settings = settings
         self.model = model
         self.sampling = sampling
-        self.sleep = sleep
-        self.http = httpx.Client(
-            base_url=settings.base_url,
-            timeout=settings.timeout_s,
-            transport=transport,
-            headers={"Authorization": f"Bearer {api_key}"},
-        )
-
-    def close(self) -> None:
-        self.http.close()
 
     def request_body(
         self, messages: list[dict[str, str]], schema: dict, schema_name: str = SCHEMA_NAME
@@ -84,6 +83,13 @@ class OpenRouterClient:
         }
         return self._add_options(body)
 
+    def stream_tool_request_body(
+        self, messages: list[dict], tools: list[dict], tool_choice: str | dict = "auto"
+    ) -> dict:
+        """The tool request with `stream` appended last (S4-03). OpenRouter sends the usage
+        and cost in the final chunk of a stream, so nothing else is asked for."""
+        return self.tool_request_body(messages, tools, tool_choice) | {"stream": True}
+
     def _add_options(self, body: dict) -> dict:
         """Reasoning effort and sampling, appended last (the order is part of the bytes)."""
         if self.model.reasoning_effort:
@@ -91,6 +97,30 @@ class OpenRouterClient:
         if self.sampling:
             body.update(self.sampling)
         return body
+
+
+class OpenRouterClient(_OpenRouterBase):
+    def __init__(
+        self,
+        settings: OpenRouterSettings,
+        model: OpenRouterModel,
+        api_key: str,
+        sampling: dict[str, float] | None = None,
+        transport: httpx.BaseTransport | None = None,
+        sleep: Callable[[float], None] = time.sleep,
+    ):
+        """sampling: the values to send (`config.sent_sampling`); None sends none (I-003)."""
+        super().__init__(settings, model, sampling)
+        self.sleep = sleep
+        self.http = httpx.Client(
+            base_url=settings.base_url,
+            timeout=settings.timeout_s,
+            transport=transport,
+            headers={"Authorization": f"Bearer {api_key}"},
+        )
+
+    def close(self) -> None:
+        self.http.close()
 
     def complete(
         self, messages: list[dict[str, str]], schema: dict, schema_name: str = SCHEMA_NAME
@@ -101,9 +131,7 @@ class OpenRouterClient:
         e.g. `rag_answer` for the answer pipeline (S2-13).
         """
         body = self.request_body(messages, schema, schema_name)
-        data, latency_s, total_s, attempts = call_with_retry(
-            lambda: self._post(body), self.settings.max_retries, self.settings.backoff_s, self.sleep
-        )
+        data, latency_s, total_s, attempts = self._retry(lambda: self._post(body))
         return parse_response(data, latency_s, total_s, attempts)
 
     def chat_with_tools(
@@ -114,10 +142,12 @@ class OpenRouterClient:
         Retrying is safe here: a model call has no side effects (the tools run elsewhere).
         """
         body = self.tool_request_body(messages, tools, tool_choice)
-        data, latency_s, total_s, attempts = call_with_retry(
-            lambda: self._post(body), self.settings.max_retries, self.settings.backoff_s, self.sleep
-        )
+        data, latency_s, total_s, attempts = self._retry(lambda: self._post(body))
         return parse_tool_turn(data, latency_s, total_s, attempts)
+
+    def _retry(self, attempt: Callable[[], dict]) -> tuple[dict, float, float, int]:
+        s = self.settings
+        return call_with_retry(attempt, s.max_retries, s.backoff_s, self.sleep, s.retry_after_max_s)
 
     def _post(self, body: dict) -> dict:
         try:
@@ -126,23 +156,274 @@ class OpenRouterClient:
             raise AttemptFailed(f"timeout: {e!r}") from e
         except httpx.TransportError as e:
             raise AttemptFailed(f"network error: {e!r}") from e
-        if r.status_code != 200:
-            retryable = r.status_code in RETRY_STATUS
-            raise AttemptFailed(f"HTTP {r.status_code}: {r.text[:500]}", r.status_code, retryable)
-        data = r.json()
-        # OpenRouter can also report an error inside a 200 response, at the top or per choice.
-        choices = data.get("choices") or [{}]
-        error = data.get("error") or choices[0].get("error")
+        check_status(r)
+        return check_data(r.json())
+
+
+TokenCallback = Callable[[str], Awaitable[None]]
+
+
+class AsyncOpenRouterClient(_OpenRouterBase):
+    """The tool-calling client for the service and the async agent loop (S4-03, decision 32).
+
+    Create it once (the FastAPI lifespan, S4-05) and close it with `aclose`, or use it in
+    `async with`. Only `chat_with_tools`: the stage 1 and 2 `complete` paths stay sync.
+    """
+
+    def __init__(
+        self,
+        settings: OpenRouterSettings,
+        model: OpenRouterModel,
+        api_key: str,
+        sampling: dict[str, float] | None = None,
+        transport: httpx.AsyncBaseTransport | None = None,
+        sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
+    ):
+        super().__init__(settings, model, sampling)
+        self.sleep = sleep
+        self.http = httpx.AsyncClient(
+            base_url=settings.base_url,
+            timeout=settings.timeout_s,
+            transport=transport,
+            headers={"Authorization": f"Bearer {api_key}"},
+        )
+
+    async def aclose(self) -> None:
+        await self.http.aclose()
+
+    async def __aenter__(self) -> "AsyncOpenRouterClient":
+        return self
+
+    async def __aexit__(self, *exc) -> None:
+        await self.aclose()
+
+    async def chat_with_tools(
+        self,
+        messages: list[dict],
+        tools: list[dict],
+        tool_choice: str | dict = "auto",
+        *,
+        stream: bool = False,
+        on_token: TokenCallback | None = None,
+    ) -> ToolTurn:
+        """One chat completion that may ask for tools, retried like the sync client.
+
+        stream=True reads the reply as server-sent events, awaits on_token(text) for every
+        content piece and sets `ttft_s`. A failure before any piece went to on_token is retried
+        as usual; after one it is final, since the caller has already shown those tokens.
+        """
+        if stream:
+            body = self.stream_tool_request_body(messages, tools, tool_choice)
+            result, latency_s, total_s, attempts = await self._retry(
+                lambda: self._stream(body, on_token)
+            )
+            data, ttft_s = result
+        else:
+            body = self.tool_request_body(messages, tools, tool_choice)
+            data, latency_s, total_s, attempts = await self._retry(lambda: self._post(body))
+            ttft_s = None
+        return parse_tool_turn(data, latency_s, total_s, attempts, ttft_s)
+
+    async def _retry(self, attempt):
+        s = self.settings
+        return await acall_with_retry(
+            attempt, s.max_retries, s.backoff_s, self.sleep, s.retry_after_max_s
+        )
+
+    async def _post(self, body: dict) -> dict:
+        try:
+            r = await self.http.post("/chat/completions", json=body)
+        except httpx.TimeoutException as e:
+            raise AttemptFailed(f"timeout: {e!r}") from e
+        except httpx.TransportError as e:
+            raise AttemptFailed(f"network error: {e!r}") from e
+        check_status(r)
+        return check_data(r.json())
+
+    async def _stream(
+        self, body: dict, on_token: TokenCallback | None
+    ) -> tuple[dict, float | None]:
+        """One streamed attempt: (the reply as a non-streamed reply would look, ttft_s)."""
+        start = time.perf_counter()
+        ttft_s = None
+        sent = False  # a piece already went to on_token: from then on nothing is retried
+        acc = StreamAccumulator()
+        try:
+            async with self.http.stream("POST", "/chat/completions", json=body) as r:
+                if r.status_code != 200:
+                    await r.aread()
+                    check_status(r)
+                done = False
+                async for payload in iter_sse_data(r.aiter_lines()):
+                    if payload == "[DONE]":
+                        done = True
+                        break
+                    try:
+                        chunk = json.loads(payload)
+                    except json.JSONDecodeError as e:
+                        raise AttemptFailed(f"bad stream chunk: {payload[:200]!r}") from e
+                    text, has_delta = acc.add(chunk)
+                    if has_delta and ttft_s is None:
+                        ttft_s = time.perf_counter() - start
+                    if text and on_token is not None:
+                        sent = True
+                        await on_token(text)
+                if not done:  # the connection closed early: the reply may be cut short
+                    raise AttemptFailed("stream ended before [DONE]")
+        except httpx.TimeoutException as e:
+            raise _final_if_sent(AttemptFailed(f"timeout: {e!r}"), sent) from e
+        except httpx.TransportError as e:
+            raise _final_if_sent(AttemptFailed(f"network error: {e!r}"), sent) from e
+        except AttemptFailed as e:
+            if not sent:
+                raise
+            raise _final_if_sent(e, sent) from e
+        return check_data(acc.reply()), (round(ttft_s, 3) if ttft_s is not None else None)
+
+
+def _final_if_sent(e: AttemptFailed, sent: bool) -> AttemptFailed:
+    if not sent:
+        return e
+    return AttemptFailed(f"{e} (after tokens were sent; not retried)", e.status, retryable=False)
+
+
+def parse_retry_after(value: str | None, now: datetime | None = None) -> float | None:
+    """Seconds from a Retry-After header: a number of seconds or an HTTP date (S4-03)."""
+    if not value:
+        return None
+    value = value.strip()
+    try:
+        return max(0.0, float(value))
+    except ValueError:
+        pass
+    try:
+        when = parsedate_to_datetime(value)
+    except (TypeError, ValueError):
+        return None
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=UTC)
+    return max(0.0, (when - (now or datetime.now(UTC))).total_seconds())
+
+
+def check_status(r: httpx.Response) -> None:
+    """A non-200 reply is a failed attempt; 408/429/5xx can be retried. The body must be read."""
+    if r.status_code == 200:
+        return
+    retryable = r.status_code in RETRY_STATUS
+    raise AttemptFailed(
+        f"HTTP {r.status_code}: {r.text[:500]}",
+        r.status_code,
+        retryable,
+        parse_retry_after(r.headers.get("retry-after")),
+    )
+
+
+def check_data(data: dict) -> dict:
+    """OpenRouter can also report an error inside a 200 response, at the top or per choice."""
+    choices = data.get("choices") or [{}]
+    error = data.get("error") or choices[0].get("error")
+    if error:
+        code = error.get("code")
+        retryable = code in RETRY_STATUS
+        raise AttemptFailed(f"API error {code}: {error.get('message')}", code, retryable)
+    if not data.get("choices"):
+        raise AttemptFailed(f"no choices in response: {str(data)[:500]}", retryable=False)
+    return data
+
+
+async def iter_sse_data(lines: AsyncIterator[str]) -> AsyncIterator[str]:
+    """The `data:` payloads of a server-sent event stream, `[DONE]` included (S4-03).
+
+    Blank lines and comments (OpenRouter sends `: OPENROUTER PROCESSING` while it waits for
+    the provider) are skipped. The caller stops at `[DONE]`; a stream without it was cut.
+    """
+    async for line in lines:
+        if not line.startswith("data:"):
+            continue
+        payload = line[len("data:") :].strip()
+        if payload:
+            yield payload
+
+
+class StreamAccumulator:
+    """Builds one reply from the chunks of a streamed chat completion (S4-03).
+
+    Text pieces are joined. Tool calls arrive in pieces keyed by `index`: the first carries
+    the id and the function name, later ones append to the arguments. The usage with the cost
+    comes in the final chunk. `reply()` returns the shape of a non-streamed reply, so
+    `parse_tool_turn` checks and parses both the same way.
+    """
+
+    def __init__(self) -> None:
+        self.text: list[str] = []
+        self.calls: dict[int, dict] = {}
+        self.finish_reason: str | None = None
+        self.meta: dict = {}
+        self.usage: dict | None = None
+        self.chunks = 0
+
+    def add(self, chunk: dict) -> tuple[str | None, bool]:
+        """Take one chunk; return (its text piece, whether it carried any delta)."""
+        self.chunks += 1
+        choices = chunk.get("choices") or []
+        error = chunk.get("error") or (choices[0].get("error") if choices else None)
         if error:
             code = error.get("code")
-            retryable = code in RETRY_STATUS
-            raise AttemptFailed(f"API error {code}: {error.get('message')}", code, retryable)
-        if not data.get("choices"):
-            raise AttemptFailed(f"no choices in response: {str(data)[:500]}", retryable=False)
-        return data
+            message = f"API error in stream {code}: {error.get('message')}"
+            # A text code (e.g. "server_error") is a provider failure, so it may be retried
+            retryable = not isinstance(code, int) or code in RETRY_STATUS
+            raise AttemptFailed(message, code if isinstance(code, int) else None, retryable)
+        for key in ("id", "model", "provider"):
+            if chunk.get(key) and key not in self.meta:
+                self.meta[key] = chunk[key]
+        if chunk.get("usage"):
+            self.usage = chunk["usage"]
+        if not choices:
+            return None, False
+        choice = choices[0]
+        if choice.get("finish_reason") == "error":
+            raise AttemptFailed("stream ended with finish_reason error")
+        if choice.get("finish_reason"):
+            self.finish_reason = choice["finish_reason"]
+        delta = choice.get("delta") or {}
+        text = delta.get("content") or None
+        if text:
+            self.text.append(text)
+        pieces = delta.get("tool_calls") or []
+        for piece in pieces:
+            self._add_call_piece(piece)
+        return text, bool(text or pieces)
+
+    def _add_call_piece(self, piece: dict) -> None:
+        index = piece.get("index")
+        if index is None:  # not sent by every provider: a new id starts a new call
+            index = len(self.calls) if piece.get("id") or not self.calls else max(self.calls)
+        slot = self.calls.setdefault(
+            index, {"id": None, "type": "function", "function": {"name": None, "arguments": None}}
+        )
+        if piece.get("id"):
+            slot["id"] = piece["id"]
+        function = piece.get("function") or {}
+        if function.get("name"):
+            slot["function"]["name"] = function["name"]
+        if function.get("arguments") is not None:
+            slot["function"]["arguments"] = (slot["function"]["arguments"] or "") + function[
+                "arguments"
+            ]
+
+    def reply(self) -> dict:
+        if not self.chunks:
+            raise AttemptFailed("empty stream: no chunks before [DONE]")
+        message: dict = {"role": "assistant", "content": "".join(self.text) or None}
+        if self.calls:
+            message["tool_calls"] = [self.calls[i] for i in sorted(self.calls)]
+        choice = {"finish_reason": self.finish_reason, "message": message}
+        return {**self.meta, "choices": [choice], "usage": self.usage}
 
 
-def parse_response(data: dict, latency_s: float, total_s: float, attempts: int) -> ModelResponse:
+def parse_response(
+    data: dict, latency_s: float, total_s: float, attempts: int, ttft_s: float | None = None
+) -> ModelResponse:
     choice = data["choices"][0]
     usage = data.get("usage") or {}
     return ModelResponse(
@@ -158,16 +439,19 @@ def parse_response(data: dict, latency_s: float, total_s: float, attempts: int) 
         latency_s=round(latency_s, 3),
         total_s=round(total_s, 3),
         attempts=attempts,
+        ttft_s=ttft_s,
     )
 
 
-def parse_tool_turn(data: dict, latency_s: float, total_s: float, attempts: int) -> ToolTurn:
+def parse_tool_turn(
+    data: dict, latency_s: float, total_s: float, attempts: int, ttft_s: float | None = None
+) -> ToolTurn:
     """The reply plus its tool calls and the assistant message for the history (S3-02).
 
     A tool call without an id, a function name or arguments is a format change, so it fails
     loudly (ModelCallError) instead of becoming a silent None.
     """
-    response = parse_response(data, latency_s, total_s, attempts)
+    response = parse_response(data, latency_s, total_s, attempts, ttft_s)
     raw_calls = (data["choices"][0].get("message") or {}).get("tool_calls") or []
     calls = []
     for raw in raw_calls:

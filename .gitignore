@@ -237,6 +237,9 @@ results/judgements/
 # Stage 3 agent traces and smoke calls (S3-02, S3-04); under the stage 3 guard (decision 29)
 results/agent/
 
+# Stage 4 service logs and smoke calls (S4-03); stage 4 spending (decision 42)
+results/service/
+
 # Agent memory: the long-term store and the session files (S3-11)
 results/memory/
 

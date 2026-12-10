@@ -141,7 +141,13 @@ Decisions 31-43 are in `docs/PROJECT.md`. The user chose 32, 34, 35, 36 and 37 o
   - Done when: the gate passes on the committed run, and a test with a doctored run fails it.
 
 ## Phase B: Async core
-- [ ] **S4-03 Async model client with streaming** (Claude).
+- [x] **S4-03 Async model client with streaming** (Claude). DONE 2026-12-10.
+  - `AsyncOpenRouterClient.chat_with_tools(..., stream=True, on_token=...)` in `openrouter.py`, with `make_async_client` in `clients.py`. A shared base class builds the request bodies for both clients. The streamed body is the tool body plus `"stream": true`: OpenRouter sent the usage and cost in the final chunk without `stream_options`, so that was not added.
+  - A failure before the first text piece is retried as usual, and one after it is final, because the caller has already shown those tokens. A stream that ends before `[DONE]` counts as a failed attempt. Streamed tool calls give the same `ToolTurn` as non-streamed ones (tested).
+  - `Retry-After` (seconds or an HTTP date) is honoured by both clients: the wait is the longer of the header and the backoff. Over `[openrouter] retry_after_max_s` (20 s) the call gives up at once, so a fallback can answer later (decision 40). Without the header nothing changes.
+  - `ModelResponse.ttft_s` (None when not streamed), so new result and trace files carry `"ttft_s": null`.
+  - First live run (`make tool-smoke STREAM=1`, $0.00016): one streamed tool call (first token after 1.15 s), then a text answer that arrived in 9 pieces (first token after 0.80 s), with usage and cost from the final chunk. Logged to `results/service/smoke/stream_call.json` (gitignored). The non-streamed `make tool-smoke` still passes ($0.00016).
+  - `make test` (2105; 24 new, the stage 1 and 2 byte snapshots unchanged) and `make lint` pass.
   - Work:
     - `AsyncOpenRouterClient.chat_with_tools(..., stream=...)` on `httpx.AsyncClient`, sharing the request-body code with the sync client;
     - retries honour `Retry-After`;

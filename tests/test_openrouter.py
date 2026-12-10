@@ -298,3 +298,19 @@ def test_tool_call_is_retried_on_503():
     )
     assert client.chat_with_tools(MESSAGES, TOOLS).response.attempts == 2
     assert waits == [2.0]
+
+
+# Retry-After (S4-03): the sync client follows the same rule as the async one
+def test_sync_client_waits_as_long_as_retry_after_asks():
+    busy = httpx.Response(429, headers={"Retry-After": "5"}, text="slow down")
+    client, _, waits = make_client(busy, ok())
+    assert client.complete(MESSAGES, SCHEMA).attempts == 2
+    assert waits == [5.0]
+
+
+def test_sync_client_gives_up_when_retry_after_is_over_the_limit():
+    busy = httpx.Response(503, headers={"Retry-After": "60"}, text="down")
+    client, requests, waits = make_client(busy)
+    with pytest.raises(ModelCallError, match="over the 20 s limit") as e:
+        client.complete(MESSAGES, SCHEMA)
+    assert (e.value.status, len(requests), waits) == (503, 1, [])

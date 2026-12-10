@@ -5,10 +5,13 @@ tokens, cost and timing). Prompt rendering and validation live in `extract.py`, 
 model needs only a new client, never changes in the runner.
 """
 
+import asyncio
 import time
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Protocol, TypeVar
+
+T = TypeVar("T")
 
 
 class ModelCallError(Exception):
@@ -36,6 +39,9 @@ class ModelResponse:
     attempts: int
     details: dict | None = None  # client-specific extras, e.g. Ollama's timing breakdown
     model_digest: str | None = None  # exact local build behind the tag (Ollama), S1-16
+    # Streamed calls only (S4-03): seconds from the start of the successful attempt to its first
+    # content or tool-call delta. None when the reply came in one piece.
+    ttft_s: float | None = None
 
 
 class ChatClient(Protocol):
@@ -83,23 +89,77 @@ class ToolChatClient(Protocol):
 
 
 class AttemptFailed(Exception):
-    """One attempt failed; `retryable` says whether trying again can help."""
+    """One attempt failed; `retryable` says whether trying again can help.
 
-    def __init__(self, message: str, status: int | None = None, retryable: bool = True):
+    retry_after_s: how long the server asked us to wait (a `Retry-After` header), S4-03.
+    """
+
+    def __init__(
+        self,
+        message: str,
+        status: int | None = None,
+        retryable: bool = True,
+        retry_after_s: float | None = None,
+    ):
         super().__init__(message)
         self.status = status
         self.retryable = retryable
+        self.retry_after_s = retry_after_s
+
+
+def retry_wait(
+    attempts: int,
+    backoff_s: float,
+    retry_after_s: float | None = None,
+    max_retry_after_s: float | None = None,
+) -> float | None:
+    """Seconds to wait after failed attempt number `attempts`, or None to give up now (S4-03).
+
+    Without a Retry-After: backoff_s, 2 x backoff_s, 4 x backoff_s, ... With one: the longer of
+    the backoff and the server's wait. A server wait over max_retry_after_s gives up at once:
+    a user should not sit through it, and a fallback model can answer instead (decision 40).
+    """
+    wait = backoff_s * 2 ** (attempts - 1)
+    if retry_after_s is None:
+        return wait
+    if max_retry_after_s is not None and retry_after_s > max_retry_after_s:
+        return None
+    return max(wait, retry_after_s)
+
+
+def _next_wait(
+    e: AttemptFailed,
+    attempts: int,
+    max_retries: int,
+    backoff_s: float,
+    max_retry_after_s: float | None,
+) -> float:
+    """The wait before the next attempt; raises ModelCallError when there is none."""
+    if not e.retryable:
+        raise ModelCallError(str(e), e.status, attempts) from e
+    if attempts > max_retries:
+        message = f"{e} (gave up after {attempts} attempts)"
+        raise ModelCallError(message, e.status, attempts) from e
+    wait = retry_wait(attempts, backoff_s, e.retry_after_s, max_retry_after_s)
+    if wait is None:
+        message = (
+            f"{e} (Retry-After {e.retry_after_s:g} s is over the {max_retry_after_s:g} s limit; "
+            f"gave up after {attempts} attempts)"
+        )
+        raise ModelCallError(message, e.status, attempts) from e
+    return wait
 
 
 def call_with_retry(
-    attempt: Callable[[], dict],
+    attempt: Callable[[], T],
     max_retries: int,
     backoff_s: float,
     sleep: Callable[[float], None] = time.sleep,
-) -> tuple[dict, float, float, int]:
+    max_retry_after_s: float | None = None,
+) -> tuple[T, float, float, int]:
     """Run attempt() until it succeeds; return (data, latency_s, total_s, attempts).
 
-    A retryable failure waits backoff_s, 2 x backoff_s, 4 x backoff_s, ... between tries.
+    A retryable failure waits as `retry_wait` says between tries.
     """
     start = time.perf_counter()
     attempts = 0
@@ -109,12 +169,29 @@ def call_with_retry(
         try:
             data = attempt()
         except AttemptFailed as e:
-            if not e.retryable:
-                raise ModelCallError(str(e), e.status, attempts) from e
-            if attempts > max_retries:
-                message = f"{e} (gave up after {attempts} attempts)"
-                raise ModelCallError(message, e.status, attempts) from e
-            sleep(backoff_s * 2 ** (attempts - 1))
+            sleep(_next_wait(e, attempts, max_retries, backoff_s, max_retry_after_s))
+            continue
+        now = time.perf_counter()
+        return data, now - attempt_start, now - start, attempts
+
+
+async def acall_with_retry(
+    attempt: Callable[[], Awaitable[T]],
+    max_retries: int,
+    backoff_s: float,
+    sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
+    max_retry_after_s: float | None = None,
+) -> tuple[T, float, float, int]:
+    """`call_with_retry` for the async client (S4-03): the same rules, awaiting each attempt."""
+    start = time.perf_counter()
+    attempts = 0
+    while True:
+        attempts += 1
+        attempt_start = time.perf_counter()
+        try:
+            data = await attempt()
+        except AttemptFailed as e:
+            await sleep(_next_wait(e, attempts, max_retries, backoff_s, max_retry_after_s))
             continue
         now = time.perf_counter()
         return data, now - attempt_start, now - start, attempts

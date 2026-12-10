@@ -51,6 +51,8 @@ class OpenRouterSettings(Settings):
     timeout_s: float = Field(gt=0)
     max_retries: int = Field(ge=0)
     backoff_s: float = Field(ge=0)
+    # A 429 or 503 whose Retry-After asks for longer than this is not retried (S4-03)
+    retry_after_max_s: float = Field(default=20.0, gt=0)
 
 
 class OllamaSettings(Settings):
