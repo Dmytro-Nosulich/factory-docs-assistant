@@ -41,7 +41,7 @@ class FakeAsk:
         self.fail = fail
         self.calls = []
 
-    def __call__(self, question, opts):
+    async def __call__(self, question, opts):
         self.calls.append((question, opts))
         if self.fail:
             raise self.fail
@@ -64,8 +64,8 @@ class FakeAsk:
         return RequestResult(run, None, path)
 
 
-def run(tmp_path, tasks, ask, n_runs=1, guard=lambda: 0.0):
-    return run_eval(
+async def run(tmp_path, tasks, ask, n_runs=1, guard=lambda: 0.0):
+    return await run_eval(
         CONFIG,
         tasks,
         ask,
@@ -77,9 +77,10 @@ def run(tmp_path, tasks, ask, n_runs=1, guard=lambda: 0.0):
     )
 
 
-def test_every_task_runs_n_times_and_the_run_file_holds_scored_rows(tmp_path):
+@pytest.mark.anyio
+async def test_every_task_runs_n_times_and_the_run_file_holds_scored_rows(tmp_path):
     ask = FakeAsk(answers={"Question of A02?": "I do not know."})
-    path, result = run(tmp_path, [task("A01"), task("A02")], ask, n_runs=2)
+    path, result = await run(tmp_path, [task("A01"), task("A02")], ask, n_runs=2)
     saved = json.loads(path.read_text(encoding="utf-8"))
     assert saved["complete"] and saved["n_runs"] == 2 and saved["model"]["key"] == "haiku-5.5"
     assert [(r["task_id"], r["run"], r["score"]["passed"]) for r in saved["rows"]] == [
@@ -92,15 +93,17 @@ def test_every_task_runs_n_times_and_the_run_file_holds_scored_rows(tmp_path):
     assert traces == ["A01-1.json", "A01-2.json", "A02-1.json", "A02-2.json"]
 
 
-def test_each_task_run_has_its_own_memory_and_outbox(tmp_path):
+@pytest.mark.anyio
+async def test_each_task_run_has_its_own_memory_and_outbox(tmp_path):
     ask = FakeAsk()
-    run(tmp_path, [task("A01")], ask, n_runs=2)
+    await run(tmp_path, [task("A01")], ask, n_runs=2)
     (_, first), (_, second) = ask.calls
     assert first.memory_dir != second.memory_dir and first.outbox != second.outbox
     assert first.memory_dir.parent.name == "A01-1" and second.memory_dir.parent.name == "A01-2"
 
 
-def test_seeds_are_written_as_remember_fact_and_make_feedback_write_them(tmp_path):
+@pytest.mark.anyio
+async def test_seeds_are_written_as_remember_fact_and_make_feedback_write_them(tmp_path):
     t = task(
         "A29",
         "feedback",
@@ -116,7 +119,7 @@ def test_seeds_are_written_as_remember_fact_and_make_feedback_write_them(tmp_pat
         expect={"key_facts": [["-17 °C"]], "min_corrections_shown": 1},
     )
     ask = FakeAsk()
-    run(tmp_path, [t], ask)
+    await run(tmp_path, [t], ask)
     store = json.loads((ask.calls[0][1].memory_dir / "long_term.json").read_text("utf-8"))
     fact, correction = store["entries"]
     assert (fact["key"], fact["value"], fact["kind"]) == ("answer_language", "German", "fact")
@@ -125,7 +128,8 @@ def test_seeds_are_written_as_remember_fact_and_make_feedback_write_them(tmp_pat
     assert correction["about"]["question"] == "What is it?"
 
 
-def test_turns_run_first_in_a_session_without_the_tasks_faults_or_limits(tmp_path):
+@pytest.mark.anyio
+async def test_turns_run_first_in_a_session_without_the_tasks_faults_or_limits(tmp_path):
     t = task(
         "A28",
         "memory",
@@ -135,7 +139,7 @@ def test_turns_run_first_in_a_session_without_the_tasks_faults_or_limits(tmp_pat
         limits={"max_steps": 3},
     )
     ask = FakeAsk()
-    _, result = run(tmp_path, [t], ask)
+    _, result = await run(tmp_path, [t], ask)
     asked = [
         (q, o.session, o.confirm.name, len(o.faults), o.history_max_tokens) for q, o in ask.calls
     ]
@@ -155,7 +159,8 @@ def test_turns_run_first_in_a_session_without_the_tasks_faults_or_limits(tmp_pat
     assert result["rows"][0]["score"]["steps"] == 6  # 2 model calls per request, 3 requests
 
 
-def test_repeats_share_the_outbox_and_the_default_request_id(tmp_path):
+@pytest.mark.anyio
+async def test_repeats_share_the_outbox_and_the_default_request_id(tmp_path):
     t = task(
         "A20",
         "duplicate",
@@ -165,7 +170,7 @@ def test_repeats_share_the_outbox_and_the_default_request_id(tmp_path):
         evidence=[],
     )
     ask = FakeAsk(tickets=["Question of A20?"])  # a broken agent: a new ticket every time
-    _, result = run(tmp_path, [t], ask)
+    _, result = await run(tmp_path, [t], ask)
     (_, a), (_, b) = ask.calls
     assert a.outbox == b.outbox and a.request_id is None and b.request_id is None
     assert a.confirm.name == "yes"
@@ -176,7 +181,8 @@ def test_repeats_share_the_outbox_and_the_default_request_id(tmp_path):
     assert names == ["A20-1-rep1.json", "A20-1-rep2.json"]
 
 
-def test_the_budget_guard_stops_the_run_and_keeps_what_was_done(tmp_path):
+@pytest.mark.anyio
+async def test_the_budget_guard_stops_the_run_and_keeps_what_was_done(tmp_path):
     calls = []
 
     def guard():
@@ -184,23 +190,27 @@ def test_the_budget_guard_stops_the_run_and_keeps_what_was_done(tmp_path):
         if len(calls) > 2:
             raise AgentBudgetExceeded("over $5")
 
-    path, result = run(tmp_path, [task("A01"), task("A02"), task("A03")], FakeAsk(), guard=guard)
+    path, result = await run(
+        tmp_path, [task("A01"), task("A02"), task("A03")], FakeAsk(), guard=guard
+    )
     saved = json.loads(path.read_text(encoding="utf-8"))
     assert not saved["complete"] and "over $5" in saved["stopped"]
     assert [r["task_id"] for r in saved["rows"]] == ["A01", "A02"]
 
 
-def test_a_server_that_does_not_start_is_a_row_error_not_a_crash(tmp_path):
-    _, result = run(tmp_path, [task("A01")], FakeAsk(fail=McpStartError("no registry")))
+@pytest.mark.anyio
+async def test_a_server_that_does_not_start_is_a_row_error_not_a_crash(tmp_path):
+    _, result = await run(tmp_path, [task("A01")], FakeAsk(fail=McpStartError("no registry")))
     row = result["rows"][0]
     assert "no registry" in row["error"] and "score" not in row
     assert result["complete"]
     assert "A01 run 1: the MCP server did not start" in markdown(result, "x/run.json")
 
 
-def test_the_report_rebuilt_from_the_saved_run_is_the_same(tmp_path):
+@pytest.mark.anyio
+async def test_the_report_rebuilt_from_the_saved_run_is_the_same(tmp_path):
     ask = FakeAsk(answers={"Question of A02?": "No idea."})
-    path, result = run(tmp_path, [task("A01"), task("A02")], ask, n_runs=3)
+    path, result = await run(tmp_path, [task("A01"), task("A02")], ask, n_runs=3)
     written = markdown(result, "evals/results/agent/runs/x/run.json")
     saved = json.loads(path.read_text(encoding="utf-8"))
     rebuilt = rescore(saved, [task("A01"), task("A02")])
@@ -208,8 +218,9 @@ def test_the_report_rebuilt_from_the_saved_run_is_the_same(tmp_path):
     assert markdown(rebuilt, "evals/results/agent/runs/x/run.json") == written
 
 
-def test_a_rescore_uses_the_task_file_as_it_is_now(tmp_path):
-    path, _ = run(tmp_path, [task("A01")], FakeAsk())
+@pytest.mark.anyio
+async def test_a_rescore_uses_the_task_file_as_it_is_now(tmp_path):
+    path, _ = await run(tmp_path, [task("A01")], FakeAsk())
     saved = json.loads(path.read_text(encoding="utf-8"))
     stricter = task("A01", expect={"key_facts": [["-17 °C"], ["UN 1090"]]})
     assert not rescore(saved, [stricter])["rows"][0]["score"]["passed"]

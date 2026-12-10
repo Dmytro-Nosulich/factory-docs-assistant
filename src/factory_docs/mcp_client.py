@@ -26,24 +26,25 @@ Least privilege: the caller's groups are a start argument of the server, set her
 model. The SDK passes only a few basic environment variables (HOME, PATH, ...) to the server, so
 the server process never sees OPENROUTER_API_KEY. The server's log lines go to stderr.
 
-Sync and async: the SDK is async (anyio) and the agent loop is not. `McpConnection` runs an event
-loop on its own thread (`anyio.from_thread.start_blocking_portal`), and each call waits for its
-result there, like a blocking call onto a background queue.
+Async (S4-04, decision 32): the agent loop and the SDK are both async, so `McpConnection` is an
+async context manager on the caller's event loop, and a tool call is awaited directly, with no
+thread portal. The SDK keeps anyio cancel scopes open for the life of the connection, so the
+connection is opened and closed in the same task, and the registry awaits each call in that
+task too (`asyncio.timeout`, not a new task).
 """
 
 import hashlib
 import json
 import sys
 import time
-from collections.abc import Callable, Sequence
-from contextlib import ExitStack
+from collections.abc import Awaitable, Callable, Sequence
+from contextlib import AsyncExitStack
 from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
 from typing import Any
 
 import mcp_types as types
-from anyio.from_thread import BlockingPortal, start_blocking_portal
 from jsonschema import Draft202012Validator
 from mcp import Client
 from mcp.client.stdio import StdioServerParameters
@@ -118,39 +119,38 @@ def error_status(text: str) -> Status | None:
 
 
 class McpConnection:
-    """One running MCP server and a client session to it, usable from sync code."""
+    """One running MCP server and a client session to it (`async with`)."""
 
     def __init__(self, params: StdioServerParameters, timeout_s: float):
         self.params = params
         self.timeout_s = timeout_s
-        self.portal: BlockingPortal | None = None
         self.client: Client | None = None
         self.tools: list[types.Tool] = []
         self.server_name = "unknown"
         self.server_version = "unknown"
         self.start_s: float | None = None
-        self._stack = ExitStack()
+        self._stack = AsyncExitStack()
 
-    def __enter__(self) -> "McpConnection":
-        self.open()
+    async def __aenter__(self) -> "McpConnection":
+        await self.open()
         return self
 
-    def __exit__(self, *exc: object) -> None:
-        self.close()
+    async def __aexit__(self, *exc: object) -> None:
+        await self.close()
 
     def command(self) -> list[str]:
         """The start command for the trace, with `python` for the local interpreter path."""
         return ["python", *self.params.args]
 
-    def open(self) -> None:
+    async def open(self) -> None:
         start = time.perf_counter()
         try:
-            self.portal = self._stack.enter_context(start_blocking_portal())
             client = Client(self.params, read_timeout_seconds=self.timeout_s)
-            self.client = self._stack.enter_context(self.portal.wrap_async_context_manager(client))
-            self.tools = self._list_tools()
+            self.client = await self._stack.enter_async_context(client)
+            self.tools = await self._list_tools()
         except Exception as error:  # an ExceptionGroup from the SDK when the server exits
-            self._stack.close()
+            await self._stack.aclose()
+            self.client = None
             raise McpStartError(
                 f"the MCP server did not start ({' '.join(self.command())}): "
                 f"{first_cause(error)}. Its own message is above, e.g. build the registry with "
@@ -161,29 +161,30 @@ class McpConnection:
         if info is not None:
             self.server_name, self.server_version = info.name, info.version
 
-    def _list_tools(self) -> list[types.Tool]:
+    async def _list_tools(self) -> list[types.Tool]:
         tools: list[types.Tool] = []
         cursor = None
         while True:
-            page = self.portal.call(partial(self.client.list_tools, cursor=cursor))
+            page = await self.client.list_tools(cursor=cursor)
             tools += page.tools
             cursor = page.next_cursor
             if cursor is None:
                 return tools
 
-    def close(self) -> None:
+    async def close(self) -> None:
         """Stop the session and the server process."""
-        self._stack.close()
-        self.client = None
-        self.portal = None
+        try:
+            await self._stack.aclose()
+        finally:
+            self.client = None
 
-    def call(self, name: str, arguments: dict) -> dict:
+    async def call(self, name: str, arguments: dict) -> dict:
         """One tool call: the structured result, or ToolRefused (the server's error reply),
         ServiceUnavailable (timeout, closed connection) or BadResponse."""
-        if self.portal is None or self.client is None:
+        if self.client is None:
             raise ServiceUnavailable("closed", "the MCP connection is closed")
         try:
-            result = self.portal.call(partial(self.client.call_tool, name, arguments))
+            result = await self.client.call_tool(name, arguments)
         except MCPError as error:
             if error.code == types.REQUEST_TIMEOUT:
                 raise ServiceUnavailable("timeout", f"{name}: {error.message}") from error
@@ -230,7 +231,8 @@ class McpTool:
     """A tool the MCP server lists, as the registry runs it (tools.AgentTool)."""
 
     name: str
-    handler: Callable[[Any], dict]  # gets the arguments dict, returns the structured result
+    # gets the arguments dict, returns the structured result (awaited, S4-04)
+    handler: Callable[[Any], Awaitable[dict]]
     description: ToolDescription
     input_schema: dict
     output_schema: dict | None

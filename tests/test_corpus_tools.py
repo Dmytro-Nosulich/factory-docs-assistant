@@ -3,9 +3,11 @@ index with the fake embedder and reranker of the index tests; no models, no mode
 
 import csv
 import json
+import time
 from itertools import islice
 from typing import get_args
 
+import anyio
 import pytest
 from index_helpers import HashEmbedder, build, make_chunk
 from pydantic import ValidationError
@@ -86,8 +88,8 @@ def registry_for(client, config=None, reranker=None, faults=""):
     return corpus_registry(config, retriever, parse_faults(faults))
 
 
-def run(registry, name: str, **arguments) -> tuple[str, dict]:
-    result = registry.run(ToolCall(id="c1", name=name, arguments=json.dumps(arguments)))
+async def run(registry, name: str, **arguments) -> tuple[str, dict]:
+    result = await registry.run(ToolCall(id="c1", name=name, arguments=json.dumps(arguments)))
     return result.status, json.loads(result.content)
 
 
@@ -150,9 +152,10 @@ def test_search_arguments_become_the_stage_2_filter():
 # --- search_corpus ---
 
 
-def test_search_returns_hits_with_where_they_come_from(client):
+@pytest.mark.anyio
+async def test_search_returns_hits_with_where_they_come_from(client):
     with registry_for(client, reranker=FakeReranker({"flash point": 3.0})) as registry:
-        status, result = run(registry, "search_corpus", query="Solvent A flash point")
+        status, result = await run(registry, "search_corpus", query="Solvent A flash point")
     assert status == "ok"
     top = result["hits"][0]
     assert top["chunk_id"] == "D901-s-0001" and top["score"] == 3.0
@@ -176,31 +179,34 @@ def test_search_returns_hits_with_where_they_come_from(client):
     assert result["weak_match"] is False
 
 
-def test_a_weak_best_hit_is_flagged_but_still_returned(client):
+@pytest.mark.anyio
+async def test_a_weak_best_hit_is_flagged_but_still_returned(client):
     with registry_for(client, reranker=FakeReranker(default=-5.0)) as registry:
-        status, result = run(registry, "search_corpus", query="welding helmet")
+        status, result = await run(registry, "search_corpus", query="welding helmet")
     assert status == "ok"
     assert result["hits"] and result["best_score"] == -5.0
     assert result["weak_match"] is True
 
 
-def test_without_a_reranker_there_is_no_threshold(client):
+@pytest.mark.anyio
+async def test_without_a_reranker_there_is_no_threshold(client):
     with registry_for(client) as registry:
-        _, result = run(registry, "search_corpus", query="flash point")
+        _, result = await run(registry, "search_corpus", query="flash point")
     assert result["threshold"] is None and result["weak_match"] is False
 
 
-def test_filters_reach_the_search(client):
+@pytest.mark.anyio
+async def test_filters_reach_the_search(client):
     with registry_for(client, reranker=FakeReranker()) as registry:
-        _, german = run(registry, "search_corpus", query="Flammpunkt", languages=["de"])
-        _, latest = run(
+        _, german = await run(registry, "search_corpus", query="Flammpunkt", languages=["de"])
+        _, latest = await run(
             registry,
             "search_corpus",
             query="Rule 7 inspect hoses",
             doc_types=["regulation_guideline"],
             latest_only=True,
         )
-        _, nothing = run(registry, "search_corpus", query="x", doc_types=["certificate"])
+        _, nothing = await run(registry, "search_corpus", query="x", doc_types=["certificate"])
     assert [h["doc_id"] for h in german["hits"]] == ["D904"]
     assert german["filter"] == "language de"
     assert [h["doc_id"] for h in latest["hits"]] == ["D903"]
@@ -209,18 +215,19 @@ def test_filters_reach_the_search(client):
     assert nothing["weak_match"] is False
 
 
-def test_every_chunk_names_the_newer_version_that_replaces_it(client):
+@pytest.mark.anyio
+async def test_every_chunk_names_the_newer_version_that_replaces_it(client):
     # S3-10: D903 supersedes D902, so a D902 hit says so even without D903 among the hits
     with registry_for(client, reranker=FakeReranker()) as registry:
-        _, both = run(registry, "search_corpus", query="Rule 7 inspect hoses")
-        _, old_only = run(
+        _, both = await run(registry, "search_corpus", query="Rule 7 inspect hoses")
+        _, old_only = await run(
             registry,
             "search_corpus",
             query="Rule 7 old",
             doc_types=["regulation_guideline"],
             until="2020-01-01",
         )
-        _, neighbours = run(registry, "read_chunk", chunk_id="D902-s-0000")
+        _, neighbours = await run(registry, "read_chunk", chunk_id="D902-s-0000")
     versions = {h["doc_id"]: (h["supersedes"], h["superseded_by"]) for h in both["hits"]}
     assert versions["D902"] == (None, "D903")
     assert versions["D903"] == ("D902", None)
@@ -229,15 +236,17 @@ def test_every_chunk_names_the_newer_version_that_replaces_it(client):
     assert [c["superseded_by"] for c in neighbours["chunks"]] == ["D903"]
 
 
-def test_a_chunk_view_without_superseded_by_fails_the_response_check(client):
+@pytest.mark.anyio
+async def test_a_chunk_view_without_superseded_by_fails_the_response_check(client):
     with registry_for(client) as registry:
-        _, result = run(registry, "read_chunk", chunk_id="D903-s-0000")
+        _, result = await run(registry, "read_chunk", chunk_id="D903-s-0000")
     del result["chunks"][0]["superseded_by"]
     with pytest.raises(ValidationError, match="superseded_by"):
         ReadChunkResult.model_validate(result)
 
 
-def test_hits_are_cut_to_the_answer_token_budget(client, base):
+@pytest.mark.anyio
+async def test_hits_are_cut_to_the_answer_token_budget(client, base):
     long_client = QdrantClient(":memory:")
     chunks = [
         make_chunk(
@@ -250,7 +259,7 @@ def test_hits_are_cut_to_the_answer_token_budget(client, base):
     small = with_settings(config, answer={"max_context_tokens": 800})
     try:
         with registry_for(long_client, small, FakeReranker()) as registry:
-            _, result = run(registry, "search_corpus", query="flash point")
+            _, result = await run(registry, "search_corpus", query="flash point")
     finally:
         long_client.close()
     sent = [c for c in chunks if c.chunk_id in {h["chunk_id"] for h in result["hits"]}]
@@ -262,6 +271,7 @@ def test_hits_are_cut_to_the_answer_token_budget(client, base):
 # --- read_chunk ---
 
 
+@pytest.mark.anyio
 @pytest.mark.parametrize(
     ("chunk_id", "expected"),
     [
@@ -271,25 +281,27 @@ def test_hits_are_cut_to_the_answer_token_budget(client, base):
         ("D904-s-0000", ["D904-s-0000"]),  # a one-chunk document
     ],
 )
-def test_read_chunk_adds_its_neighbours_in_document_order(client, chunk_id, expected):
+async def test_read_chunk_adds_its_neighbours_in_document_order(client, chunk_id, expected):
     with registry_for(client) as registry:
-        status, result = run(registry, "read_chunk", chunk_id=chunk_id)
+        status, result = await run(registry, "read_chunk", chunk_id=chunk_id)
     assert status == "ok"
     assert result["chunk_id"] == chunk_id
     assert [c["chunk_id"] for c in result["chunks"]] == expected
     assert "score" not in result["chunks"][0]
 
 
-def test_read_chunk_without_neighbours(client):
+@pytest.mark.anyio
+async def test_read_chunk_without_neighbours(client):
     config = with_settings(load_config(), tools={"neighbours": 0})
     with registry_for(client, config) as registry:
-        _, result = run(registry, "read_chunk", chunk_id="D901-s-0001")
+        _, result = await run(registry, "read_chunk", chunk_id="D901-s-0001")
     assert [c["chunk_id"] for c in result["chunks"]] == ["D901-s-0001"]
 
 
-def test_an_unknown_chunk_id_tells_the_model_where_ids_come_from(client):
+@pytest.mark.anyio
+async def test_an_unknown_chunk_id_tells_the_model_where_ids_come_from(client):
     with registry_for(client) as registry:
-        status, result = run(registry, "read_chunk", chunk_id="D901-s-0099")
+        status, result = await run(registry, "read_chunk", chunk_id="D901-s-0099")
     assert status == "tool_error"
     assert result["message"] == (
         "there is no chunk D901-s-0099. Use a chunk_id from a search_corpus result, "
@@ -297,9 +309,10 @@ def test_an_unknown_chunk_id_tells_the_model_where_ids_come_from(client):
     )
 
 
-def test_a_fixed_chunk_id_is_an_invalid_argument(client):
+@pytest.mark.anyio
+async def test_a_fixed_chunk_id_is_an_invalid_argument(client):
     with registry_for(client) as registry:
-        status, result = run(registry, "read_chunk", chunk_id="D901-f-0001")
+        status, result = await run(registry, "read_chunk", chunk_id="D901-f-0001")
     assert status == "invalid_arguments"
     assert "chunk_id: String should match pattern" in result["message"]
 
@@ -315,6 +328,7 @@ def test_the_corpus_tools_are_safe_and_retried_as_configured(client):
         assert registry.backoff_s == config.tools.backoff_s
 
 
+@pytest.mark.anyio
 @pytest.mark.parametrize(
     ("name", "arguments", "where"),
     [
@@ -322,9 +336,9 @@ def test_the_corpus_tools_are_safe_and_retried_as_configured(client):
         ("read_chunk", {"chunk_id": "D901-s-0001"}, "chunks.0"),
     ],
 )
-def test_a_changed_format_of_a_corpus_tool_is_a_bad_response(client, name, arguments, where):
+async def test_a_changed_format_of_a_corpus_tool_is_a_bad_response(client, name, arguments, where):
     with registry_for(client, faults="schema") as registry:
-        status, result = run(registry, name, **arguments)
+        status, result = await run(registry, name, **arguments)
     assert status == "bad_response"
     assert f"{where}.doc_id: Field required" in result["message"]
     assert f"{where}.text: Field required" in result["message"]
@@ -341,21 +355,23 @@ def hidden_registry(client, hidden):
     return ToolRegistry(tools, timeout_s=10)
 
 
-def test_a_hidden_document_is_left_out_of_the_search_without_being_named(client):
+@pytest.mark.anyio
+async def test_a_hidden_document_is_left_out_of_the_search_without_being_named(client):
     with hidden_registry(client, {"D901": "ehs"}) as registry:
-        status, result = run(registry, "search_corpus", query="Solvent A flash point")
+        status, result = await run(registry, "search_corpus", query="Solvent A flash point")
     assert status == "ok"
     assert result["hits"] and all(hit["doc_id"] != "D901" for hit in result["hits"])
     assert "D901" not in json.dumps(result) and result["filter"] == "none"
     with hidden_registry(client, {}) as registry:
-        _, visible = run(registry, "search_corpus", query="Solvent A flash point")
+        _, visible = await run(registry, "search_corpus", query="Solvent A flash point")
     assert "D901" in {hit["doc_id"] for hit in visible["hits"]}
 
 
-def test_read_chunk_of_a_hidden_document_is_denied_with_no_text(client):
+@pytest.mark.anyio
+async def test_read_chunk_of_a_hidden_document_is_denied_with_no_text(client):
     with hidden_registry(client, {"D901": "ehs"}) as registry:
-        result = registry.run(ToolCall("c1", "read_chunk", '{"chunk_id": "D901-s-0001"}'))
-        status, other = run(registry, "read_chunk", chunk_id="D904-s-0000")
+        result = await registry.run(ToolCall("c1", "read_chunk", '{"chunk_id": "D901-s-0001"}'))
+        status, other = await run(registry, "read_chunk", chunk_id="D904-s-0000")
     message = json.loads(result.content)["message"]
     assert result.status == "access_denied" and "'ehs'" in message
     assert "flash point" not in result.content and len(result.attempts) == 1
@@ -371,13 +387,48 @@ def test_the_agent_hides_the_restricted_documents_of_groups_the_caller_lacks():
 # --- untrusted data (S3-09) ---
 
 
-def test_corpus_results_are_document_data_and_go_to_the_model_wrapped(client):
+@pytest.mark.anyio
+async def test_corpus_results_are_document_data_and_go_to_the_model_wrapped(client):
     with registry_for(client, reranker=FakeReranker({"flash point": 3.0})) as registry:
-        hit = registry.run(ToolCall(id="c1", name="search_corpus", arguments='{"query": "x"}'))
-        read = registry.run(
+        hit = await registry.run(
+            ToolCall(id="c1", name="search_corpus", arguments='{"query": "x"}')
+        )
+        read = await registry.run(
             ToolCall(id="c2", name="read_chunk", arguments='{"chunk_id": "D901-s-0001"}')
         )
     for result in (hit, read):
         assert result.status == "ok" and result.untrusted
         assert result.message()["content"].startswith(f"Document data from {result.name}.")
         assert json.loads(result.content)  # the raw JSON stays in the result for the trace
+
+
+# --- one retriever, many requests (S4-04) ---
+
+
+@pytest.mark.anyio
+async def test_two_requests_never_search_one_retriever_at_the_same_time(client):
+    """Each request has its own registry and worker thread, so two searches can run at once;
+    the retriever's lock lets only one of them use the local store and the models."""
+    config = load_config()
+    retriever = Retriever(config, client, "structure", HashEmbedder(), None)
+    real, inside, overlaps = retriever.search, [], []
+
+    def search(query, search_filter):
+        inside.append(query)
+        overlaps.append(len(inside))
+        time.sleep(0.1)
+        inside.remove(query)
+        return real(query, search_filter)
+
+    retriever.search = search
+    statuses = []
+
+    async def ask(query: str) -> None:
+        with corpus_registry(config, retriever) as registry:
+            statuses.append((await run(registry, "search_corpus", query=query))[0])
+
+    async with anyio.create_task_group() as group:
+        group.start_soon(ask, "flash point")
+        group.start_soon(ask, "welding helmet")
+    assert statuses == ["ok", "ok"]
+    assert overlaps == [1, 1]

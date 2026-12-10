@@ -64,7 +64,7 @@ from factory_docs.agent_citations import Seen, seen_sources
 from factory_docs.config import ROOT, Config
 from factory_docs.extract import prompt_info
 from factory_docs.lexical import tokenize
-from factory_docs.models import ChatClient, ModelCallError
+from factory_docs.models import AsyncChatClient, ModelCallError
 from factory_docs.prompts import Prompt
 from factory_docs.tools import Tool, load_tool_description
 
@@ -478,16 +478,17 @@ class Compaction:
     cost_usd: float = 0.0
 
 
-def compact(
+async def compact(
     session: Session,
-    client: ChatClient,
+    client: AsyncChatClient,
     prompt: Prompt,
     prices: Prices,
     max_tokens: int,
     max_words: int,
 ) -> Compaction:
     """Fold the oldest turns into the summary while the history is over max_tokens (module
-    docstring). Changes the session in memory only; the caller saves it with the new turn."""
+    docstring). Changes the session in memory only; the caller saves it with the new turn.
+    Async since S4-04: the call goes through the agent's async client."""
     before = history_tokens(session.turns)
     record: dict = {
         "history_max_tokens": max_tokens,
@@ -507,7 +508,7 @@ def compact(
     )
     tokens, cost = 0, 0.0
     try:
-        response = client.complete(messages, SUMMARY_SCHEMA, SUMMARY_SCHEMA_NAME)
+        response = await client.complete(messages, SUMMARY_SCHEMA, SUMMARY_SCHEMA_NAME)
     except ModelCallError as e:
         record |= {"status": "failed", "error": str(e)}
     else:

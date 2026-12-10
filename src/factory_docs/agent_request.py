@@ -11,14 +11,27 @@ reranker models load once), and checks the stage 3 budget guard. Per request thi
   model next to the corpus tools, with the faults injected into every tool (S3-05);
 - runs the loop (agent.run_agent), adds the `mcp` block to the trace, saves the trace and, for a
   session, the new turn.
+
+Async since S4-04 (decision 32): the client is the async one (`make_async_client`), the summary
+call and the loop are awaited, and the MCP server is an async context manager. The trace and
+session files are still written with plain file calls: they are small and local.
 """
 
 from collections.abc import Callable, Sequence
-from contextlib import AbstractContextManager
+from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from factory_docs.agent import TRACES, AgentRun, Limits, Prices, run_agent, save_trace, trace_header
+from factory_docs.agent import (
+    TRACES,
+    AgentRun,
+    EventCallback,
+    Limits,
+    Prices,
+    run_agent,
+    save_trace,
+    trace_header,
+)
 from factory_docs.config import ROOT, Config
 from factory_docs.corpus_tools import agent_registry
 from factory_docs.faults import Fault
@@ -78,17 +91,19 @@ def shown(path: Path) -> str:
         return str(path)
 
 
-def ask_agent(
+async def ask_agent(
     question: str,
     config: Config,
     client,
     retriever: Retriever,
     opts: RequestOptions,
-    connect: Callable[[Config, Sequence[str]], AbstractContextManager] = mcp_connection,
+    connect: Callable[[Config, Sequence[str]], AbstractAsyncContextManager] = mcp_connection,
+    on_event: EventCallback | None = None,
 ) -> RequestResult:
     """Answer one question as `make agent` does; never raises for a model or tool failure (the
     trace says what happened). Raises ValueError for a bad session name and McpStartError when
-    the server does not start. connect: starts the MCP server (a test passes a fake)."""
+    the server does not start. client: the async client (S4-04). connect: starts the MCP server
+    (a test passes a fake). on_event: the loop's events, and a streamed reply (S4-04)."""
     settings = config.agent
     groups = list(opts.groups) if opts.groups else list(config.registry.caller_groups)
     prompt = load_prompt(settings.prompt, settings.prompt_version)
@@ -104,16 +119,15 @@ def ask_agent(
         summary_prompt = load_prompt(
             config.memory.summary_prompt, config.memory.summary_prompt_version
         )
-        compaction = compact(
+        compaction = await compact(
             session, client, summary_prompt, prices, cap, config.memory.summary_max_words
         )
     writer = writer_for(config, store, question, tickets.request_id, session)
     memory = memory_context(
         memory_dir, store, writer, session, compaction, config.memory.max_corrections_shown
     )
-    with (
-        connect(config, groups) as connection,
-        agent_registry(
+    async with connect(config, groups) as connection:
+        with agent_registry(
             config,
             retriever,
             tickets,
@@ -121,30 +135,30 @@ def ask_agent(
             mcp_tools=mcp_agent_tools(connection, settings.mcp_tools),
             caller_groups=groups,
             memory=writer,
-        ) as registry,
-    ):
-        listed = [t.name for t in connection.tools]
-        run = run_agent(
-            question,
-            client,
-            registry,
-            prompt,
-            opts.limits,
-            prices,
-            header=header | tickets.header() | {"caller_groups": groups},
-            actions=tickets.actions,
-            memory=memory,
-        )
-        used = [
-            r["name"]
-            for step in run.trace["steps"]
-            for r in step.get("tool_results", [])
-            if r["name"] in settings.mcp_tools
-        ]
-        run.trace["mcp"] = connection.info(list(dict.fromkeys(used))) | {
-            "tools_allowed": settings.mcp_tools,
-            "tools_ignored": [n for n in listed if n not in settings.mcp_tools],
-        }
+        ) as registry:
+            listed = [t.name for t in connection.tools]
+            run = await run_agent(
+                question,
+                client,
+                registry,
+                prompt,
+                opts.limits,
+                prices,
+                header=header | tickets.header() | {"caller_groups": groups},
+                actions=tickets.actions,
+                memory=memory,
+                on_event=on_event,
+            )
+            used = [
+                r["name"]
+                for step in run.trace["steps"]
+                for r in step.get("tool_results", [])
+                if r["name"] in settings.mcp_tools
+            ]
+            run.trace["mcp"] = connection.info(list(dict.fromkeys(used))) | {
+                "tools_allowed": settings.mcp_tools,
+                "tools_ignored": [n for n in listed if n not in settings.mcp_tools],
+            }
     path = save_trace(run.trace, opts.traces_dir, opts.trace_name)
     if session is not None:
         add_turn(session, question, run, shown(path), memory.carried)

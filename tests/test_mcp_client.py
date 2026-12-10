@@ -65,8 +65,10 @@ def database(tmp_path) -> Path:
 
 
 @pytest.fixture
-def connection(database):
-    with McpConnection(server_parameters(["public"], database), timeout_s=10) as connection:
+async def connection(database):
+    """An async fixture (S4-04): the anyio plugin opens and closes it in the test's task."""
+    params = server_parameters(["public"], database)
+    async with McpConnection(params, timeout_s=10) as connection:
         yield connection
 
 
@@ -74,8 +76,8 @@ def registry_of(tools, faults="") -> ToolRegistry:
     return ToolRegistry(with_faults(tools, parse_faults(faults)), 10, max_retries=2, backoff_s=0)
 
 
-def call(registry: ToolRegistry, tool: str, **arguments):
-    return registry.run(ToolCall(id="c1", name=tool, arguments=json.dumps(arguments)))
+async def call(registry: ToolRegistry, tool: str, **arguments):
+    return await registry.run(ToolCall(id="c1", name=tool, arguments=json.dumps(arguments)))
 
 
 def probe(tmp_path: Path, mode: str, database: Path) -> McpConnection:
@@ -103,7 +105,10 @@ def test_the_shared_command_starts_the_registry_server_module(database):
     assert params.env is None  # the SDK then passes only its safe default variables
 
 
-def test_the_agent_lists_the_servers_tools_and_describes_them_as_the_server_does(connection):
+@pytest.mark.anyio
+async def test_the_agent_lists_the_servers_tools_and_describes_them_as_the_server_does(
+    connection,
+):
     assert [t.name for t in connection.tools] == TOOLS
     info = connection.info([])
     assert (info["server"], info["version"]) == ("sds-registry", "1")
@@ -119,22 +124,27 @@ def test_the_agent_lists_the_servers_tools_and_describes_them_as_the_server_does
         assert tool.safe and not tool.side_effect  # read-only annotations
 
 
-def test_the_allowlist_drops_unlisted_tools_and_a_missing_one_stops_the_start(connection):
+@pytest.mark.anyio
+async def test_the_allowlist_drops_unlisted_tools_and_a_missing_one_stops_the_start(connection):
     assert [t.name for t in mcp_agent_tools(connection, ["find_by_cas"])] == ["find_by_cas"]
     with pytest.raises(McpStartError, match="does not list \\['drop_table'\\]"):
         mcp_agent_tools(connection, ["find_by_cas", "drop_table"])
 
 
-def test_a_server_that_cannot_start_is_a_clear_start_error(tmp_path):
+@pytest.mark.anyio
+async def test_a_server_that_cannot_start_is_a_clear_start_error(tmp_path):
     params = server_parameters(["public"], tmp_path / "missing.sqlite")
     with pytest.raises(McpStartError, match="did not start"):
-        McpConnection(params, timeout_s=10).open()
+        await McpConnection(params, timeout_s=10).open()
 
 
-def test_the_server_process_does_not_get_the_api_key(tmp_path, database, monkeypatch):
+@pytest.mark.anyio
+async def test_the_server_process_does_not_get_the_api_key(tmp_path, database, monkeypatch):
     monkeypatch.setenv("OPENROUTER_API_KEY", "test-value-not-a-real-key")
-    with probe(tmp_path, "env", database) as connection:
-        result = call(registry_of(mcp_agent_tools(connection, TOOLS)), "lookup_product", name="x1")
+    async with probe(tmp_path, "env", database) as connection:
+        result = await call(
+            registry_of(mcp_agent_tools(connection, TOOLS)), "lookup_product", name="x1"
+        )
     assert result.status == "tool_error"
     assert json.loads(result.content)["message"] == "key seen: False"
 
@@ -154,14 +164,20 @@ def test_a_tool_the_server_does_not_mark_read_only_is_never_retried():
 # --- reply statuses over stdio ---
 
 
-def test_a_found_record_comes_back_as_ok_with_its_data(connection):
-    result = call(registry_of(mcp_agent_tools(connection, TOOLS)), "find_by_cas", cas="7727-37-9")
+@pytest.mark.anyio
+async def test_a_found_record_comes_back_as_ok_with_its_data(connection):
+    result = await call(
+        registry_of(mcp_agent_tools(connection, TOOLS)), "find_by_cas", cas="7727-37-9"
+    )
     assert result.status == "ok"
     assert [r["doc_id"] for r in json.loads(result.content)["records"]] == ["D901", "D902"]
 
 
-def test_access_denied_is_passed_to_the_model_as_the_server_wrote_it(connection, database):
-    result = call(registry_of(mcp_agent_tools(connection, TOOLS)), "find_by_cas", cas="7664-93-9")
+@pytest.mark.anyio
+async def test_access_denied_is_passed_to_the_model_as_the_server_wrote_it(connection, database):
+    result = await call(
+        registry_of(mcp_agent_tools(connection, TOOLS)), "find_by_cas", cas="7664-93-9"
+    )
     service = RegistryService.open(TEST_CONFIG, database, ["public"])
     expected = service.call("find_by_cas", {"cas": "7664-93-9"})
     service.close()
@@ -171,42 +187,49 @@ def test_access_denied_is_passed_to_the_model_as_the_server_wrote_it(connection,
     assert len(result.attempts) == 1  # a denial is never retried
 
 
-def test_a_mixed_result_is_ok_and_counts_the_withheld(connection):
-    result = call(registry_of(mcp_agent_tools(connection, TOOLS)), "find_by_cas", cas="67-63-0")
+@pytest.mark.anyio
+async def test_a_mixed_result_is_ok_and_counts_the_withheld(connection):
+    result = await call(
+        registry_of(mcp_agent_tools(connection, TOOLS)), "find_by_cas", cas="67-63-0"
+    )
     data = json.loads(result.content)
     assert result.status == "ok"
     assert [r["doc_id"] for r in data["records"]] == ["D904"]
     assert (data["withheld"], data["withheld_groups"]) == (1, ["ehs"])
 
 
-def test_invalid_arguments_come_from_the_server(connection):
+@pytest.mark.anyio
+async def test_invalid_arguments_come_from_the_server(connection):
     registry = registry_of(mcp_agent_tools(connection, TOOLS))
-    result = call(registry, "find_by_cas", cas="7727-37-8")
+    result = await call(registry, "find_by_cas", cas="7727-37-8")
     assert result.status == "invalid_arguments"
     assert "check digit" in json.loads(result.content)["message"]
-    assert call(registry, "lookup_product", name="x", extra=1).status == "invalid_arguments"
+    assert (await call(registry, "lookup_product", name="x", extra=1)).status == "invalid_arguments"
 
 
-def test_a_changed_format_is_a_bad_response_without_values(connection):
+@pytest.mark.anyio
+async def test_a_changed_format_is_a_bad_response_without_values(connection):
     registry = registry_of(mcp_agent_tools(connection, TOOLS), "schema")
-    result = call(registry, "find_by_cas", cas="7727-37-9")
+    result = await call(registry, "find_by_cas", cas="7727-37-9")
     message = json.loads(result.content)["message"]
     assert result.status == "bad_response"
     assert "'doc_id' is a required property" in message
     assert "Stickstoff" not in message and "Nitrogen" not in message
 
 
-def test_a_503_on_the_first_attempt_recovers_on_the_retry(connection):
+@pytest.mark.anyio
+async def test_a_503_on_the_first_attempt_recovers_on_the_retry(connection):
     registry = registry_of(mcp_agent_tools(connection, TOOLS), "503:1")
-    result = call(registry, "find_by_cas", cas="7727-37-9")
+    result = await call(registry, "find_by_cas", cas="7727-37-9")
     assert result.status == "ok"
     assert [a["error"] for a in result.attempts] == ["HTTP 503", None]
 
 
-def test_a_dead_server_is_unavailable_after_the_retries(tmp_path, database):
-    with probe(tmp_path, "die", database) as connection:
+@pytest.mark.anyio
+async def test_a_dead_server_is_unavailable_after_the_retries(tmp_path, database):
+    async with probe(tmp_path, "die", database) as connection:
         registry = registry_of(mcp_agent_tools(connection, TOOLS))
-        result = call(registry, "find_by_cas", cas="7727-37-9")
+        result = await call(registry, "find_by_cas", cas="7727-37-9")
     assert result.status == "unavailable"
     assert len(result.attempts) == 3
     assert "closed the connection" in json.loads(result.content)["message"]
@@ -247,7 +270,10 @@ def retriever():
     client.close()
 
 
-def test_a_denied_record_has_no_second_route_through_the_search(connection, retriever, tmp_path):
+@pytest.mark.anyio
+async def test_a_denied_record_has_no_second_route_through_the_search(
+    connection, retriever, tmp_path
+):
     question = "Which products contain CAS 7664-93-9, and what is their UN number?"
     tickets = review_tickets_for(TEST_CONFIG, None, question, outbox=tmp_path / "outbox.jsonl")
     client = ScriptedClient(
@@ -266,7 +292,7 @@ def test_a_denied_record_has_no_second_route_through_the_search(connection, retr
             registry.tools
         )
         limits = Limits(max_steps=6, max_tokens=100000, max_usd=1.0, request_timeout_s=60)
-        run = run_agent(question, client, registry, PROMPT, limits, Prices(0.1, 0.5))
+        run = await run_agent(question, client, registry, PROMPT, limits, Prices(0.1, 0.5))
     results = [r for s in run.trace["steps"] for r in s.get("tool_results", [])]
     assert [r["status"] for r in results] == ["access_denied", "ok", "access_denied"]
     hits = json.loads(results[1]["content"])["hits"]
@@ -280,12 +306,13 @@ def test_a_denied_record_has_no_second_route_through_the_search(connection, retr
 # --- untrusted data (S3-09) ---
 
 
-def test_a_registry_record_is_document_data_and_goes_to_the_model_wrapped(connection):
+@pytest.mark.anyio
+async def test_a_registry_record_is_document_data_and_goes_to_the_model_wrapped(connection):
     registry = registry_of(mcp_agent_tools(connection, TOOLS))
-    ok = call(registry, "find_by_cas", cas="7727-37-9")
+    ok = await call(registry, "find_by_cas", cas="7727-37-9")
     assert ok.status == "ok" and ok.untrusted
     assert ok.message()["content"].startswith("Document data from find_by_cas.")
     assert "<<<DOCUMENT_DATA " in ok.message()["content"]
-    denied = call(registry, "find_by_cas", cas="7664-93-9")
+    denied = await call(registry, "find_by_cas", cas="7664-93-9")
     assert denied.status == "access_denied" and not denied.untrusted  # the server's own text
     assert denied.message()["content"] == denied.content

@@ -157,7 +157,17 @@ Decisions 31-43 are in `docs/PROJECT.md`. The user chose 32, 34, 35, 36 and 37 o
     - `httpx.MockTransport` tests pass for a streamed answer, streamed tool calls, a 429 with `Retry-After` and a 5xx;
     - the stage 1 and 2 request-byte snapshot tests are unchanged;
     - one live streamed call is logged.
-- [ ] **S4-04 Async agent loop** (Claude).
+- [x] **S4-04 Async agent loop** (Claude). DONE 2026-12-10.
+  - `run_agent`, `ask_agent`, memory `compact` and the eval and sample runners are async. `make agent`, `make agent-samples`, `make eval-agent` and `make tool` call them through one `asyncio.run` on `make_async_client`. `AsyncOpenRouterClient.complete` (user's choice) serves the session summary call, with bytes equal to the sync client's (tested).
+  - Tool registry: a sync tool runs on the request's own worker thread through `run_in_executor` under `asyncio.timeout`, so the stage 3 timeout rules stay. An async tool (MCP) is awaited in the request's task and really cancelled on a timeout. A side-effect tool runs in a thread of its own with no timeout, so a confirmation no longer blocks the event loop. `FAULTS` wraps async handlers too.
+  - `McpConnection` is an async context manager on the SDK's client, with no thread portal.
+  - `Retriever.lock`: concurrent requests search one at a time (a test fails without the lock).
+  - `on_event` gets `step`, `tool` (name, status and duration, no content) and `token` events. The reply is streamed only when `on_event` is given (user's choice), so the CLI and eval requests are the stage 3 ones.
+  - Concurrency test: 10 requests (2 model calls of 0.2 s and a 0.05 s blocking tool each) took 0.51 s, against 0.47 s for one and 4.6 s for ten in sequence.
+  - `make test` (2121; the stage 1 and 2 byte snapshots unchanged) and `make lint` pass.
+  - First live runs:
+    - `make agent` (Borvida flash point and storage): answered through the MCP and corpus tools in 13.5 s ($0.0042). The model cited `[D003 "quote"]`, a form the check does not read, so it counted no citations.
+    - `make eval-agent RUNS=1`, run `20261210T211339Z`: 27/30, required tools 7/8, 0 actions without permission, 34 requests for $0.081 ($2.39 per 1000). `make agent-gate` OK. The failures are A07 and A25 (known stage 3 failures) and A13 (citation check on a table-row quote, as in S3-14). The run is not committed (user's choice): it was moved to `results/agent/s4-04-eval/` (gitignored, still counted by the stage 3 guard), so the committed stage 3 runs and report stay as submitted.
   - Work:
     - `run_agent` becomes `async`;
     - tools become awaitables: the corpus search in `asyncio.to_thread`, MCP through the SDK's async client with no thread portal, side effects through the confirm policy;

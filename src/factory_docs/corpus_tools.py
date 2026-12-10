@@ -193,7 +193,8 @@ class CorpusTools:
     def replaced(self) -> dict[str, str]:
         """Old document -> the newer one that supersedes it, read on first use (S3-10)."""
         if self._replaced is None:
-            self._replaced = superseded_by(self.retriever.client, self.retriever.collection)
+            with self.retriever.lock:
+                self._replaced = superseded_by(self.retriever.client, self.retriever.collection)
         return self._replaced
 
     def threshold(self) -> float | None:
@@ -203,7 +204,8 @@ class CorpusTools:
     def search_corpus(self, args: SearchCorpusArgs) -> SearchResult:
         search_filter = args.search_filter()
         allowed = replace(search_filter, exclude_doc_ids=tuple(self.hidden))
-        hits = self.retriever.search(args.query, allowed)
+        with self.retriever.lock:  # one search at a time across requests (S4-04)
+            hits = self.retriever.search(args.query, allowed)
         sent, dropped = fit_context(hits, self.config.answer.max_context_tokens)
         threshold = self.threshold()
         return SearchResult(
@@ -224,12 +226,13 @@ class CorpusTools:
         if doc_id in self.hidden:
             text = denied_chunk_text(args.chunk_id, self.hidden[doc_id])
             raise ToolRefused("access_denied", text)
-        chunks = chunk_with_neighbours(
-            self.retriever.client,
-            self.retriever.collection,
-            args.chunk_id,
-            self.config.tools.neighbours,
-        )
+        with self.retriever.lock:
+            chunks = chunk_with_neighbours(
+                self.retriever.client,
+                self.retriever.collection,
+                args.chunk_id,
+                self.config.tools.neighbours,
+            )
         if not chunks:
             raise ToolFailed(
                 f"there is no chunk {args.chunk_id}. Use a chunk_id from a search_corpus "

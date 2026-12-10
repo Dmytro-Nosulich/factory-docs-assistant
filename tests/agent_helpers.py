@@ -1,6 +1,8 @@
 """Test helpers for the agent loop: scripted model turns and a scripted client, no model calls.
 Shared by test_tools.py and test_agent.py."""
 
+import asyncio
+
 from factory_docs.models import ModelCallError, ModelResponse, ToolCall, ToolTurn
 from factory_docs.prompts import Prompt
 
@@ -53,18 +55,28 @@ def text_turn(text: str, **usage) -> ToolTurn:
 
 
 class ScriptedClient:
-    """A ToolChatClient that replays turns (a ModelCallError in the list is raised) and records
-    the history and tool_choice of each call. `forever` is returned once the list is used up."""
+    """An async tool-calling client (S4-04) that replays turns (a ModelCallError in the list is
+    raised) and records the history, tool_choice and stream flag of each call. `forever` is
+    returned once the list is used up. delay_s: each call waits that long first (a slow model).
+    A streamed call sends the reply's text to on_token in pieces of `piece` characters."""
 
-    def __init__(self, turns: list, forever=None):
+    def __init__(self, turns: list, forever=None, delay_s: float = 0.0, piece: int = 4):
         self.turns = list(turns)
         self.forever = forever
+        self.delay_s = delay_s
+        self.piece = piece
         self.seen: list[list[dict]] = []
         self.tool_choices: list = []
+        self.streams: list[bool] = []
 
-    def chat_with_tools(self, messages, tools, tool_choice="auto") -> ToolTurn:
+    async def chat_with_tools(
+        self, messages, tools, tool_choice="auto", *, stream=False, on_token=None
+    ) -> ToolTurn:
         self.seen.append([dict(m) for m in messages])
         self.tool_choices.append(tool_choice)
+        self.streams.append(stream)
+        if self.delay_s:
+            await asyncio.sleep(self.delay_s)
         turn = self.turns.pop(0) if self.turns else self.forever
         if turn is None:
             raise AssertionError("the scripted client ran out of turns")
@@ -72,19 +84,24 @@ class ScriptedClient:
             turn = turn(len(self.seen))
         if isinstance(turn, ModelCallError):
             raise turn
+        text = turn.response.content or ""
+        if stream and on_token is not None:
+            for start in range(0, len(text), self.piece):
+                await on_token(text[start : start + self.piece])
         return turn
 
 
 class ScriptedSummaries:
-    """A ChatClient for the memory summary call (S3-11): replays replies (a str is the reply
-    text, a ModelCallError is raised) and records each call's messages and schema name."""
+    """An async ChatClient (S4-04) for the memory summary call (S3-11): replays replies (a str
+    is the reply text, a ModelCallError is raised) and records each call's messages and schema
+    name."""
 
     def __init__(self, replies: list, **usage):
         self.replies = list(replies)
         self.usage = usage
         self.calls: list[dict] = []
 
-    def complete(self, messages, schema, schema_name="extraction"):
+    async def complete(self, messages, schema, schema_name="extraction"):
         self.calls.append({"messages": messages, "schema": schema, "schema_name": schema_name})
         if not self.replies:
             raise AssertionError("no summary call was expected")

@@ -9,7 +9,9 @@ plugin is used, so the share of valid first responses stays an honest measuremen
 Since S4-03 there is also `AsyncOpenRouterClient` for the service (decision 32): the same
 request bodies on `httpx.AsyncClient`, with an optional streamed reply (server-sent events)
 that passes each text piece to a callback and records the time to the first token. Both
-clients wait as long as a `Retry-After` header asks, up to `retry_after_max_s`.
+clients wait as long as a `Retry-After` header asks, up to `retry_after_max_s`. Since S4-04 the
+async client also has `complete`, for the agent's session summary call (S3-11); its body is
+built by the same `request_body`, so it is byte-identical to the sync client's.
 """
 
 import asyncio
@@ -26,6 +28,7 @@ from factory_docs.models import (
     AttemptFailed,
     ModelCallError,
     ModelResponse,
+    TokenCallback,
     ToolCall,
     ToolTurn,
     acall_with_retry,
@@ -160,14 +163,12 @@ class OpenRouterClient(_OpenRouterBase):
         return check_data(r.json())
 
 
-TokenCallback = Callable[[str], Awaitable[None]]
-
-
 class AsyncOpenRouterClient(_OpenRouterBase):
     """The tool-calling client for the service and the async agent loop (S4-03, decision 32).
 
     Create it once (the FastAPI lifespan, S4-05) and close it with `aclose`, or use it in
-    `async with`. Only `chat_with_tools`: the stage 1 and 2 `complete` paths stay sync.
+    `async with`. `chat_with_tools` for the agent loop, and `complete` (S4-04, user's choice) for
+    the agent's session summary call; the stage 1 and 2 `complete` paths keep the sync client.
     """
 
     def __init__(
@@ -196,6 +197,14 @@ class AsyncOpenRouterClient(_OpenRouterBase):
 
     async def __aexit__(self, *exc) -> None:
         await self.aclose()
+
+    async def complete(
+        self, messages: list[dict[str, str]], schema: dict, schema_name: str = SCHEMA_NAME
+    ) -> ModelResponse:
+        """One structured-output completion, as the sync client's `complete` (S4-04)."""
+        body = self.request_body(messages, schema, schema_name)
+        data, latency_s, total_s, attempts = await self._retry(lambda: self._post(body))
+        return parse_response(data, latency_s, total_s, attempts)
 
     async def chat_with_tools(
         self,

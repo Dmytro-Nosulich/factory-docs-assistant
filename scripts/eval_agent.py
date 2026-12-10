@@ -15,11 +15,13 @@ table of every complete run (S3-16).
 
 Paid: the agent model, under the stage 3 guard (`[agent] stop_at_usd`), which counts these
 traces and is checked before every request; the MCP server starts for every request.
+The loop is async since S4-04: the whole run is one `asyncio.run`, on one async client.
 Usage: PYTHONPATH=. uv run python scripts/eval_agent.py [--runs N] [--tasks IDS]
        [--report [--run DIR]]
 """
 
 import argparse
+import asyncio
 import json
 from pathlib import Path
 
@@ -43,8 +45,8 @@ from evals.agent_runner import (
 from factory_docs.agent import AgentBudgetExceeded, check_agent_budget
 from factory_docs.agent_request import ask_agent
 from factory_docs.agent_tasks import AgentTask, load_agent_tasks
-from factory_docs.clients import make_client
-from factory_docs.config import ROOT, load_config, load_env
+from factory_docs.clients import make_async_client
+from factory_docs.config import ROOT, Config, load_config, load_env
 from factory_docs.retrieval_eval import update_section
 from factory_docs.retriever import IndexNotReady, open_retriever
 
@@ -66,6 +68,19 @@ def write_outputs(run: dict, path: Path, tasks: list[AgentTask]) -> None:
     ]
     update_section(REPORT, report_section(run, rel(path), history), REPORT_START, REPORT_END)
     print(f"Wrote the metrics section of {rel(REPORT)}")
+
+
+async def run_tasks(
+    config: Config, tasks: list[AgentTask], runs: int, guard, wanted: list[str]
+) -> tuple[Path, dict]:
+    """The task runs on one async client and one retriever (S4-04)."""
+    async with make_async_client(config.agent.model, config) as client:
+        with open_retriever(config) as retriever:
+
+            async def ask(question, opts):
+                return await ask_agent(question, config, client, retriever, opts)
+
+            return await run_eval(config, tasks, ask, runs, guard, task_filter=wanted)
 
 
 def main() -> None:
@@ -109,21 +124,10 @@ def main() -> None:
         f"{len(tasks)} tasks x {args.runs} runs = {requests} agent requests; stage 3 so far "
         f"${spent:.4f} of ${config.agent.stop_at_usd:.2f}"
     )
-    client = make_client(config.agent.model, config)
     try:
-        with open_retriever(config) as retriever:
-            path, run = run_eval(
-                config,
-                tasks,
-                lambda question, opts: ask_agent(question, config, client, retriever, opts),
-                args.runs,
-                guard,
-                task_filter=wanted,
-            )
+        path, run = asyncio.run(run_tasks(config, tasks, args.runs, guard, wanted))
     except IndexNotReady as e:
         raise SystemExit(str(e)) from e
-    finally:
-        client.close()
     print(f"Wrote {rel(path)}")
     if run["complete"] and not wanted:
         write_outputs(run, path, tasks)

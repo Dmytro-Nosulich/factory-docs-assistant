@@ -50,7 +50,7 @@ class Clock:
     def __call__(self) -> float:
         return self.now
 
-    def sleep(self, seconds: float) -> None:
+    async def sleep(self, seconds: float) -> None:
         self.waits.append(seconds)
         self.now += seconds
 
@@ -141,13 +141,14 @@ def test_the_format_change_renames_doc_id_and_removes_text_at_any_depth():
 # --- 429, 503 and timeout: retries with backoff, then unavailable ---
 
 
+@pytest.mark.anyio
 @pytest.mark.parametrize(
     ("fault", "said"), [("503", "HTTP 503"), ("429", "HTTP 429"), ("timeout", "timeout")]
 )
-def test_a_safe_tool_is_retried_with_backoff_then_unavailable(describe, clock, fault, said):
+async def test_a_safe_tool_is_retried_with_backoff_then_unavailable(describe, clock, fault, said):
     registry, service = make_registry(describe, clock, fault)
     with registry:
-        result = registry.run(lookup())
+        result = await registry.run(lookup())
     assert result.status == "unavailable"
     assert clock.waits == [1.0, 2.0]  # 3 attempts: max_retries 2, the wait doubles
     assert [a["error"] for a in result.attempts] == [result.attempts[0]["error"]] * 3
@@ -159,11 +160,12 @@ def test_a_safe_tool_is_retried_with_backoff_then_unavailable(describe, clock, f
     assert "do not answer from memory or guess" in message
 
 
-def test_a_fault_on_the_first_attempt_only_recovers_after_one_retry(describe, clock):
+@pytest.mark.anyio
+async def test_a_fault_on_the_first_attempt_only_recovers_after_one_retry(describe, clock):
     registry, service = make_registry(describe, clock, "503:1")
     with registry:
-        result = registry.run(lookup())
-        again = registry.run(lookup(2))  # same arguments: counted already, not failed again
+        result = await registry.run(lookup())
+        again = await registry.run(lookup(2))  # same arguments: counted already, not failed again
     assert result.status == "ok" and json.loads(result.content) == {"hits": [HIT]}
     assert result.attempts == [{"error": "HTTP 503", "wait_s": 1.0}, {"error": None}]
     assert clock.waits == [1.0]
@@ -171,42 +173,47 @@ def test_a_fault_on_the_first_attempt_only_recovers_after_one_retry(describe, cl
     assert service.calls == 2
 
 
-def test_a_retry_is_not_started_when_its_wait_does_not_fit_the_time_left(describe, clock):
+@pytest.mark.anyio
+async def test_a_retry_is_not_started_when_its_wait_does_not_fit_the_time_left(describe, clock):
     registry, _ = make_registry(describe, clock, "503", timeout_s=2.5)
     with registry:
-        result = registry.run(lookup())
+        result = await registry.run(lookup())
     # The first wait (1 s) fits in 2.5 s; the second (2 s) does not fit in the 1.5 s left
     assert clock.waits == [1.0] and len(result.attempts) == 2
     assert result.status == "unavailable" and "2 attempts" in result.content
 
 
-def test_the_agent_request_time_left_limits_the_retries_too(describe, clock):
+@pytest.mark.anyio
+async def test_the_agent_request_time_left_limits_the_retries_too(describe, clock):
     registry, _ = make_registry(describe, clock, "503")
     with registry:
-        result = registry.run(lookup(), timeout_s=0.5)
+        result = await registry.run(lookup(), timeout_s=0.5)
     assert clock.waits == [] and len(result.attempts) == 1
     assert result.status == "unavailable"
 
 
-def test_a_tool_that_changes_something_is_never_retried(describe, clock):
+@pytest.mark.anyio
+async def test_a_tool_that_changes_something_is_never_retried(describe, clock):
     registry, _ = make_registry(describe, clock, "503", safe=False)
     with registry:
-        result = registry.run(lookup())
+        result = await registry.run(lookup())
     assert result.status == "unavailable"
     assert clock.waits == [] and result.attempts == [{"error": "HTTP 503"}]
     message = message_of(result.content)["message"]
     assert "was not retried" in message and "may or may not have happened" in message
 
 
-def test_without_retries_configured_a_safe_tool_is_tried_once(describe, clock):
+@pytest.mark.anyio
+async def test_without_retries_configured_a_safe_tool_is_tried_once(describe, clock):
     tool = Tool("lookup", LookupArgs, Service(), describe("lookup"), Hits, safe=True)
     (tool,) = with_faults([tool], parse_faults("503"))
     with ToolRegistry([tool], timeout_s=5, sleep=clock.sleep, clock=clock) as registry:
-        result = registry.run(lookup())
+        result = await registry.run(lookup())
     assert result.status == "unavailable" and len(result.attempts) == 1
 
 
-def test_a_handler_raising_service_unavailable_itself_is_retried(describe, clock):
+@pytest.mark.anyio
+async def test_a_handler_raising_service_unavailable_itself_is_retried(describe, clock):
     attempts = []
 
     def flaky(args):
@@ -217,17 +224,18 @@ def test_a_handler_raising_service_unavailable_itself_is_retried(describe, clock
 
     registry, _ = make_registry(describe, clock, service=flaky)
     with registry:
-        result = registry.run(lookup())
+        result = await registry.run(lookup())
     assert result.status == "ok" and len(attempts) == 3 and clock.waits == [1.0, 2.0]
 
 
 # --- a changed format: the response check ---
 
 
-def test_a_changed_format_is_a_bad_response_with_the_errors_in_the_trace(describe, clock):
+@pytest.mark.anyio
+async def test_a_changed_format_is_a_bad_response_with_the_errors_in_the_trace(describe, clock):
     registry, service = make_registry(describe, clock, "schema")
     with registry:
-        result = registry.run(lookup())
+        result = await registry.run(lookup())
     assert service.calls == 1 and clock.waits == []  # the service answered; no retry
     assert result.status == "bad_response"
     data = message_of(result.content)
@@ -240,33 +248,37 @@ def test_a_changed_format_is_a_bad_response_with_the_errors_in_the_trace(describ
     assert "document_id" in result.detail and "D033" in result.detail  # the trace has it
 
 
-def test_a_dict_response_is_checked_without_any_fault(describe, clock):
+@pytest.mark.anyio
+async def test_a_dict_response_is_checked_without_any_fault(describe, clock):
     renamed = {"hits": [{"document_id": "D033", "pages": "3", "text": "x"}]}
     registry, _ = make_registry(describe, clock, service=Service(renamed))
     with registry:
-        result = registry.run(lookup())
+        result = await registry.run(lookup())
     assert result.status == "bad_response" and "hits.0.doc_id: Field required" in result.content
 
 
-def test_a_removed_field_that_may_be_none_is_not_a_silent_none(describe, clock):
+@pytest.mark.anyio
+async def test_a_removed_field_that_may_be_none_is_not_a_silent_none(describe, clock):
     no_pages = {"hits": [{"doc_id": "D033", "text": "x"}]}
     registry, _ = make_registry(describe, clock, service=Service(no_pages))
     with registry:
-        result = registry.run(lookup())
+        result = await registry.run(lookup())
     assert result.status == "bad_response" and "hits.0.pages: Field required" in result.content
 
 
-def test_a_valid_dict_response_is_sent_as_the_checked_model(describe, clock):
+@pytest.mark.anyio
+async def test_a_valid_dict_response_is_sent_as_the_checked_model(describe, clock):
     registry, _ = make_registry(describe, clock, service=Service({"hits": [HIT]}))
     with registry:
-        result = registry.run(lookup())
+        result = await registry.run(lookup())
     assert result.status == "ok" and json.loads(result.content) == {"hits": [HIT]}
 
 
-def test_faults_act_in_the_order_written(describe, clock):
+@pytest.mark.anyio
+async def test_faults_act_in_the_order_written(describe, clock):
     registry, service = make_registry(describe, clock, "503:1,schema")
     with registry:
-        result = registry.run(lookup())
+        result = await registry.run(lookup())
     assert result.attempts == [{"error": "HTTP 503", "wait_s": 1.0}, {"error": None}]
     assert result.status == "bad_response" and service.calls == 1
 
@@ -274,7 +286,8 @@ def test_faults_act_in_the_order_written(describe, clock):
 # --- the agent loop ---
 
 
-def test_the_agent_does_not_run_an_unavailable_tool_again_and_still_answers(describe, clock):
+@pytest.mark.anyio
+async def test_the_agent_does_not_run_an_unavailable_tool_again_and_still_answers(describe, clock):
     registry, _ = make_registry(describe, clock, "503")
     client = ScriptedClient(
         [
@@ -284,7 +297,7 @@ def test_the_agent_does_not_run_an_unavailable_tool_again_and_still_answers(desc
         ]
     )
     with registry:
-        run = run_agent("Flash point of D033?", client, registry, PROMPT, WIDE, PRICES)
+        run = await run_agent("Flash point of D033?", client, registry, PROMPT, WIDE, PRICES)
     assert run.stop_reason == "answered"
     assert run.answer == "The document service is unavailable, so I cannot answer."
     first, second = (s["tool_results"] for s in run.trace["steps"][:2])
@@ -300,10 +313,11 @@ def test_the_agent_does_not_run_an_unavailable_tool_again_and_still_answers(desc
     assert run.trace["tool_retries"] == {"max_retries": 2, "backoff_s": 1.0}
 
 
-def test_a_bad_response_does_not_block_the_tool(describe, clock):
+@pytest.mark.anyio
+async def test_a_bad_response_does_not_block_the_tool(describe, clock):
     registry, service = make_registry(describe, clock, "schema")
     client = ScriptedClient([tool_turn(lookup(1)), tool_turn(lookup(2)), text_turn("No data.")])
     with registry:
-        run = run_agent("Flash point of D033?", client, registry, PROMPT, WIDE, PRICES)
+        run = await run_agent("Flash point of D033?", client, registry, PROMPT, WIDE, PRICES)
     statuses = [s["tool_results"][0]["status"] for s in run.trace["steps"][:2]]
     assert statuses == ["bad_response", "bad_response"] and service.calls == 2

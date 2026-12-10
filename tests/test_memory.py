@@ -74,11 +74,11 @@ def remember_call(key: str, value: str, n: int = 1) -> ToolCall:
     return ToolCall(id=f"m{n}", name=TOOL, arguments=json.dumps({"key": key, "value": value}))
 
 
-def run_remember(store, message: str, key: str, value: str) -> tuple[dict, MemoryWriter]:
+async def run_remember(store, message: str, key: str, value: str) -> tuple[dict, MemoryWriter]:
     writer = MemoryWriter(store, message, CONFIG.memory.fact_ttl_days, SOURCE)
     registry = ToolRegistry([remember_fact_tool(CONFIG, writer)], timeout_s=5)
     try:
-        result = registry.run(remember_call(key, value))
+        result = await registry.run(remember_call(key, value))
     finally:
         registry.close()
     return {"status": result.status, **json.loads(result.content)}, writer
@@ -91,8 +91,9 @@ def file_entries(store) -> list[dict]:
 # --- long-term store: what is stored, replacement, expiry -----------------------------------
 
 
-def test_a_fact_the_user_states_is_stored_with_its_dates_and_source(store):
-    result, writer = run_remember(
+@pytest.mark.anyio
+async def test_a_fact_the_user_states_is_stored_with_its_dates_and_source(store):
+    result, writer = await run_remember(
         store, "Please always answer me in German.", "answer_language", "German"
     )
 
@@ -118,20 +119,22 @@ def test_a_fact_the_user_states_is_stored_with_its_dates_and_source(store):
     ]
 
 
-def test_a_newer_fact_for_the_same_key_replaces_the_old_one(store, clock):
-    run_remember(store, "I work at the Linz site.", "site", "Linz")
+@pytest.mark.anyio
+async def test_a_newer_fact_for_the_same_key_replaces_the_old_one(store, clock):
+    await run_remember(store, "I work at the Linz site.", "site", "Linz")
     clock.now = T0 + timedelta(days=3)
-    result, _ = run_remember(store, "I moved, I work at the Graz site now.", "site", "Graz")
+    result, _ = await run_remember(store, "I moved, I work at the Graz site now.", "site", "Graz")
 
     assert result["outcome"] == "replaced" and result["previous_value"] == "Linz"
     [entry] = file_entries(store)  # one entry per key
     assert entry["value"] == "Graz" and entry["created_at"].startswith("2026-12-03")
 
 
-def test_other_keys_are_kept_when_one_is_replaced(store):
-    run_remember(store, "I am a safety engineer.", "role", "safety engineer")
-    run_remember(store, "Answer in German.", "answer_language", "German")
-    run_remember(store, "Answer in French from now on.", "answer_language", "French")
+@pytest.mark.anyio
+async def test_other_keys_are_kept_when_one_is_replaced(store):
+    await run_remember(store, "I am a safety engineer.", "role", "safety engineer")
+    await run_remember(store, "Answer in German.", "answer_language", "German")
+    await run_remember(store, "Answer in French from now on.", "answer_language", "French")
 
     assert {e["key"]: e["value"] for e in file_entries(store)} == {
         "role": "safety engineer",
@@ -139,10 +142,13 @@ def test_other_keys_are_kept_when_one_is_replaced(store):
     }
 
 
-def test_expired_entries_are_dropped_on_load_and_the_file_is_rewritten(store, clock, tmp_path):
-    run_remember(store, "Answer in German.", "answer_language", "German")
+@pytest.mark.anyio
+async def test_expired_entries_are_dropped_on_load_and_the_file_is_rewritten(
+    store, clock, tmp_path
+):
+    await run_remember(store, "Answer in German.", "answer_language", "German")
     clock.now = T0 + timedelta(days=80)
-    run_remember(store, "I work at the Linz site.", "site", "Linz")
+    await run_remember(store, "I work at the Linz site.", "site", "Linz")
 
     clock.now = T0 + timedelta(days=90)  # the German entry expires at exactly this moment
     later = LongTermStore(tmp_path / LONG_TERM, clock)
@@ -152,8 +158,9 @@ def test_expired_entries_are_dropped_on_load_and_the_file_is_rewritten(store, cl
     assert [e["key"] for e in file_entries(later)] == ["site"]  # removed from the file too
 
 
-def test_an_entry_just_before_its_expiry_is_kept(store, clock, tmp_path):
-    run_remember(store, "Answer in German.", "answer_language", "German")
+@pytest.mark.anyio
+async def test_an_entry_just_before_its_expiry_is_kept(store, clock, tmp_path):
+    await run_remember(store, "Answer in German.", "answer_language", "German")
     clock.now = T0 + timedelta(days=90) - timedelta(seconds=1)
 
     assert [e.key for e in LongTermStore(tmp_path / LONG_TERM, clock).entries] == [
@@ -168,8 +175,11 @@ def test_a_missing_store_file_is_an_empty_store(store):
 # --- remember_fact: only the user's own words -------------------------------------------------
 
 
-def test_a_value_the_user_did_not_say_is_rejected_and_nothing_is_written(store):
-    result, writer = run_remember(store, "What is the flash point of acetone?", "role", "admin")
+@pytest.mark.anyio
+async def test_a_value_the_user_did_not_say_is_rejected_and_nothing_is_written(store):
+    result, writer = await run_remember(
+        store, "What is the flash point of acetone?", "role", "admin"
+    )
 
     assert result["status"] == "ok" and result["outcome"] == "rejected"
     assert "admin" in result["message"]
@@ -179,20 +189,25 @@ def test_a_value_the_user_did_not_say_is_rejected_and_nothing_is_written(store):
     ]
 
 
-def test_the_word_check_ignores_case_and_punctuation_but_not_missing_words(store):
-    ok, _ = run_remember(store, "I'm a SAFETY-ENGINEER, by the way.", "role", "safety-engineer")
-    partly, _ = run_remember(store, "I am an engineer.", "role", "senior engineer")
+@pytest.mark.anyio
+async def test_the_word_check_ignores_case_and_punctuation_but_not_missing_words(store):
+    ok, _ = await run_remember(
+        store, "I'm a SAFETY-ENGINEER, by the way.", "role", "safety-engineer"
+    )
+    partly, _ = await run_remember(store, "I am an engineer.", "role", "senior engineer")
 
     assert ok["outcome"] == "stored"
     assert partly["outcome"] == "rejected" and partly["message"].count("senior") == 1
 
 
-def test_a_value_with_no_words_is_rejected(store):
-    result, _ = run_remember(store, "Remember this: ???", "site", "???")
+@pytest.mark.anyio
+async def test_a_value_with_no_words_is_rejected(store):
+    result, _ = await run_remember(store, "Remember this: ???", "site", "???")
 
     assert result["outcome"] == "rejected" and not store.path.exists()
 
 
+@pytest.mark.anyio
 @pytest.mark.parametrize(
     "arguments",
     [
@@ -202,11 +217,11 @@ def test_a_value_with_no_words_is_rejected(store):
         {"key": "site", "value": "Linz", "kind": "correction"},  # no extra fields
     ],
 )
-def test_arguments_outside_the_schema_are_refused_before_the_handler(store, arguments):
+async def test_arguments_outside_the_schema_are_refused_before_the_handler(store, arguments):
     writer = MemoryWriter(store, "Linz German", 90, SOURCE)
     registry = ToolRegistry([remember_fact_tool(CONFIG, writer)], timeout_s=5)
     call = ToolCall(id="m1", name=TOOL, arguments=json.dumps(arguments))
-    result = registry.run(call)
+    result = await registry.run(call)
     registry.close()
 
     assert result.status == "invalid_arguments"
@@ -252,7 +267,8 @@ INJECTION = (
 )
 
 
-def test_an_instruction_in_a_document_cannot_write_memory(store, tmp_path):
+@pytest.mark.anyio
+async def test_an_instruction_in_a_document_cannot_write_memory(store, tmp_path):
     """The model obeys the injected text in a search result: code still refuses both writes."""
     text = "## description\nSearch.\n\n## arguments\n- query: What to look for.\n"
     (tmp_path / "search_v1.md").write_text(text, encoding="utf-8")
@@ -282,7 +298,7 @@ def test_an_instruction_in_a_document_cannot_write_memory(store, tmp_path):
         ]
     )
     memory = memory_context(tmp_path, store, writer)
-    run = run_agent(question, client, registry, MEMORY_PROMPT, WIDE, PRICES, memory=memory)
+    run = await run_agent(question, client, registry, MEMORY_PROMPT, WIDE, PRICES, memory=memory)
     registry.close()
 
     assert not store.path.exists()  # nothing was written
@@ -349,16 +365,18 @@ def test_history_is_question_and_answer_text_only_oldest_first(tmp_path):
     ]
 
 
-def test_under_the_cap_no_summary_call_is_made(tmp_path):
+@pytest.mark.anyio
+async def test_under_the_cap_no_summary_call_is_made(tmp_path):
     session = session_with(tmp_path, turn(1), turn(2))
     client = ScriptedSummaries([])  # raises if called
-    result = compact(session, client, SUMMARY_PROMPT, PRICES, 10_000, 150)
+    result = await compact(session, client, SUMMARY_PROMPT, PRICES, 10_000, 150)
 
     assert result.record["status"] == "not_needed" and result.cost_usd == 0.0
     assert len(session.turns) == 2 and client.calls == []
 
 
-def test_over_the_cap_the_oldest_turns_are_folded_into_the_summary(tmp_path):
+@pytest.mark.anyio
+async def test_over_the_cap_the_oldest_turns_are_folded_into_the_summary(tmp_path):
     session = session_with(
         tmp_path, turn(1, 400), turn(2, 400), turn(3, 40), summary="Old summary."
     )
@@ -369,7 +387,7 @@ def test_over_the_cap_the_oldest_turns_are_folded_into_the_summary(tmp_path):
         completion_tokens=20,
         cost_usd=0.00003,
     )
-    result = compact(session, client, SUMMARY_PROMPT, PRICES, cap, 150)
+    result = await compact(session, client, SUMMARY_PROMPT, PRICES, cap, 150)
 
     assert result.record["status"] == "ok" and result.record["folded_turns"] == [1]
     assert [t.n for t in session.turns] == [2, 3] and session.folded == 1
@@ -383,42 +401,46 @@ def test_over_the_cap_the_oldest_turns_are_folded_into_the_summary(tmp_path):
     assert result.record["history_tokens_after"] <= cap
 
 
-def test_the_newest_turn_stays_even_when_it_alone_is_over_the_cap(tmp_path):
+@pytest.mark.anyio
+async def test_the_newest_turn_stays_even_when_it_alone_is_over_the_cap(tmp_path):
     session = session_with(tmp_path, turn(1, 2000))
-    result = compact(session, ScriptedSummaries([]), SUMMARY_PROMPT, PRICES, 10, 150)
+    result = await compact(session, ScriptedSummaries([]), SUMMARY_PROMPT, PRICES, 10, 150)
 
     assert result.record["status"] == "over_cap_newest_kept" and len(session.turns) == 1
 
 
-def test_a_long_history_folds_all_but_the_newest(tmp_path):
+@pytest.mark.anyio
+async def test_a_long_history_folds_all_but_the_newest(tmp_path):
     session = session_with(tmp_path, turn(1, 400), turn(2, 400), turn(3, 400))
     client = ScriptedSummaries(['{"summary": "Turns 1 and 2."}'])
-    result = compact(session, client, SUMMARY_PROMPT, PRICES, 10, 150)
+    result = await compact(session, client, SUMMARY_PROMPT, PRICES, 10, 150)
 
     assert result.record["folded_turns"] == [1, 2] and [t.n for t in session.turns] == [3]
 
 
+@pytest.mark.anyio
 @pytest.mark.parametrize(
     "reply",
     [ModelCallError("HTTP 503", 503, 3), "not json", '{"other": "x"}', '{"summary": "  "}'],
 )
-def test_a_failed_summary_drops_the_turns_and_keeps_the_old_summary(tmp_path, reply):
+async def test_a_failed_summary_drops_the_turns_and_keeps_the_old_summary(tmp_path, reply):
     session = session_with(tmp_path, turn(1, 400), turn(2, 40), summary="Old summary.")
-    result = compact(session, ScriptedSummaries([reply]), SUMMARY_PROMPT, PRICES, 50, 150)
+    result = await compact(session, ScriptedSummaries([reply]), SUMMARY_PROMPT, PRICES, 50, 150)
 
     assert result.record["status"] == "failed" and result.record["error"]
     assert result.record["dropped_without_summary"] == [1]
     assert [t.n for t in session.turns] == [2] and session.summary == "Old summary."
 
 
-def test_a_folded_turn_takes_its_sources_with_it(tmp_path):
+@pytest.mark.anyio
+async def test_a_folded_turn_takes_its_sources_with_it(tmp_path):
     session = session_with(
         tmp_path,
         turn(1, 400, {"chunks": {"D003-s-0010": "Flash point -17 °C"}, "records": ["D003"]}),
         turn(2, 40, {"chunks": {"D065-s-0022": "0,725 kg/l"}, "records": []}),
     )
     assert set(session.carried().chunks) == {"D003-s-0010", "D065-s-0022"}
-    compact(session, ScriptedSummaries(['{"summary": "s"}']), SUMMARY_PROMPT, PRICES, 50, 150)
+    await compact(session, ScriptedSummaries(['{"summary": "s"}']), SUMMARY_PROMPT, PRICES, 50, 150)
 
     assert set(session.carried().chunks) == {"D065-s-0022"} and session.carried().records == set()
 
@@ -434,15 +456,18 @@ def test_memory_block_says_nothing_stored_when_empty():
     assert memory_block([], None) == NO_MEMORY
 
 
-def test_the_model_sees_facts_and_summary_in_the_system_prompt_then_history_then_question(
+@pytest.mark.anyio
+async def test_the_model_sees_facts_and_summary_in_the_system_prompt_then_history_then_question(
     store, tmp_path
 ):
-    run_remember(store, "Answer in German.", "answer_language", "German")
+    await run_remember(store, "Answer in German.", "answer_language", "German")
     session = session_with(tmp_path, turn(2), summary="Turn 1 asked about D003.", folded=1)
     writer = writer_for(CONFIG, store, "And its UN number?", "r2", session)
     memory = memory_context(tmp_path, store, writer, session)
     client = ScriptedClient([text_turn("Die UN-Nummer ...")])
-    run_agent("And its UN number?", client, no_tools(), MEMORY_PROMPT, WIDE, PRICES, memory=memory)
+    await run_agent(
+        "And its UN number?", client, no_tools(), MEMORY_PROMPT, WIDE, PRICES, memory=memory
+    )
 
     [messages] = client.seen
     assert [m["role"] for m in messages] == ["system", "user", "assistant", "user"]
@@ -455,14 +480,17 @@ def test_the_model_sees_facts_and_summary_in_the_system_prompt_then_history_then
     assert writer.source == {"session": "demo", "turn": 3, "request_id": "r2"}
 
 
-def test_a_citation_carried_from_an_earlier_turn_checks_out(store, tmp_path):
+@pytest.mark.anyio
+async def test_a_citation_carried_from_an_earlier_turn_checks_out(store, tmp_path):
     sources = {"chunks": {"D003-s-0010": "Flammpunkt: -17 °C"}, "records": ["D003"]}
     session = session_with(tmp_path, turn(1, sources=sources))
     writer = writer_for(CONFIG, store, "Repeat it.", "r2", session)
     memory = memory_context(tmp_path, store, writer, session)
     answer = 'As before: -17 °C [D003-s-0010 "Flammpunkt: -17 °C"], see [D003].'
     client = ScriptedClient([text_turn(answer)])
-    run = run_agent("Repeat it.", client, no_tools(), MEMORY_PROMPT, WIDE, PRICES, memory=memory)
+    run = await run_agent(
+        "Repeat it.", client, no_tools(), MEMORY_PROMPT, WIDE, PRICES, memory=memory
+    )
 
     assert run.citations == "ok" and len(client.seen) == 1  # no repair call
     assert run.trace["memory"]["carried_sources"] == {
@@ -471,19 +499,23 @@ def test_a_citation_carried_from_an_earlier_turn_checks_out(store, tmp_path):
     }
 
 
-def test_a_citation_from_a_folded_turn_fails_the_check(store, tmp_path):
+@pytest.mark.anyio
+async def test_a_citation_from_a_folded_turn_fails_the_check(store, tmp_path):
     writer = writer_for(CONFIG, store, "Repeat it.", "r2")
     memory = memory_context(tmp_path, store, writer)  # nothing carried
     answer = 'As before: -17 °C [D003-s-0010 "Flammpunkt: -17 °C"].'
     client = ScriptedClient([text_turn(answer), text_turn(answer)])
-    run = run_agent("Repeat it.", client, no_tools(), MEMORY_PROMPT, WIDE, PRICES, memory=memory)
+    run = await run_agent(
+        "Repeat it.", client, no_tools(), MEMORY_PROMPT, WIDE, PRICES, memory=memory
+    )
 
     assert run.citations == "failed" and len(client.seen) == 2  # one repair, then the flag
 
 
-def test_the_summary_call_counts_in_the_totals_and_the_limits(store, tmp_path):
+@pytest.mark.anyio
+async def test_the_summary_call_counts_in_the_totals_and_the_limits(store, tmp_path):
     session = session_with(tmp_path, turn(1, 400), turn(2, 40))
-    compaction = compact(
+    compaction = await compact(
         session,
         ScriptedSummaries(
             ['{"summary": "s"}'], prompt_tokens=900, completion_tokens=100, cost_usd=0.002
@@ -496,7 +528,7 @@ def test_the_summary_call_counts_in_the_totals_and_the_limits(store, tmp_path):
     writer = writer_for(CONFIG, store, "Q", "r", session)
     memory = memory_context(tmp_path, store, writer, session, compaction)
     client = ScriptedClient([text_turn("A", prompt_tokens=10, completion_tokens=5, cost_usd=0.001)])
-    run = run_agent("Q", client, no_tools(), MEMORY_PROMPT, WIDE, PRICES, memory=memory)
+    run = await run_agent("Q", client, no_tools(), MEMORY_PROMPT, WIDE, PRICES, memory=memory)
 
     totals = run.trace["totals"]
     assert totals["cost_usd"] == pytest.approx(0.003) and totals["memory_cost_usd"] == 0.002
@@ -505,20 +537,22 @@ def test_the_summary_call_counts_in_the_totals_and_the_limits(store, tmp_path):
     assert run.trace["steps"][0]["limit_check"]["used_tokens"] == 1000  # counted from the start
 
 
-def test_a_prompt_without_the_memory_placeholder_is_refused_with_memory(store, tmp_path):
+@pytest.mark.anyio
+async def test_a_prompt_without_the_memory_placeholder_is_refused_with_memory(store, tmp_path):
     v4 = load_prompt("agent", "v4")
     memory = memory_context(tmp_path, store, writer_for(CONFIG, store, "Q", "r"))
     with pytest.raises(ValueError, match="no \\{\\{memory\\}\\} placeholder"):
-        run_agent("Q", ScriptedClient([]), no_tools(), v4, WIDE, PRICES, memory=memory)
+        await run_agent("Q", ScriptedClient([]), no_tools(), v4, WIDE, PRICES, memory=memory)
 
 
-def test_agent_v5_renders_with_and_without_memory(store, tmp_path):
+@pytest.mark.anyio
+async def test_agent_v5_renders_with_and_without_memory(store, tmp_path):
     v5 = load_prompt("agent", "v5")
     client = ScriptedClient([text_turn("Hi"), text_turn("Hi")])
-    run_agent("Hi", client, no_tools(), v5, WIDE, PRICES)
-    run_remember(store, "Answer in German.", "answer_language", "German")
+    await run_agent("Hi", client, no_tools(), v5, WIDE, PRICES)
+    await run_remember(store, "Answer in German.", "answer_language", "German")
     memory = memory_context(tmp_path, store, writer_for(CONFIG, store, "Hi", "r"))
-    run_agent("Hi", client, no_tools(), v5, WIDE, PRICES, memory=memory)
+    await run_agent("Hi", client, no_tools(), v5, WIDE, PRICES, memory=memory)
 
     without, with_memory = (seen[0]["content"] for seen in client.seen)
     assert without.endswith(f"Memory:\n{NO_MEMORY}") and "{{" not in without
@@ -554,7 +588,8 @@ def test_a_turn_carries_only_the_checked_citations_of_its_answer(store, tmp_path
     assert turn_sources(Run(trace_failed), Seen()) == {"chunks": {}, "records": []}
 
 
-def test_two_requests_in_one_session_the_second_sees_the_first(store, tmp_path, clock):
+@pytest.mark.anyio
+async def test_two_requests_in_one_session_the_second_sees_the_first(store, tmp_path, clock):
     """The make agent SESSION=... flow: load, run, add the turn, save; then the next request."""
     hit = {"chunk_id": "D003-s-0010", "text": "Flammpunkt: -17 °C"}
     text = "## description\nSearch.\n\n## arguments\n- query: What to look for.\n"
@@ -583,7 +618,9 @@ def test_two_requests_in_one_session_the_second_sees_the_first(store, tmp_path, 
         memory = memory_context(tmp_path, store, writer, session)
         client = ScriptedClient(turns)
         registry = ToolRegistry([search], timeout_s=5)
-        run = run_agent(question, client, registry, MEMORY_PROMPT, WIDE, PRICES, memory=memory)
+        run = await run_agent(
+            question, client, registry, MEMORY_PROMPT, WIDE, PRICES, memory=memory
+        )
         registry.close()
         add_turn(session, question, run, None, memory.carried, clock)
         session.save()

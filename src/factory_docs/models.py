@@ -80,11 +80,30 @@ class ToolTurn:
     message: dict
 
 
-class ToolChatClient(Protocol):
-    """A client the agent loop can use (S3-04): chat messages plus OpenAI-format tools."""
+TokenCallback = Callable[[str], Awaitable[None]]
 
-    def chat_with_tools(
-        self, messages: list[dict], tools: list[dict], tool_choice: str | dict = ...
+
+class AsyncChatClient(Protocol):
+    """The async `ChatClient` (S4-04): the agent's session summary call."""
+
+    async def complete(
+        self, messages: list[dict[str, str]], schema: dict, schema_name: str = ...
+    ) -> ModelResponse: ...
+
+
+class AsyncToolChatClient(Protocol):
+    """A client the agent loop can use (S3-04; async since S4-04): chat messages plus
+    OpenAI-format tools. stream=True passes each text piece of the reply to on_token as it
+    arrives (S4-03)."""
+
+    async def chat_with_tools(
+        self,
+        messages: list[dict],
+        tools: list[dict],
+        tool_choice: str | dict = ...,
+        *,
+        stream: bool = ...,
+        on_token: TokenCallback | None = ...,
     ) -> ToolTurn: ...
 
 

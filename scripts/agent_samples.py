@@ -6,19 +6,41 @@ server for every request as `make agent` does. Traces go to results/agent/sample
 error); a failed task check is printed, not an error.
 
 Paid: the agent model, under the stage 3 guard (`[agent] stop_at_usd`), checked before every
-request.
+request. The loop is async since S4-04; all samples run in one `asyncio.run`.
 Usage: PYTHONPATH=. uv run python scripts/agent_samples.py
 """
 
-from evals.agent_samples import run_samples
+import asyncio
+from collections.abc import Callable
+
+from evals.agent_samples import SampleOutcome, run_samples
 from factory_docs.agent import AgentBudgetExceeded, check_agent_budget
 from factory_docs.agent_display import print_request
 from factory_docs.agent_request import ask_agent
-from factory_docs.agent_tasks import load_agent_tasks
-from factory_docs.clients import make_client
-from factory_docs.config import load_config, load_env
+from factory_docs.agent_tasks import AgentTask, load_agent_tasks
+from factory_docs.clients import make_async_client
+from factory_docs.config import Config, load_config, load_env
 from factory_docs.pipeline import sample_tasks
 from factory_docs.retriever import IndexNotReady, open_retriever
+
+
+async def run_all(
+    tasks: list[AgentTask],
+    config: Config,
+    guard: Callable[[], float],
+    spent: dict[str, float],
+) -> list[SampleOutcome]:
+    """Every sample on one async client and one retriever (S4-04)."""
+    stop_at = config.agent.stop_at_usd
+    async with make_async_client(config.agent.model, config) as client:
+        with open_retriever(config) as retriever:
+
+            async def ask(question, opts):
+                result = await ask_agent(question, config, client, retriever, opts)
+                print_request(question, result, opts.faults, spent["before"], stop_at)
+                return result
+
+            return await run_samples(tasks, config, ask, guard)
 
 
 def main() -> None:
@@ -40,22 +62,12 @@ def main() -> None:
     except AgentBudgetExceeded as e:
         raise SystemExit(f"Budget guard: {e}") from e
 
-    client = make_client(config.agent.model, config)
     try:
-        with open_retriever(config) as retriever:
-
-            def ask(question, opts):
-                result = ask_agent(question, config, client, retriever, opts)
-                print_request(question, result, opts.faults, spent["before"], stop_at)
-                return result
-
-            outcomes = run_samples(tasks, config, ask, guard)
+        outcomes = asyncio.run(run_all(tasks, config, guard, spent))
     except IndexNotReady as e:
         raise SystemExit(str(e)) from e
     except AgentBudgetExceeded as e:
         raise SystemExit(f"Budget guard: {e}") from e
-    finally:
-        client.close()
 
     cost = sum(o.cost_usd for o in outcomes)
     print(

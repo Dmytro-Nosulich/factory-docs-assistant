@@ -38,7 +38,7 @@ class FakeAsk:
         self.answer, self.stop, self.fail = answer, stop, fail
         self.questions = []
 
-    def __call__(self, question, opts):
+    async def __call__(self, question, opts):
         self.questions.append(question)
         if self.fail:
             raise self.fail
@@ -56,16 +56,17 @@ class FakeAsk:
         return RequestResult(run, None, path)
 
 
-def samples(tmp_path, tasks, ask, guard=lambda: 0.0):
+async def samples(tmp_path, tasks, ask, guard=lambda: 0.0):
     lines = []
-    outcomes = run_samples(tasks, CONFIG, ask, guard, out_root=tmp_path, show=lines.append)
+    outcomes = await run_samples(tasks, CONFIG, ask, guard, out_root=tmp_path, show=lines.append)
     return outcomes, "\n".join(lines)
 
 
-def test_each_sample_runs_its_turns_then_its_question_in_order(tmp_path):
+@pytest.mark.anyio
+async def test_each_sample_runs_its_turns_then_its_question_in_order(tmp_path):
     ask = FakeAsk()
     tasks = [task("A01"), task("A02", turns=["Earlier?"], question="And now?")]
-    outcomes, shown = samples(tmp_path, tasks, ask)
+    outcomes, shown = await samples(tmp_path, tasks, ask)
     assert ask.questions == ["Question of A01?", "Earlier?", "And now?"]
     assert [o.task_id for o in outcomes] == ["A01", "A02"]
     assert all(o.problem is None and o.failed_checks == [] for o in outcomes)
@@ -75,37 +76,42 @@ def test_each_sample_runs_its_turns_then_its_question_in_order(tmp_path):
     assert shown.count("checks all passed") == 2
 
 
-def test_traces_go_to_one_samples_dir(tmp_path):
-    samples(tmp_path, [task("A01"), task("A02")], FakeAsk())
+@pytest.mark.anyio
+async def test_traces_go_to_one_samples_dir(tmp_path):
+    await samples(tmp_path, [task("A01"), task("A02")], FakeAsk())
     [run_dir] = tmp_path.iterdir()
     assert sorted(p.name for p in (run_dir / "traces").iterdir()) == ["A01-1.json", "A02-1.json"]
 
 
-def test_a_failed_check_is_shown_but_is_not_a_problem(tmp_path):
-    [o], shown = samples(tmp_path, [task()], FakeAsk(answer="I do not know."))
+@pytest.mark.anyio
+async def test_a_failed_check_is_shown_but_is_not_a_problem(tmp_path):
+    [o], shown = await samples(tmp_path, [task()], FakeAsk(answer="I do not know."))
     assert o.problem is None
     assert o.failed_checks == ["key_fact"]
     assert "checks failed key_fact (for information" in shown
 
 
-def test_a_model_error_is_a_problem(tmp_path):
-    [o], shown = samples(tmp_path, [task()], FakeAsk(stop="model_error"))
+@pytest.mark.anyio
+async def test_a_model_error_is_a_problem(tmp_path):
+    [o], shown = await samples(tmp_path, [task()], FakeAsk(stop="model_error"))
     assert "model error" in o.problem
     assert "A01: NOT SHOWN: model error" in shown
 
 
-def test_a_server_that_does_not_start_is_a_problem_not_a_crash(tmp_path):
-    [o], _ = samples(tmp_path, [task()], FakeAsk(fail=McpStartError("no registry")))
+@pytest.mark.anyio
+async def test_a_server_that_does_not_start_is_a_problem_not_a_crash(tmp_path):
+    [o], _ = await samples(tmp_path, [task()], FakeAsk(fail=McpStartError("no registry")))
     assert "did not start" in o.problem
 
 
-def test_the_budget_guard_stops_the_samples(tmp_path):
+@pytest.mark.anyio
+async def test_the_budget_guard_stops_the_samples(tmp_path):
     def guard():
         raise AgentBudgetExceeded("over")
 
     ask = FakeAsk()
     with pytest.raises(AgentBudgetExceeded):
-        samples(tmp_path, [task()], ask, guard)
+        await samples(tmp_path, [task()], ask, guard)
     assert ask.questions == []
 
 

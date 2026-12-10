@@ -4,11 +4,17 @@
 fields from S2-08), loads the embedding model and, with `[search] rerank`, the reranker once,
 and keeps the Qdrant store open. `make ask` and `make eval-refusal` use it, so the eval sees
 the same hits a user gets.
+
+`Retriever.lock` (S4-04): the async agent runs each request's tools on that request's own
+worker thread, so several requests could reach one retriever from several threads at once. The
+corpus tools hold this lock around every use of the local Qdrant store and the models, so one
+search runs at a time, as in stage 3 (the work is CPU-bound anyway).
 """
 
+import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from qdrant_client import QdrantClient
 
@@ -31,6 +37,7 @@ class Retriever:
     collection: str
     embedder: Embedder | None  # None for BM25 alone
     reranker: Reranker | None
+    lock: threading.Lock = field(default_factory=threading.Lock, repr=False, compare=False)
 
     def search(self, question: str, search_filter: SearchFilter = NO_FILTER) -> list[Hit]:
         """The best `[answer] k` hits, best first, with the [search] mode and reranking."""

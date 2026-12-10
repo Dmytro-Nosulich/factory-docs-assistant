@@ -15,6 +15,7 @@ request ID `manual` unless --request-id is given. remember_fact (S3-11) checks i
 """
 
 import argparse
+import asyncio
 import json
 from pathlib import Path
 
@@ -61,7 +62,8 @@ def main() -> None:
             print(json.dumps(registry.specs(), indent=2, ensure_ascii=False))
             print(f"description versions: {registry.versions()}")
             return
-        result = registry.run(ToolCall(id="manual-1", name=args.name, arguments=args.args))
+        call = ToolCall(id="manual-1", name=args.name, arguments=args.args)
+        result = asyncio.run(registry.run(call))  # the registry is async since S4-04
     if faults:
         print(f"injected faults: {', '.join(f.describe() for f in faults)}")
     for n, attempt in enumerate(result.attempts, 1):

@@ -60,6 +60,15 @@ made before the request. That call is counted in the request's tokens and cost f
 so the limits and the stage 3 guard include it. The trace's `memory` section says what was
 shown, what was written (`writes`, the remember_fact tool's live list) and what was folded.
 
+Async, S4-04 (decision 32): `run_agent` is a coroutine on an async client (`AsyncOpenRouterClient`)
+and an async tool registry, so one event loop serves many requests; the CLI and the task runner
+call it through `asyncio.run`. `on_event` (for the service's stream, S4-06) gets an `AgentEvent`
+for every model call (`step`), every tool result (`tool`: name, status and duration, never the
+content) and every text piece of a reply (`token`). Only with `on_event` is the reply streamed;
+without it the request is the stage 3 one (user's choice, 2026-12-10). Tokens are provisional:
+a tool step can stream text before its tool calls, and a failed citation check can replace the
+answer, so the checked answer is `AgentRun.answer`, not the joined tokens.
+
 Every request writes a trace (results/agent/traces/<UTC time>.json, gitignored): the model,
 prompt and tool description versions, the limits, each model call (tokens, cost, timing, the
 limit check), each tool call (arguments, status, the text sent back, the traceback, duration),
@@ -70,7 +79,7 @@ and so are the task-set traces of `make eval-agent` in evals/results/agent/runs/
 import json
 import re
 import time
-from collections.abc import Callable, Sequence
+from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import asdict, dataclass, field, replace
 from datetime import UTC, datetime
 from pathlib import Path
@@ -87,7 +96,7 @@ from factory_docs.agent_citations import (
 from factory_docs.config import ROOT, Config, OpenRouterModel, run_params
 from factory_docs.cost import tokens_usd
 from factory_docs.extract import prompt_info
-from factory_docs.models import ModelCallError, ModelResponse, ToolChatClient, ToolTurn
+from factory_docs.models import AsyncToolChatClient, ModelCallError, ModelResponse, ToolTurn
 from factory_docs.prompts import Prompt
 from factory_docs.run import RESULTS
 from factory_docs.tools import ToolRegistry, ToolResult, error_text
@@ -106,6 +115,8 @@ StopReason = Literal[
 ]
 LIMIT_REASONS = ("max_steps", "max_tokens", "max_usd", "request_timeout")
 CitationStatus = Literal["none", "ok", "repaired", "failed", "not_checked"]
+StepKind = Literal["tool_step", "wrap_up", "repair"]
+EventKind = Literal["step", "tool", "token"]
 
 STOP_NOTE = (
     "Stop: this request has reached {limit}. Do not call any more tools. Answer now from the "
@@ -122,6 +133,21 @@ REPAIR_NOTE = (
     "above lists it. Remove a citation you cannot fix, and the statement it supports if nothing "
     "else supports it. Do not add new facts and do not call tools."
 )
+
+
+@dataclass(frozen=True)
+class AgentEvent:
+    """What `run_agent` reports to `on_event` while it runs (S4-04; module docstring).
+
+    step: the model call it belongs to (1-based, as in the trace). data: `step` {"kind"};
+    `tool` {"name", "status", "duration_s"}; `token` {"kind", "text"}."""
+
+    kind: EventKind
+    step: int
+    data: dict
+
+
+EventCallback = Callable[[AgentEvent], Awaitable[None]]
 
 
 class AgentBudgetExceeded(Exception):
@@ -331,9 +357,9 @@ def with_carried(seen: Seen, carried: Seen) -> Seen:
     return Seen({**carried.chunks, **seen.chunks}, carried.records | seen.records)
 
 
-def run_agent(
+async def run_agent(
     question: str,
-    client: ToolChatClient,
+    client: AsyncToolChatClient,
     registry: ToolRegistry,
     prompt: Prompt,
     limits: Limits,
@@ -342,11 +368,13 @@ def run_agent(
     clock: Callable[[], float] = time.monotonic,
     actions: Sequence[dict] = (),
     memory: MemoryContext | None = None,
+    on_event: EventCallback | None = None,
 ) -> AgentRun:
     """Answer one question with tools, within the limits; never raises for a model or tool
     failure (the stop reason and the trace say what happened). actions: the side-effect tool's
     live list of what it did (S3-06), read when the trace is written. memory: long-term facts,
-    earlier turns and their sources (S3-11); None for a request with no memory."""
+    earlier turns and their sources (S3-11); None for a request with no memory. on_event: gets
+    the request's events, and makes every model call a streamed one (S4-04)."""
     start = clock()
     deadline = start + limits.request_timeout_s
     specs = registry.specs()
@@ -398,6 +426,21 @@ def run_agent(
             "stop": reason,
         }
 
+    async def call_model(kind: StepKind, tool_choice: str | None = None) -> ToolTurn:
+        """One model call for the next step; streamed, with events, only with on_event."""
+        step_no = len(steps) + 1
+        choice = {} if tool_choice is None else {"tool_choice": tool_choice}
+        if on_event is None:
+            return await client.chat_with_tools(messages, specs, **choice)
+        await on_event(AgentEvent("step", step_no, {"kind": kind}))
+
+        async def on_token(text: str) -> None:
+            await on_event(AgentEvent("token", step_no, {"kind": kind, "text": text}))
+
+        return await client.chat_with_tools(
+            messages, specs, **choice, stream=True, on_token=on_token
+        )
+
     def count(turn: ToolTurn) -> float:
         nonlocal used_tokens, used_usd, history_tokens, new_since
         r = turn.response
@@ -417,7 +460,7 @@ def run_agent(
             stop_reason = limit_check["stop"]
             break
         try:
-            turn = client.chat_with_tools(messages, specs)
+            turn = await call_model("tool_step")
         except ModelCallError as e:
             stop_reason, error = "model_error", str(e)
             steps.append(
@@ -449,11 +492,18 @@ def run_agent(
             elif left <= 0:
                 result = skipped_result(call.id, call.name, call.arguments)
             else:
-                result = registry.run(call, timeout_s=left)
+                result = await registry.run(call, timeout_s=left)
                 if result.status == "unavailable":
                     unavailable[call.name] = result.content
             results.append(result)
             messages.append(result.message())
+            if on_event is not None:
+                data = {
+                    "name": result.name,
+                    "status": result.status,
+                    "duration_s": result.duration_s,
+                }
+                await on_event(AgentEvent("tool", step["step"], data))
         step["tool_results"] = [asdict(r) for r in results]
 
     if stop_reason in LIMIT_REASONS:
@@ -463,7 +513,7 @@ def run_agent(
         if wrap_check["stop"] is None:
             messages.append(note)
             try:
-                turn = client.chat_with_tools(messages, specs, tool_choice="none")
+                turn = await call_model("wrap_up", "none")
             except ModelCallError as e:
                 step["error"] = str(e)
                 steps.append(step)
@@ -502,7 +552,7 @@ def run_agent(
             if repair_check["stop"] is None:
                 messages.append(note)
                 try:
-                    turn = client.chat_with_tools(messages, specs, tool_choice="none")
+                    turn = await call_model("repair", "none")
                 except ModelCallError as e:
                     step["error"] = str(e)
                 else:

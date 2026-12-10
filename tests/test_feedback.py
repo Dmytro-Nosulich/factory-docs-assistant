@@ -151,8 +151,11 @@ def test_the_same_question_in_other_case_and_punctuation_replaces_the_old_correc
     assert record["stored"]["previous_value"] == "Quote the SDS."
 
 
-def test_a_different_question_keeps_its_own_correction_and_facts_are_untouched(store, tmp_path):
-    run_remember(store, "Answer in German.", "answer_language", "German")
+@pytest.mark.anyio
+async def test_a_different_question_keeps_its_own_correction_and_facts_are_untouched(
+    store, tmp_path
+):
+    await run_remember(store, "Answer in German.", "answer_language", "German")
     give(store, tmp_path)
     give(store, tmp_path, target=Target("And its UN number?", "UN1090", TARGET.source))
 
@@ -181,8 +184,9 @@ def test_the_cap_shows_the_newest_corrections_first(store, tmp_path, clock):
     assert memory_block(store.entries, None).count("rated wrong") == 4  # None: all
 
 
-def test_a_block_with_no_corrections_is_the_s3_11_block(store, tmp_path):
-    run_remember(store, "Answer in German.", "answer_language", "German")
+@pytest.mark.anyio
+async def test_a_block_with_no_corrections_is_the_s3_11_block(store, tmp_path):
+    await run_remember(store, "Answer in German.", "answer_language", "German")
     assert CORRECTIONS_HEADER not in memory_block(store.entries, None)
 
 
@@ -233,7 +237,10 @@ def test_a_file_that_is_not_an_agent_trace_is_refused(tmp_path, content):
 # --- before and after: a correction changes the next answer ----------------------------------
 
 
-def test_a_correction_reaches_the_model_on_the_next_request_and_changes_its_answer(store, tmp_path):
+@pytest.mark.anyio
+async def test_a_correction_reaches_the_model_on_the_next_request_and_changes_its_answer(
+    store, tmp_path
+):
     """The `make agent` / `make feedback` / `make agent` flow, as two new requests (no session).
     The scripted model answers from the registry unless the user's correction is in its prompt,
     so the test shows what the model received before and after the feedback. The answers carry
@@ -248,19 +255,21 @@ def test_a_correction_reaches_the_model_on_the_next_request_and_changes_its_answ
 
         return answer
 
-    def ask() -> tuple[str, str, dict]:
+    async def ask() -> tuple[str, str, dict]:
         writer = writer_for(CONFIG, store, QUESTION, "r")
         memory = memory_context(
             tmp_path, store, writer, max_corrections=CONFIG.memory.max_corrections_shown
         )
         client = ScriptedClient([])
         client.forever = model(client)
-        run = run_agent(QUESTION, client, no_tools(), MEMORY_PROMPT, WIDE, PRICES, memory=memory)
+        run = await run_agent(
+            QUESTION, client, no_tools(), MEMORY_PROMPT, WIDE, PRICES, memory=memory
+        )
         return run.answer, client.seen[0][0]["content"], run.trace["memory"]
 
-    first, first_system, first_memory = ask()
+    first, first_system, first_memory = await ask()
     give(store, tmp_path, target=Target(QUESTION, first, TARGET.source))
-    second, second_system, second_memory = ask()
+    second, second_system, second_memory = await ask()
 
     assert first == before and CORRECTION not in first_system
     assert first_memory["long_term"]["corrections_shown"] == []
@@ -280,13 +289,14 @@ def test_the_model_has_no_tool_that_writes_feedback(store, tmp_path):
     assert not any("feedback" in n or "correct" in n for n in names)
 
 
-def test_agent_v6_renders_corrections_with_its_rule(store, tmp_path):
+@pytest.mark.anyio
+async def test_agent_v6_renders_corrections_with_its_rule(store, tmp_path):
     v6 = load_prompt("agent", "v6")
     client = ScriptedClient([text_turn("Hi"), text_turn("Hi")])
-    run_agent("Hi", client, no_tools(), v6, WIDE, PRICES)
+    await run_agent("Hi", client, no_tools(), v6, WIDE, PRICES)
     give(store, tmp_path)
     memory = memory_context(tmp_path, store, writer_for(CONFIG, store, "Hi", "r"))
-    run_agent("Hi", client, no_tools(), v6, WIDE, PRICES, memory=memory)
+    await run_agent("Hi", client, no_tools(), v6, WIDE, PRICES, memory=memory)
 
     without, with_memory = (seen[0]["content"] for seen in client.seen)
     assert without.endswith(f"Memory:\n{NO_MEMORY}") and "{{" not in without

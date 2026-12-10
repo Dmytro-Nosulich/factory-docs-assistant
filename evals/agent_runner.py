@@ -16,14 +16,16 @@ The guard is checked before every request; when it stops the run, run.json says 
 false` and why.
 
 `ask` (question, RequestOptions) -> RequestResult is `agent_request.ask_agent` with the client
-and retriever bound; a test passes a fake.
+and retriever bound; a test passes a fake. Async since S4-04: `ask` is awaited and the whole run
+is one `asyncio.run` (the async client belongs to one event loop). Tasks still run one after
+another.
 """
 
 import hashlib
 import json
 import subprocess
 import time
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -44,7 +46,7 @@ EVAL_DIR = EVAL_RUNS.parent
 MD_OUT = EVAL_DIR / "eval.md"
 RUN_FILE = "run.json"
 
-Ask = Callable[[str, RequestOptions], RequestResult]
+Ask = Callable[[str, RequestOptions], Awaitable[RequestResult]]
 
 
 def rel(path: Path) -> str:
@@ -102,7 +104,7 @@ def load_requests(row: Mapping, root: Path = ROOT) -> list[Request]:
     ]
 
 
-def run_task(
+async def run_task(
     task: AgentTask,
     n: int,
     config: Config,
@@ -134,7 +136,7 @@ def run_task(
                 traces_dir=traces_dir,
                 trace_name=f"{name}-turn{k}",
             )
-            row["requests"].append(request_entry("turn", ask(turn, opts)))
+            row["requests"].append(request_entry("turn", await ask(turn, opts)))
         limits = base.with_overrides(**task.limits.given())
         for k in range(1, task.repeat + 1):
             guard()
@@ -150,7 +152,7 @@ def run_task(
                 traces_dir=traces_dir,
                 trace_name=name if task.repeat == 1 else f"{name}-rep{k}",
             )
-            row["requests"].append(request_entry("question", ask(task.question, opts)))
+            row["requests"].append(request_entry("question", await ask(task.question, opts)))
     except McpStartError as e:
         row["error"] = f"the MCP server did not start: {e}"
     row["tickets"] = Outbox(outbox).tickets()
@@ -163,7 +165,7 @@ def write_run(path: Path, run: Mapping) -> None:
     path.write_text(json.dumps(run, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
-def run_eval(
+async def run_eval(
     config: Config,
     tasks: Sequence[AgentTask],
     ask: Ask,
@@ -207,7 +209,7 @@ def run_eval(
         for n in range(1, n_runs + 1):
             for task in tasks:
                 progress(f"run {n}/{n_runs} {task.id} ({task.category.value}) ...")
-                row = run_task(task, n, config, ask, traces_dir, work_root / stamp, guard)
+                row = await run_task(task, n, config, ask, traces_dir, work_root / stamp, guard)
                 run["rows"].append(row)
                 run["elapsed_s"] = round(time.monotonic() - started, 1)
                 write_run(path, run)

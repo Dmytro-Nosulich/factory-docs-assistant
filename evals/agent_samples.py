@@ -49,7 +49,7 @@ def verdict(o: SampleOutcome) -> str:
     return f"checks {checks} (for information; `make eval-agent` measures the pass rate)"
 
 
-def run_samples(
+async def run_samples(
     tasks: Sequence[AgentTask],
     config: Config,
     ask: Ask,
@@ -64,7 +64,7 @@ def run_samples(
         turns = f", after {len(task.turns)} earlier turn(s) in one session" if task.turns else ""
         show(f"\n===== Sample {task.id} ({task.category.value}{turns})")
         show(f"Expected: {task.expected}")
-        row = run_task(task, 1, config, ask, out_dir / "traces", out_dir, guard)
+        row = await run_task(task, 1, config, ask, out_dir / "traces", out_dir, guard)
         o = outcome(row)
         show(f"\n{task.id}: {verdict(o)}")
         outcomes.append(o)

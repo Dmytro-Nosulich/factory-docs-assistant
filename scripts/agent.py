@@ -24,23 +24,31 @@ may add one. --session continues a dialog: its earlier turns are sent, the oldes
 summary first when they are over `[memory] history_max_tokens` (or --history-max-tokens; one
 more paid call), and this turn is saved after the answer. Corrections from `make feedback`
 (S3-12) are shown too, the newest `[memory] max_corrections_shown`. Paid: one model call per
-step.
+step. The loop is async since S4-04 and runs here through `asyncio.run`.
 """
 
 import argparse
+import asyncio
 from pathlib import Path
 
 from factory_docs.agent import AgentBudgetExceeded, Limits, check_agent_budget
 from factory_docs.agent_display import print_request
-from factory_docs.agent_request import RequestOptions, ask_agent
-from factory_docs.clients import make_client
-from factory_docs.config import load_config, load_env
+from factory_docs.agent_request import RequestOptions, RequestResult, ask_agent
+from factory_docs.clients import make_async_client
+from factory_docs.config import Config, load_config, load_env
 from factory_docs.faults import parse_faults
 from factory_docs.mcp_client import McpStartError
 from factory_docs.memory import memory_dir_for, session_path
 from factory_docs.registry_server import parse_groups
 from factory_docs.retriever import IndexNotReady, open_retriever
 from factory_docs.review_tickets import POLICIES, confirm_policy
+
+
+async def answer(question: str, config: Config, opts: RequestOptions) -> RequestResult:
+    """One request on the async client and the shared retriever (S4-04)."""
+    async with make_async_client(config.agent.model, config) as client:
+        with open_retriever(config) as retriever:
+            return await ask_agent(question, config, client, retriever, opts)
 
 
 def main() -> None:
@@ -101,14 +109,10 @@ def main() -> None:
         history_max_tokens=args.history_max_tokens,
         memory_dir=memory_dir,
     )
-    client = make_client(settings.model, config)
     try:
-        with open_retriever(config) as retriever:
-            result = ask_agent(args.question, config, client, retriever, opts)
+        result = asyncio.run(answer(args.question, config, opts))
     except (IndexNotReady, McpStartError) as e:
         raise SystemExit(str(e)) from e
-    finally:
-        client.close()
     print_request(args.question, result, faults, spent, settings.stop_at_usd)
 
 

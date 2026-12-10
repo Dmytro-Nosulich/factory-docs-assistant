@@ -34,8 +34,9 @@ Responses and retries, S3-05:
   `ToolResult.attempts`.
 
 Side-effect tools, S3-06:
-- A `side_effect` tool runs in the caller's thread, not on the timed worker thread. Its handler
-  may wait for a human to confirm, and a worker thread that the registry stopped waiting for
+- A `side_effect` tool does not run on the timed worker thread (S4-04: it runs in a thread of
+  its own, so the event loop stays free; see "Async" below). Its handler may wait for a human
+  to confirm, and a worker thread that the registry stopped waiting for
   could still write after the agent had given up on the call. So there is no timeout around a
   side-effect handler, and the time it takes is not counted against `timeout_s` when deciding
   whether a retry fits. The request timeout (agent.py) can be overrun by a slow confirmation;
@@ -66,14 +67,29 @@ instructions. A document is written before the request, so it cannot know the ID
 end marker inside it does not close the block. Error texts are ours and are never wrapped.
 `ToolResult.content` stays the tool's own JSON, so the trace and the citation check read it
 as it is; `wrapped_content` rebuilds the exact text sent.
+
+Async, S4-04 (decision 32): `run` is a coroutine, so one event loop can serve many agent
+requests, each with its own registry. A handler runs in one of three ways:
+- a sync read-only handler (the corpus tools) runs on the registry's one worker thread through
+  `loop.run_in_executor`, under `asyncio.timeout`. The rules above stay: a timed-out call keeps
+  running, the next call waits behind it, and a call still queued when its time is up is
+  cancelled (asyncio passes the cancel on to the queued future);
+- an async handler (an MCP tool) is awaited in the request's own task under `asyncio.timeout`,
+  so a timeout really cancels it, and the MCP SDK's cancel scopes stay in one task;
+- a side-effect handler runs in a thread of its own with no timeout (as before, not on the
+  worker), so a confirmation that waits for a person does not block the event loop. If the
+  request is cancelled while it runs, the thread still finishes; S4-07 replaces the terminal
+  confirmation with a deferred one.
 """
 
+import asyncio
 import hashlib
+import inspect
 import json
 import re
 import time
 import traceback
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -233,7 +249,7 @@ class Tool:
     description: ToolDescription
     response_model: type[BaseModel]  # what handler must return; must forbid extra fields
     safe: bool  # a failed call may be retried without harm (S3-05; S3-06: idempotent too)
-    side_effect: bool = False  # changes something; runs in the caller's thread (S3-06)
+    side_effect: bool = False  # changes something; no timeout, not on the worker (S3-06)
     untrusted_output: bool = False  # returns document text: wrapped as data (S3-09)
 
     def __post_init__(self) -> None:
@@ -409,7 +425,7 @@ class ToolRegistry:
         timeout_s: float,
         max_retries: int = 0,
         backoff_s: float = 1.0,
-        sleep: Callable[[float], None] = time.sleep,
+        sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
         clock: Callable[[], float] = time.monotonic,
     ):
         if timeout_s <= 0:
@@ -447,13 +463,13 @@ class ToolRegistry:
             for name, tool in self.tools.items()
         }
 
-    def run(self, call: ToolCall, timeout_s: float | None = None) -> ToolResult:
+    async def run(self, call: ToolCall, timeout_s: float | None = None) -> ToolResult:
         """timeout_s: a shorter wait than the registry's, e.g. the time left in an agent
         request (S3-04); never longer than the registry's own timeout."""
         start = time.perf_counter()
         limit = self.timeout_s if timeout_s is None else max(0.0, min(timeout_s, self.timeout_s))
         attempts: list[dict] = []
-        status, content, detail = self._run(call, limit, attempts)
+        status, content, detail = await self._run(call, limit, attempts)
         tool = self.tools.get(call.name)
         untrusted = status == "ok" and tool is not None and tool.untrusted_output
         return ToolResult(
@@ -468,11 +484,11 @@ class ToolRegistry:
             untrusted=untrusted,
         )
 
-    def run_turn(self, turn: ToolTurn) -> list[ToolResult]:
+    async def run_turn(self, turn: ToolTurn) -> list[ToolResult]:
         """Every tool call of one model turn, in order."""
-        return [self.run(call) for call in turn.tool_calls]
+        return [await self.run(call) for call in turn.tool_calls]
 
-    def _run(
+    async def _run(
         self, call: ToolCall, timeout_s: float, attempts: list[dict]
     ) -> tuple[Status, str, str | None]:
         tool = self.tools.get(call.name)
@@ -504,7 +520,7 @@ class ToolRegistry:
         while True:
             started = self.clock()
             try:
-                result = self._attempt(tool, args, deadline)
+                result = await self._attempt(tool, args, deadline)
             except _WaitTimedOut:
                 attempts.append({"error": "no result in time"})
                 message = (
@@ -540,7 +556,7 @@ class ToolRegistry:
                     )
                     return "unavailable", error_text("unavailable", call.name, message), None
                 attempts[-1]["wait_s"] = wait
-                self.sleep(wait)
+                await self.sleep(wait)
                 continue
             except TimeoutError as e:  # the tool itself raised TimeoutError
                 attempts.append({"error": "raised TimeoutError"})
@@ -551,18 +567,27 @@ class ToolRegistry:
             attempts.append({"error": None})
             return self._checked(tool, result)
 
-    def _attempt(self, tool: AgentTool, args: object, deadline: float) -> object:
-        """One try: a side-effect tool in this thread with no timeout, any other tool on the
-        worker thread until the deadline."""
+    async def _attempt(self, tool: AgentTool, args: object, deadline: float) -> object:
+        """One try (module docstring, S4-04): a side-effect tool in a thread of its own with no
+        timeout; an async tool awaited until the deadline; a sync tool on the worker thread
+        until the deadline."""
+        is_async = inspect.iscoroutinefunction(tool.handler)
         if tool.side_effect:
-            return tool.handler(args)
-        future = self._executor.submit(tool.handler, args)
+            if is_async:
+                return await tool.handler(args)
+            return await asyncio.to_thread(tool.handler, args)
+        if is_async:
+            work: Awaitable[object] = tool.handler(args)
+        else:
+            loop = asyncio.get_running_loop()
+            work = loop.run_in_executor(self._executor, tool.handler, args)
+        timer = asyncio.timeout(max(0.0, deadline - self.clock()))
         try:
-            return future.result(timeout=max(0.0, deadline - self.clock()))
+            async with timer:
+                return await work
         except TimeoutError:
-            if future.done():  # the tool itself raised TimeoutError
+            if not timer.expired():  # the tool itself raised TimeoutError
                 raise
-            future.cancel()  # still queued behind an earlier timed-out call: never run it
             raise _WaitTimedOut from None
 
     def _checked(self, tool: AgentTool, result: object) -> tuple[Status, str, str | None]:

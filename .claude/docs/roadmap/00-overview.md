@@ -46,7 +46,15 @@ S4-03 (async model client with streaming) done 2026-12-10:
 - First live streamed call: a tool call, then a 9-piece text answer, with usage and cost in the final chunk ($0.00016).
 - `make test` (2105) and `make lint` pass. The stage 1 and 2 byte snapshots are unchanged.
 
-Next: S4-04 (async agent loop).
+S4-04 (async agent loop) done 2026-12-10:
+- The loop, the tool registry, MCP, the memory summary call and the CLI and eval runners are async, with one `asyncio.run` per command. The async client gained `complete` (user's choice).
+- `on_event` reports steps, tool results and streamed tokens; only then is the reply streamed (user's choice).
+- Concurrent requests search the shared retriever one at a time (`Retriever.lock`).
+- 10 concurrent requests on a slow fake client took 0.51 s, against 0.47 s for one.
+- `make eval-agent RUNS=1`: 27/30, 0 actions without permission, $0.081; `make agent-gate` OK.
+- `make test` (2121) and `make lint` pass.
+
+Next: S4-05 (FastAPI app, schemas and auth).
 
 ## Stage 3 history (2026-12-01)
 Stage 3 is SUBMITTED (S3-19, 2026-12-01). The assignment (Homework 3, "Agent System", 40 points; deadline 02.12 at 23:59, checkpoint already passed) was read in Chrome and summarized in `course-materials/Stage3/homework-3-summary.md`.

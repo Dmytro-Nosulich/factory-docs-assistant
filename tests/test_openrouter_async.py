@@ -4,6 +4,7 @@ Every test plays canned HTTP replies through `httpx.MockTransport`, so no networ
 """
 
 import json
+from dataclasses import replace
 from datetime import UTC, datetime
 
 import httpx
@@ -11,15 +12,20 @@ import pytest
 
 from factory_docs.models import ModelCallError, retry_wait
 from factory_docs.openrouter import AsyncOpenRouterClient, StreamAccumulator, parse_retry_after
-from tests.test_openrouter import MESSAGES, MODEL, REPLY, SETTINGS, TOOLS, raw_call, tool_reply
+from tests.test_openrouter import (
+    MESSAGES,
+    MODEL,
+    REPLY,
+    SCHEMA,
+    SETTINGS,
+    TOOLS,
+    ok,
+    raw_call,
+    tool_reply,
+)
 from tests.test_openrouter import make_client as make_sync_client
 
 pytestmark = pytest.mark.anyio
-
-
-@pytest.fixture
-def anyio_backend():
-    return "asyncio"
 
 
 def make_client(*steps, sampling=None):
@@ -320,6 +326,27 @@ async def test_async_tool_request_bytes_equal_the_sync_ones(sampling):
     turn = await client.chat_with_tools(MESSAGES, TOOLS, tool_choice="required")
     assert requests[0].content == sync_requests[0].content
     assert turn.response.content is None and turn.response.cost_usd == REPLY["usage"]["cost"]
+
+
+@pytest.mark.parametrize("schema_name", [None, "memory_summary"])
+@pytest.mark.parametrize("sampling", [None, {"temperature": 0.0}])
+async def test_async_complete_bytes_and_reply_equal_the_sync_ones(sampling, schema_name):
+    """S4-04: the agent's summary call on the async client sends what the sync client sent."""
+    name = {} if schema_name is None else {"schema_name": schema_name}
+    sync_client, sync_requests, _ = make_sync_client(ok(), sampling=sampling)
+    expected = sync_client.complete(MESSAGES, SCHEMA, **name)
+    client, requests, _ = make_client(ok(), sampling=sampling)
+    response = await client.complete(MESSAGES, SCHEMA, **name)
+    assert requests[0].content == sync_requests[0].content
+    untimed = {"latency_s": 0.0, "total_s": 0.0}
+    assert replace(response, **untimed) == replace(expected, **untimed)
+
+
+async def test_async_complete_retries_a_5xx_like_the_sync_client():
+    client, requests, waits = make_client(httpx.Response(503), ok())
+    response = await client.complete(MESSAGES, SCHEMA)
+    assert len(requests) == 2 and waits == [SETTINGS.backoff_s]
+    assert response.attempts == 2 and response.content == "{}"
 
 
 async def test_client_closes_in_async_with():

@@ -20,8 +20,11 @@ recovers can be seen. The attempts are counted per tool and per argument values,
 call with the same arguments is not failed again. Without `:n` every attempt fails. Several
 faults apply in the order written: in `503:1,schema` the first attempt gets a 503 and the retry
 a changed format.
+
+An async handler (an MCP tool, S4-04) gets an async wrapper with the same rules.
 """
 
+import inspect
 import json
 import threading
 from collections.abc import Callable, Sequence
@@ -93,21 +96,37 @@ def wrap(handler: Callable[[Any], Any], fault: Fault, name: str) -> Callable[[An
             counts[key] = counts.get(key, 0) + 1
             return counts[key] <= fault.first_attempts
 
-    def faulty(args: Any) -> Any:
+    def fail(kind: str) -> ServiceUnavailable:
+        return ServiceUnavailable(kind, f"injected fault {fault.describe()} in {name}")
+
+    def changed(result: Any, args: Any) -> Any:
+        """The result after the real call: its format changed (`schema`), or lost (`lost`)."""
         if fault.kind == "schema":
-            result = handler(args)
             if not strikes(args):
                 return result
             if isinstance(result, BaseModel):
                 result = result.model_dump(mode="json")
             return change_format(result)
-        if fault.kind == "lost":
-            result = handler(args)
+        if strikes(args):  # lost
+            raise fail("lost")
+        return result
+
+    if inspect.iscoroutinefunction(handler):
+
+        async def faulty_async(args: Any) -> Any:
+            if fault.kind in ("schema", "lost"):
+                return changed(await handler(args), args)
             if strikes(args):
-                raise ServiceUnavailable("lost", f"injected fault {fault.describe()} in {name}")
-            return result
+                raise fail(fault.kind)
+            return await handler(args)
+
+        return faulty_async
+
+    def faulty(args: Any) -> Any:
+        if fault.kind in ("schema", "lost"):
+            return changed(handler(args), args)
         if strikes(args):
-            raise ServiceUnavailable(fault.kind, f"injected fault {fault.describe()} in {name}")
+            raise fail(fault.kind)
         return handler(args)
 
     return faulty

@@ -88,7 +88,7 @@ class SearchesForever:
         self.seen: list[list[dict]] = []
         self.tool_choices: list = []
 
-    def chat_with_tools(self, messages, tools, tool_choice="auto"):
+    async def chat_with_tools(self, messages, tools, tool_choice="auto"):
         self.seen.append([dict(m) for m in messages])
         self.tool_choices.append(tool_choice)
         if tool_choice == "none":
@@ -111,17 +111,18 @@ class Ticking(SearchesForever):
         super().__init__(**kwargs)
         self.clock, self.seconds = clock, seconds
 
-    def chat_with_tools(self, messages, tools, tool_choice="auto"):
+    async def chat_with_tools(self, messages, tools, tool_choice="auto"):
         self.clock.now += self.seconds
-        return super().chat_with_tools(messages, tools, tool_choice)
+        return await super().chat_with_tools(messages, tools, tool_choice)
 
 
 # --- answered ---
 
 
-def test_a_question_that_needs_no_tool_is_answered_in_one_call(registry):
+@pytest.mark.anyio
+async def test_a_question_that_needs_no_tool_is_answered_in_one_call(registry):
     client = ScriptedClient([text_turn("Hello! Ask me about the documents.")])
-    run = run_agent("Hi", client, registry, PROMPT, WIDE, PRICES)
+    run = await run_agent("Hi", client, registry, PROMPT, WIDE, PRICES)
     assert run.answer == "Hello! Ask me about the documents."
     assert (run.stop_reason, run.partial, run.model_calls) == ("answered", False, 1)
     assert client.tool_choices == ["auto"]
@@ -130,14 +131,15 @@ def test_a_question_that_needs_no_tool_is_answered_in_one_call(registry):
     assert run.trace["totals"]["tool_calls"] == 0
 
 
-def test_tool_results_go_back_to_the_model_in_order(registry):
+@pytest.mark.anyio
+async def test_tool_results_go_back_to_the_model_in_order(registry):
     client = ScriptedClient(
         [
             tool_turn(search_call(1)),
             text_turn('Flash point 23 °C [D001-s-0001 "about flash point"].'),
         ]
     )
-    run = run_agent("Flash point?", client, registry, PROMPT, WIDE, PRICES)
+    run = await run_agent("Flash point?", client, registry, PROMPT, WIDE, PRICES)
     assert run.stop_reason == "answered" and run.model_calls == 2
     assert run.citations == "ok"
     second = client.seen[1]
@@ -149,10 +151,11 @@ def test_tool_results_go_back_to_the_model_in_order(registry):
 # --- Done when: "check all documents" stops on a limit with a partial result ---
 
 
-def test_check_all_documents_stops_at_the_step_limit_with_a_wrap_up_answer(registry):
+@pytest.mark.anyio
+async def test_check_all_documents_stops_at_the_step_limit_with_a_wrap_up_answer(registry):
     client = SearchesForever()
     limits = Limits(max_steps=4, max_tokens=1_000_000, max_usd=1.0, request_timeout_s=600)
-    run = run_agent(
+    run = await run_agent(
         "Check every SDS and list each flash point.", client, registry, PROMPT, limits, PRICES
     )
 
@@ -171,10 +174,11 @@ def test_check_all_documents_stops_at_the_step_limit_with_a_wrap_up_answer(regis
     assert trace["answer"] == run.answer
 
 
-def test_check_all_documents_stops_on_the_token_budget(registry):
+@pytest.mark.anyio
+async def test_check_all_documents_stops_on_the_token_budget(registry):
     client = SearchesForever(prompt_tokens=3000, completion_tokens=100)
     limits = Limits(max_steps=10, max_tokens=10_000, max_usd=1.0, request_timeout_s=600)
-    run = run_agent("Check every SDS.", client, registry, PROMPT, limits, PRICES)
+    run = await run_agent("Check every SDS.", client, registry, PROMPT, limits, PRICES)
     # after one call 3100 tokens are used; the next call (~4100) and a wrap-up would not fit
     assert run.stop_reason == "max_tokens" and run.partial and run.trace["wrap_up"]
     assert client.tool_choices == ["auto", "none"]
@@ -182,21 +186,23 @@ def test_check_all_documents_stops_on_the_token_budget(registry):
     assert "the token budget of 10000 tokens" in client.seen[-1][-1]["content"]
 
 
-def test_check_all_documents_stops_on_the_cost_budget(registry):
+@pytest.mark.anyio
+async def test_check_all_documents_stops_on_the_cost_budget(registry):
     # no reported cost: the price list counts, 1100 tokens x $10 per 1M = $0.011 per call
     client = SearchesForever(prompt_tokens=1000, completion_tokens=100, cost_usd=None)
     limits = Limits(max_steps=10, max_tokens=1_000_000, max_usd=0.04, request_timeout_s=600)
-    run = run_agent("Check every SDS.", client, registry, PROMPT, limits, Prices(10.0, 10.0))
+    run = await run_agent("Check every SDS.", client, registry, PROMPT, limits, Prices(10.0, 10.0))
     assert run.stop_reason == "max_usd" and run.trace["wrap_up"]
     assert client.tool_choices == ["auto", "none"]
     assert run.cost_usd == pytest.approx(0.022) and run.cost_usd <= limits.max_usd
     assert run.trace["steps"][0]["call"]["cost_usd_counted"] == pytest.approx(0.011)
 
 
-def test_when_even_the_wrap_up_does_not_fit_the_partial_result_is_built_by_code(registry):
+@pytest.mark.anyio
+async def test_when_even_the_wrap_up_does_not_fit_the_partial_result_is_built_by_code(registry):
     client = SearchesForever(prompt_tokens=9000, completion_tokens=100)
     limits = Limits(max_steps=10, max_tokens=10_000, max_usd=1.0, request_timeout_s=600)
-    run = run_agent("Check every SDS.", client, registry, PROMPT, limits, PRICES)
+    run = await run_agent("Check every SDS.", client, registry, PROMPT, limits, PRICES)
     assert run.stop_reason == "max_tokens" and run.partial
     assert client.tool_choices == ["auto"]  # no wrap-up call
     assert not run.trace["wrap_up"]
@@ -209,10 +215,11 @@ def test_when_even_the_wrap_up_does_not_fit_the_partial_result_is_built_by_code(
     ]
 
 
-def test_an_empty_wrap_up_reply_falls_back_to_the_partial_result_built_by_code(registry):
+@pytest.mark.anyio
+async def test_an_empty_wrap_up_reply_falls_back_to_the_partial_result_built_by_code(registry):
     client = SearchesForever(wrap_up_text="")
     limits = Limits(max_steps=2, max_tokens=1_000_000, max_usd=1.0, request_timeout_s=600)
-    run = run_agent("Check every SDS.", client, registry, PROMPT, limits, PRICES)
+    run = await run_agent("Check every SDS.", client, registry, PROMPT, limits, PRICES)
     assert run.stop_reason == "max_steps" and not run.trace["wrap_up"]
     assert run.answer.startswith("Stopped early: the step limit of 2 model calls.")
 
@@ -220,11 +227,12 @@ def test_an_empty_wrap_up_reply_falls_back_to_the_partial_result_built_by_code(r
 # --- request timeout ---
 
 
-def test_the_request_timeout_stops_the_loop(registry):
+@pytest.mark.anyio
+async def test_the_request_timeout_stops_the_loop(registry):
     clock = FakeClock()
     client = Ticking(clock, seconds=100)
     limits = Limits(max_steps=10, max_tokens=1_000_000, max_usd=1.0, request_timeout_s=150)
-    run = run_agent("Check every SDS.", client, registry, PROMPT, limits, PRICES, clock=clock)
+    run = await run_agent("Check every SDS.", client, registry, PROMPT, limits, PRICES, clock=clock)
     # calls at 0 and 100 s; at 200 s the time is up, so no new step and no wrap-up call
     assert run.stop_reason == "request_timeout" and run.partial
     assert client.tool_choices == ["auto", "auto"]
@@ -233,7 +241,8 @@ def test_the_request_timeout_stops_the_loop(registry):
     assert run.elapsed_s == 200  # the overrun by one call is visible in the trace
 
 
-def test_a_tool_call_never_waits_longer_than_the_time_left(registry):
+@pytest.mark.anyio
+async def test_a_tool_call_never_waits_longer_than_the_time_left(registry):
     clock = FakeClock()
 
     def at_9_8_seconds(n):
@@ -242,14 +251,15 @@ def test_a_tool_call_never_waits_longer_than_the_time_left(registry):
 
     client = ScriptedClient([at_9_8_seconds, text_turn("The search timed out.")])
     limits = Limits(max_steps=10, max_tokens=1_000_000, max_usd=1.0, request_timeout_s=10)
-    run = run_agent("Q", client, registry, PROMPT, limits, PRICES, clock=clock)
+    run = await run_agent("Q", client, registry, PROMPT, limits, PRICES, clock=clock)
     result = run.trace["steps"][0]["tool_results"][0]
     assert result["status"] == "timeout"
     assert "did not finish within 0.2 s" in result["content"]  # not the registry's 5 s
     assert result["duration_s"] < 1
 
 
-def test_tool_calls_after_the_deadline_are_not_run_but_still_answered(registry):
+@pytest.mark.anyio
+async def test_tool_calls_after_the_deadline_are_not_run_but_still_answered(registry):
     clock = FakeClock()
 
     def past_the_deadline(n):
@@ -258,7 +268,7 @@ def test_tool_calls_after_the_deadline_are_not_run_but_still_answered(registry):
 
     client = ScriptedClient([past_the_deadline])
     limits = Limits(max_steps=10, max_tokens=1_000_000, max_usd=1.0, request_timeout_s=10)
-    run = run_agent("Q", client, registry, PROMPT, limits, PRICES, clock=clock)
+    run = await run_agent("Q", client, registry, PROMPT, limits, PRICES, clock=clock)
     results = run.trace["steps"][0]["tool_results"]
     assert [r["status"] for r in results] == ["timeout", "timeout"]
     assert all("not run" in json.loads(r["content"])["message"] for r in results)
@@ -268,10 +278,11 @@ def test_tool_calls_after_the_deadline_are_not_run_but_still_answered(registry):
 # --- model failure ---
 
 
-def test_a_model_failure_ends_the_request_with_a_partial_result_and_a_trace(registry):
+@pytest.mark.anyio
+async def test_a_model_failure_ends_the_request_with_a_partial_result_and_a_trace(registry):
     failure = ModelCallError("HTTP 503: upstream down (gave up after 4 attempts)", 503, 4)
     client = ScriptedClient([tool_turn(search_call(1)), failure])
-    run = run_agent("Check every SDS.", client, registry, PROMPT, WIDE, PRICES)
+    run = await run_agent("Check every SDS.", client, registry, PROMPT, WIDE, PRICES)
     assert run.stop_reason == "model_error" and run.partial
     assert len(client.seen) == 2  # no wrap-up call to a failing service
     assert run.answer.startswith("Stopped early: the model service failed (HTTP 503")
@@ -280,11 +291,12 @@ def test_a_model_failure_ends_the_request_with_a_partial_result_and_a_trace(regi
     assert run.trace["steps"][-1]["error"].startswith("HTTP 503")
 
 
-def test_a_failing_wrap_up_call_falls_back_to_the_partial_result_built_by_code(registry):
+@pytest.mark.anyio
+async def test_a_failing_wrap_up_call_falls_back_to_the_partial_result_built_by_code(registry):
     failure = ModelCallError("HTTP 429: rate limited", 429, 4)
     client = ScriptedClient([tool_turn(search_call(1)), failure])
     limits = Limits(max_steps=2, max_tokens=1_000_000, max_usd=1.0, request_timeout_s=600)
-    run = run_agent("Check every SDS.", client, registry, PROMPT, limits, PRICES)
+    run = await run_agent("Check every SDS.", client, registry, PROMPT, limits, PRICES)
     assert run.stop_reason == "max_steps"
     assert run.trace["steps"][-1] == {
         "step": 2,
@@ -298,7 +310,8 @@ def test_a_failing_wrap_up_call_falls_back_to_the_partial_result_built_by_code(r
 # --- trace ---
 
 
-def test_the_trace_records_every_call_tool_result_and_the_totals(registry, tmp_path):
+@pytest.mark.anyio
+async def test_the_trace_records_every_call_tool_result_and_the_totals(registry, tmp_path):
     client = ScriptedClient(
         [
             tool_turn(search_call(1, arguments='{"query": ""}'), prompt_tokens=100, cost_usd=0.001),
@@ -307,7 +320,7 @@ def test_the_trace_records_every_call_tool_result_and_the_totals(registry, tmp_p
         ]
     )
     header = {"model_key": "haiku-5.5", "slug": "anthropic/claude-haiku-5.5"}
-    run = run_agent("Q", client, registry, PROMPT, WIDE, PRICES, header=header)
+    run = await run_agent("Q", client, registry, PROMPT, WIDE, PRICES, header=header)
     trace = json.loads(save_trace(run.trace, tmp_path).read_text(encoding="utf-8"))
 
     assert trace["question"] == "Q" and trace["model_key"] == "haiku-5.5"
@@ -338,11 +351,12 @@ def test_the_trace_records_every_call_tool_result_and_the_totals(registry, tmp_p
     assert trace["memory"] is None
 
 
-def test_the_limit_check_uses_the_reported_history_plus_the_new_messages(registry):
+@pytest.mark.anyio
+async def test_the_limit_check_uses_the_reported_history_plus_the_new_messages(registry):
     client = ScriptedClient(
         [tool_turn(search_call(1), prompt_tokens=2000, completion_tokens=50), text_turn("ok")]
     )
-    run = run_agent("Q", client, registry, PROMPT, WIDE, PRICES)
+    run = await run_agent("Q", client, registry, PROMPT, WIDE, PRICES)
     second = run.trace["steps"][1]["limit_check"]
     assert second["used_tokens"] == 2050
     # 2050 reported + the assistant and tool messages (a few dozen tokens) + 1000 reserved
@@ -463,9 +477,10 @@ GOOD = 'Flash point 23 °C [D001-s-0001 "about flash point"].'
 BAD = 'Flash point 23 °C [D001-s-0001 "flash point 23 °C"].'  # not in the chunk's text
 
 
-def test_a_failed_citation_gets_one_repair_with_tools_off_and_the_fix_is_shown(registry):
+@pytest.mark.anyio
+async def test_a_failed_citation_gets_one_repair_with_tools_off_and_the_fix_is_shown(registry):
     client = ScriptedClient([tool_turn(search_call(1)), text_turn(BAD), text_turn(GOOD)])
-    run = run_agent("Flash point?", client, registry, PROMPT, WIDE, PRICES)
+    run = await run_agent("Flash point?", client, registry, PROMPT, WIDE, PRICES)
     assert run.answer == GOOD and run.citations == "repaired"
     assert client.tool_choices == ["auto", "auto", "none"]
     history = client.seen[-1]
@@ -480,19 +495,21 @@ def test_a_failed_citation_gets_one_repair_with_tools_off_and_the_fix_is_shown(r
     assert run.model_calls == 3
 
 
-def test_a_repair_that_fails_too_is_shown_with_a_flag_line_added_by_code(registry):
+@pytest.mark.anyio
+async def test_a_repair_that_fails_too_is_shown_with_a_flag_line_added_by_code(registry):
     client = ScriptedClient([tool_turn(search_call(1)), text_turn(BAD), text_turn(BAD + " Sure.")])
-    run = run_agent("Flash point?", client, registry, PROMPT, WIDE, PRICES)
+    run = await run_agent("Flash point?", client, registry, PROMPT, WIDE, PRICES)
     assert run.citations == "failed" and run.stop_reason == "answered"
     assert run.answer.startswith(BAD + " Sure.\n\nUnverified citations (the check in code failed)")
     assert "the quote is not in chunk D001-s-0001" in run.answer
     assert client.tool_choices.count("none") == 1  # one repair, never more
 
 
-def test_no_repair_when_the_limits_leave_no_room_for_it(registry):
+@pytest.mark.anyio
+async def test_no_repair_when_the_limits_leave_no_room_for_it(registry):
     client = ScriptedClient([tool_turn(search_call(1)), text_turn(BAD)])
     limits = Limits(max_steps=2, max_tokens=1_000_000, max_usd=1.0, request_timeout_s=600)
-    run = run_agent("Flash point?", client, registry, PROMPT, limits, PRICES)
+    run = await run_agent("Flash point?", client, registry, PROMPT, limits, PRICES)
     assert run.citations == "failed" and run.model_calls == 2
     assert run.answer.startswith(BAD + "\n\nUnverified citations")
     repair = run.trace["steps"][-1]
@@ -500,9 +517,10 @@ def test_no_repair_when_the_limits_leave_no_room_for_it(registry):
     assert repair["skipped"] == "the repair call would not fit: max_steps"
 
 
-def test_an_answer_with_no_citations_needs_no_repair(registry):
+@pytest.mark.anyio
+async def test_an_answer_with_no_citations_needs_no_repair(registry):
     client = ScriptedClient([text_turn("Hello! Ask me about the documents.")])
-    run = run_agent("Hi", client, registry, PROMPT, WIDE, PRICES)
+    run = await run_agent("Hi", client, registry, PROMPT, WIDE, PRICES)
     assert run.citations == "none" and run.model_calls == 1
     assert run.trace["citations"] == {
         "status": "none",
@@ -511,23 +529,26 @@ def test_an_answer_with_no_citations_needs_no_repair(registry):
     }
 
 
-def test_a_partial_result_built_by_code_is_not_checked(registry):
+@pytest.mark.anyio
+async def test_a_partial_result_built_by_code_is_not_checked(registry):
     client = SearchesForever(prompt_tokens=9000, completion_tokens=100)
     limits = Limits(max_steps=10, max_tokens=10_000, max_usd=1.0, request_timeout_s=600)
-    run = run_agent("Check every SDS.", client, registry, PROMPT, limits, PRICES)
+    run = await run_agent("Check every SDS.", client, registry, PROMPT, limits, PRICES)
     assert run.citations == "not_checked" and run.trace["citations"]["first"] is None
 
 
-def test_a_wrap_up_answer_is_checked_too(registry):
+@pytest.mark.anyio
+async def test_a_wrap_up_answer_is_checked_too(registry):
     client = SearchesForever(wrap_up_text="Partial: D001 [D001-s-0001].")
     limits = Limits(max_steps=3, max_tokens=1_000_000, max_usd=1.0, request_timeout_s=600)
-    run = run_agent("Check every SDS.", client, registry, PROMPT, limits, PRICES)
+    run = await run_agent("Check every SDS.", client, registry, PROMPT, limits, PRICES)
     # the wrap-up used the last step, so there is no room for a repair: flagged
     assert run.trace["wrap_up"] and run.citations == "failed"
     assert "no quote" in run.answer
 
 
-def test_every_search_is_listed_in_the_trace(tmp_path):
+@pytest.mark.anyio
+async def test_every_search_is_listed_in_the_trace(tmp_path):
     class SearchArgs(BaseModel):
         model_config = ConfigDict(extra="forbid")
 
@@ -559,7 +580,7 @@ def test_every_search_is_listed_in_the_trace(tmp_path):
     answer = 'Not applicable [D033-s-0012 "Flammpunkt: Nicht anwendbar"].'
     client = ScriptedClient([tool_turn(first), tool_turn(second), text_turn(answer)])
     with ToolRegistry([tool], 5) as registry:
-        run = run_agent("Flash point of RM 110?", client, registry, PROMPT, WIDE, PRICES)
+        run = await run_agent("Flash point of RM 110?", client, registry, PROMPT, WIDE, PRICES)
     assert run.citations == "ok"
     assert run.trace["totals"]["searches"] == 2
     assert run.trace["searches"] == [
