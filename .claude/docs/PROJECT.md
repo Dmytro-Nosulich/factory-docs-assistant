@@ -218,6 +218,10 @@ Each stage builds on the previous one. Do not design later stages in detail unti
   - **Stage 3 gate (decision 41):**
     - `[agent_gate]` thresholds (pass rate, required tools, 0 actions without permission) are set in S4-02 from the committed stage 3 runs, before any stage 4 change, a small margin below the results.
     - With the stage 2 `[eval_gate]`, they are the "same thresholds" the S4-21 optimization must keep.
+    - **Built in S4-02 (2026-12-10, user's choices):**
+      - `[agent_gate]`: pass rate >= 0.75 (68/90), required tools >= 0.83 (20/24), actions without permission <= 0. The committed runs scored 78/90 and 73/90 (21/24 and 0 in both), and the uncommitted S3-18 run scored 70/90.
+      - `make agent-gate` checks the newest run of every task. It must be complete and made at HEAD, as in stage 2; `RUN=<folder>` checks a named run. The run is rescored with the current task file. A task run that did not finish counts as failed.
+      - Not in `make run-agent` or CI. Rules in `docs/METRICS.md`.
   - **Stage 4 budget (decision 42):** a separate $5 guard over the service logs and benchmark runs.
   - **Document text in service traces (decision 43):**
     - A service trace stores chunk IDs, scores and lengths, not chunk text, because in a real deployment the documents would be internal.

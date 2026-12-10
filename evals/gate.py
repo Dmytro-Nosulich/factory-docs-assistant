@@ -7,12 +7,13 @@ with a minimum, except the not-judged answers, a count compared with a maximum. 
 nothing to count (0 of 0) fails: a gate that cannot measure does not pass.
 """
 
+import subprocess
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 from evals.answer_eval import summarize
 from evals.judges import NOT_JUDGED, QualityVerdict, SupportVerdict
-from factory_docs.config import EvalGateSettings
+from factory_docs.config import ROOT, EvalGateSettings
 
 EPSILON = 1e-9  # so 15/24 >= 0.625 is never lost to float rounding
 
@@ -93,14 +94,27 @@ def answer_checks(run: Mapping, settings: EvalGateSettings) -> list[Check]:
     ]
 
 
-def check_fresh(run: Mapping, head: str | None) -> None:
+def head_commit() -> str | None:
+    """The checked-out commit, or None outside a git checkout."""
+    try:
+        out = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=True
+        )
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    return out.stdout.strip()
+
+
+def check_fresh(
+    run: Mapping, head: str | None, hint: str = "run `make eval`, or name a run with RUN=<file>"
+) -> None:
     """The run must have been made at the checked-out commit, so a `make eval` that failed
     cannot leave the gate reading an older committed run."""
     commit = (run.get("git") or {}).get("commit")
     if head is None or commit != head:
         raise GateError(
             f"the latest run was made at commit {str(commit)[:12]}, not at HEAD "
-            f"{str(head)[:12]}; run `make eval`, or name a run with RUN=<file>"
+            f"{str(head)[:12]}; {hint}"
         )
 
 

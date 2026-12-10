@@ -12,24 +12,13 @@ Usage: PYTHONPATH=. uv run python scripts/eval_gate.py [--run RUN_FILE]
 import argparse
 import json
 import os
-import subprocess
 from pathlib import Path
 
-from evals.gate import GateError, check_fresh, evaluate, table
+from evals.gate import GateError, check_fresh, evaluate, head_commit, table
 from factory_docs.config import ROOT, load_config
 
 RETRIEVAL = ROOT / "evals" / "results" / "retrieval.json"
 RUNS = ROOT / "evals" / "results" / "runs"
-
-
-def head_commit() -> str | None:
-    try:
-        out = subprocess.run(
-            ["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=True
-        )
-    except (OSError, subprocess.CalledProcessError):
-        return None
-    return out.stdout.strip()
 
 
 def latest_run() -> Path:

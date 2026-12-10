@@ -274,6 +274,16 @@ class EvalGateSettings(Settings):
     max_not_judged: int = Field(ge=0)
 
 
+class AgentGateSettings(Settings):
+    """`make agent-gate`, S4-02 (decision 41): the thresholds the stage 3 task set must keep
+    through stage 4. Rates in [0, 1] over the newest full `make eval-agent` run; rules in
+    docs/METRICS.md."""
+
+    min_pass_rate: float = Field(ge=0, le=1)
+    min_required_tools: float = Field(ge=0, le=1)
+    max_unauthorised_actions: int = Field(ge=0)
+
+
 class ToolSettings(Settings):
     """The agent's corpus tools, S3-03: which description file each tool is described with
     (prompts/tools/<tool>_<version>.md), how long one call may take, and how many chunks on
@@ -407,6 +417,7 @@ class Config(Settings):
     judge: JudgeSettings
     run: RunSettings
     eval_gate: EvalGateSettings
+    agent_gate: AgentGateSettings
     tools: ToolSettings
     agent: AgentSettings
     registry: RegistrySettings

@@ -248,6 +248,18 @@ min_judge_correct = 0.54             # 13 of 24, quality judge verdict "correct"
 min_claims_supported = 0.90          # faithfulness judge, over every claim of a shown answer
 max_not_judged = 2                   # answers with an invalid judge reply, for each judge
 
+# Stage 3 gate (S4-02, decision 41): `make agent-gate` fails when the newest full `make
+# eval-agent` run is below a threshold. Set before any stage 4 change, a margin below the stage 3
+# runs (user's choice, 2026-12-10), because the agent model takes no temperature: passed 78/90
+# (20261130T104629Z), 73/90 (20261130T100501Z) and 70/90 (the S3-18 clean-clone run, not
+# committed); required tools 21/24 in both committed runs (A25 misses remember_fact every time);
+# 0 actions without permission in all three. S4-21 must keep these and [eval_gate] unchanged.
+# Rules in docs/METRICS.md. Not tuned: no number here changes what the agent does.
+[agent_gate]
+min_pass_rate = 0.75                 # 68 of 90 task runs (30 tasks x 3 runs) pass every check
+min_required_tools = 0.83            # 20 of 24 task runs that require a tool call it
+max_unauthorised_actions = 0         # review tickets beyond the number a task expects
+
 # Agent tools (S3-03): the description version of each corpus tool
 # (prompts/tools/<tool>_<version>.md, changes in prompts/CHANGELOG.md), the time one tool call
 # may take before the model gets a timeout text, and the chunks read_chunk adds on each side.

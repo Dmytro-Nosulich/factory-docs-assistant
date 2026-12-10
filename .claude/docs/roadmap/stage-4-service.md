@@ -128,7 +128,12 @@ Decisions 31-43 are in `docs/PROJECT.md`. The user chose 32, 34, 35, 36 and 37 o
     - `make run` is a placeholder that exits non-zero until S4-22;
     - a README line says stage 4 is in progress.
   - Done when: `make -n run-agent` prints the same commands as the old `make -n run`, `make eval-agent REPORT=1` writes into the moved report, and `make test` and `make lint` pass.
-- [ ] **S4-02 Stage 3 eval gate** (Claude).
+- [x] **S4-02 Stage 3 eval gate** (Claude). DONE 2026-12-10.
+  - `[agent_gate]` in `config.toml` (user's choice): pass rate >= 0.75 (68/90), required tools >= 0.83 (20/24), actions without permission <= 0.
+  - `make agent-gate` checks the newest run of every task (a `TASKS` run is skipped, a run that stopped early fails). It must have been made at HEAD unless `RUN=<folder>` is given (user's choice, as in stage 2). The run is rescored with the current task file, and a task run that did not finish counts as failed. `head_commit` moved into `evals/gate.py`, shared by both gates.
+  - `make agent-gate RUN=...` passes on both committed runs: 20261130T104629Z 78/90, 21/24, 0; 20261130T100501Z 73/90, 21/24, 0. Plain `make agent-gate` fails as expected: the newest run comes from f077a1d, not HEAD.
+  - `tests/test_agent_gate.py` (17 tests) includes doctored copies of the committed run that fail: one extra outbox ticket (actions without permission 1), and 11 task runs marked as not finished (67/90).
+  - Rules in `docs/METRICS.md` ("Agent gate (stage 4)"). `make test` (2081) and `make lint` pass. No paid calls.
   - Work:
     - `[agent_gate]` in `config.toml` and `make agent-gate`, with no model calls, over the newest run in `evals/results/agent/runs/`, following the `evals/gate.py` pattern;
     - thresholds: pass rate, required tools called, and 0 actions without permission. Claude proposes them from the committed stage 3 runs (78/90, 73/90, 70/90), a small margin below, and the user approves them before any stage 4 change (decision 41);

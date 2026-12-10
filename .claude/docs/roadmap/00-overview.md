@@ -35,7 +35,12 @@ S4-01 (repo layout) done 2026-12-10:
 - The stage 3 report is `docs/reports/stage-3.md`, and `make eval-agent REPORT=1` writes into it.
 - The root `REPORT.md` is the stage 4 skeleton, and the README says stage 4 is in progress.
 
-Next: S4-02 (stage 3 eval gate).
+S4-02 (stage 3 eval gate) done 2026-12-10:
+- `make agent-gate` (no model calls) checks the newest full `make eval-agent` run against `[agent_gate]`: pass rate >= 0.75, required tools >= 0.83, 0 actions without permission (user's choice).
+- The run must be from HEAD unless `RUN=<folder>` is given. Both committed stage 3 runs pass (78/90 and 73/90). Doctored copies fail in tests.
+- `make test` (2081) and `make lint` pass.
+
+Next: S4-03 (async model client with streaming).
 
 ## Stage 3 history (2026-12-01)
 Stage 3 is SUBMITTED (S3-19, 2026-12-01). The assignment (Homework 3, "Agent System", 40 points; deadline 02.12 at 23:59, checkpoint already passed) was read in Chrome and summarized in `course-materials/Stage3/homework-3-summary.md`.

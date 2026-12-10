@@ -1,4 +1,4 @@
-.PHONY: run run-agent run-rag model-info tool-smoke tool agent memory feedback registry mcp-server mcp-call samples cost eval judge eval-gate answer-errors report-summary calibration-answers calibrate-judge run-extraction repair texts parse clean-corpus ingest compare-embeddings compare-rerankers index search ask retrieval-gold-check dev-questions-check test-set-check agent-tasks-check eval-agent agent-errors agent-samples eval-retrieval eval-refusal section-labels golden-check extract-one metrics comparison errors test lint format
+.PHONY: run run-agent run-rag model-info tool-smoke tool agent memory feedback registry mcp-server mcp-call samples cost eval judge eval-gate answer-errors report-summary calibration-answers calibrate-judge run-extraction repair texts parse clean-corpus ingest compare-embeddings compare-rerankers index search ask retrieval-gold-check dev-questions-check test-set-check agent-tasks-check eval-agent agent-gate agent-errors agent-samples eval-retrieval eval-refusal section-labels golden-check extract-one metrics comparison errors test lint format
 
 # Stage 4 one-command run: the service pipeline, added in S4-22. Until then it only points to the
 # earlier stages' runs (S4-01).
@@ -223,6 +223,13 @@ agent-tasks-check:
 eval-agent:
 	PYTHONPATH=. uv run python scripts/eval_agent.py $(if $(filter 1,$(REPORT)),--report $(if $(RUN),--run $(RUN)),\
 		$(if $(RUNS),--runs $(RUNS)) $(if $(TASKS),--tasks $(TASKS)))
+
+# Fail when the newest run of every task in evals/results/agent/runs/ is below a threshold in
+# config.toml [agent_gate]; no model calls (S4-02). The run must be complete and from the
+# checked-out commit; RUN=<run folder> checks that run instead:
+# make agent-gate RUN=evals/results/agent/runs/<time>
+agent-gate:
+	PYTHONPATH=. uv run python scripts/agent_gate.py $(if $(RUN),--run $(RUN))
 
 # Every failed task run of an agent task-set run, for the failure analysis in the stage 3 report
 # (docs/reports/stage-3.md); no model
