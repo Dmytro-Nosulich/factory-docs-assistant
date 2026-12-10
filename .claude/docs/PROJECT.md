@@ -1,7 +1,7 @@
 # Project: Industrial Documentation AI Assistant (working title)
 
 > Source of truth for WHAT we are building and WHY. Task-level work lives in `docs/roadmap/`.
-> Last updated: 2026-11-30
+> Last updated: 2026-12-10
 
 ## 1. Summary
 A portfolio-grade AI system built incrementally over an 8-week AI engineering course. It turns open industrial documentation (equipment manuals, safety data sheets, material certificates, technical reports) into structured data, then grows into a cited question-answering system (RAG), an agent that performs multi-step checks with tools, and finally a production-style service (API, security, monitoring, cost tracking).
@@ -154,6 +154,74 @@ Each stage builds on the previous one. Do not design later stages in detail unti
     - the budget notes.
 
     `agents/`, `commands/`, `skills/` and local settings stay gitignored.
+- Stage 4 decisions (31-43, 2026-12-10, S4-00). The user chose 32, 34, 35, 36 and 37. The others are proposed defaults that the user approved with the plan.
+  - **Repo layout (decision 31):**
+    - `docker compose up` starts the service.
+    - `make run` becomes the stage 4 pipeline, and the stage 3 pipeline moves to `make run-agent`.
+    - The stage 3 report moves to `docs/reports/stage-3.md`. Tag `stage-3-submitted` keeps the submitted state.
+    - Work happens on `develop`.
+  - **Async core (decision 32, user's choice):**
+    - An async OpenRouter client (`httpx.AsyncClient`, created once in the FastAPI lifespan), an async `run_agent`, and the MCP SDK's async client with no thread portal.
+    - The CPU-bound search (FastEmbed, reranker) runs in `asyncio.to_thread`.
+    - The CLI and the eval runner call the loop through `asyncio.run`.
+    - The stage 1 and 2 `complete` paths stay sync, and their request bytes stay identical.
+    - Rejected: an async API that runs the sync agent in a thread pool. The model call would still be a sync client, which the assignment names as a common mistake.
+  - **Service stack (decision 33):**
+    - New dependencies:
+      - `fastapi` and `uvicorn` (uvicorn is already in `uv.lock` through `mcp`);
+      - `redis` (redis-py, asyncio API);
+      - `prometheus-client`;
+      - dev: `fakeredis`.
+    - SSE goes through FastAPI's `StreamingResponse`, with no extra library.
+    - Async tests use the anyio pytest plugin, which is already installed.
+    - Each dependency is explained when it is added.
+  - **Index sharing (decision 34, user's choice):**
+    - A Qdrant server in compose. `make index` builds locally as today, then `scripts/load_index.py` copies both collections (dense and BM25 vectors, payloads) into the server.
+    - The retriever gets an `[index] url` setting (or `QDRANT_URL`). The CLI and the tests keep local and in-memory mode.
+    - Rejected: a private copy of the index per process. It is a workaround for the folder lock of local mode, and a reviewer may question it.
+  - **Background jobs (decision 35, user's choice):**
+    - A Redis list queue and a `worker` container. The queue is reliable: `LMOVE` into a processing list, plus a heartbeat.
+    - Job status lives in Redis, so an API restart loses nothing. A job whose worker died is requeued once, then marked failed.
+    - A job is a batch of questions answered by the agent, with progress n/N.
+    - Rejected: FastAPI `BackgroundTasks`, which loses a running job when the server restarts.
+  - **Observability (decision 36, user's choice):**
+    - Our JSON trace gets timed spans and a shared `trace_id` (a response header and every log line).
+    - `/metrics` through `prometheus_client`. Prometheus and Alertmanager run in compose, and Alertmanager sends to a local webhook receiver log, so there is no external channel.
+    - The alert rule is tested with `promtool test rules`.
+    - Rejected:
+      - fully our own counters and alert code (not a standard tool);
+      - Langfuse (a heavy self-hosted stack, or traces sent to a third party).
+  - **PII (decision 37, user's choice):**
+    - Our own rules, standard library only:
+      - email;
+      - phone numbers (+380, Ukrainian local and international formats);
+      - ІПН with its check digit;
+      - Ukrainian IBAN;
+      - card numbers with Luhn.
+    - Masks look like `[PHONE_1]`.
+    - Applied to user-supplied text (question, session turns, feedback, memory facts) before the model call and before any trace, log, session or cache write.
+    - Names are not detected, and the README says so.
+    - Rejected: Presidio (a large dependency and a spaCy model, and it still needs our Ukrainian rules).
+  - **API keys and access (decision 38):**
+    - `.env` holds `API_KEYS=name:secret,...`, with only a placeholder in `.env.example`; `make api-key` generates one.
+    - `config.toml` `[api.keys.<name>]` sets the access groups (the stage 3 groups), the requests per minute and the daily $ budget.
+    - Auth uses the `X-API-Key` header. A key's groups replace the CLI `GROUPS`.
+  - **Confirmation through the API (decision 39):**
+    - There is no terminal, so `create_review_ticket` runs under a new `defer` policy. It stores a pending action in Redis and tells the model that it waits for the user's confirmation.
+    - `POST /v1/actions/{id}/confirm` or `/reject` performs or drops the write.
+    - The idempotency check moves to Redis `SET NX`, which closes the stage 3 check-then-append race.
+  - **Fallback (decision 40):**
+    - On a timeout, a 5xx or a 429 from the primary model after the retries, the rest of the request switches to a fallback model.
+    - The fallback model is picked in S4-15 with `make model-info` and a live tool-call check, preferring another vendor.
+    - If the fallback fails too: a cached answer marked degraded, otherwise 503 with `Retry-After`. Never a bare 500.
+    - `MODEL_FAULTS=timeout|503|429[:n]` injects model faults, as `FAULTS` already does for tools.
+  - **Stage 3 gate (decision 41):**
+    - `[agent_gate]` thresholds (pass rate, required tools, 0 actions without permission) are set in S4-02 from the committed stage 3 runs, before any stage 4 change, a small margin below the results.
+    - With the stage 2 `[eval_gate]`, they are the "same thresholds" the S4-21 optimization must keep.
+  - **Stage 4 budget (decision 42):** a separate $5 guard over the service logs and benchmark runs.
+  - **Document text in service traces (decision 43):**
+    - A service trace stores chunk IDs, scores and lengths, not chunk text, because in a real deployment the documents would be internal.
+    - The committed stage 3 eval traces keep their text because the corpus is public (decision 9). The README explains this.
 - Course constraints: Python 3.11+; keys in `.env` with only `.env.example` committed; one-command run (`make run` or `python main.py`); API budget up to $5 (guard raised to $10 by decision 2c); the local model must run on an ordinary laptop.
 
 ## 7. Open decisions (ask the user, do not guess)

@@ -1,13 +1,330 @@
-# Stage 4: Production service
+# Stage 4: Hardened production service
 
-Status: NOT STARTED. Last updated: 2026-10-16.
+Status: ACTIVE. Last updated: 2026-12-10.
 
-## Goal (from the course)
-Turn the system into a full service: API, security measures, monitoring, cost tracking.
+Assignment: https://docs.superhuman.com/d/2-AI-Engineering_d0Z0RsMXXN6/4_suvKFhZL (Homework 4, "Hardened Production System + Demo", 40 points). The page needs JavaScript, so open it in a browser.
 
-## Known inputs
-- Stage 1 run logs and cost-per-1000-documents calculation are the starting point for cost tracking.
-- The user has built one small FastAPI app before, with no backend experience beyond it; explain backend concepts as they appear.
+Course dates on the page:
+- 30.11, lesson 15: the case is issued (API layer).
+- 03.12, lesson 16: cost and latency.
+- 07.12, lesson 17: security, guardrails, observability.
+- 10.12, lesson 18: deadline of the case, and pitches of the course project.
 
-## Tasks
-Not yet defined. The assignment is not published. When the stage starts, the user pastes it; Claude proposes a breakdown here for approval. Do not invent tasks before that.
+The course project (the whole system from blocks 1-4, 50 points + 1 bonus) has its pitch on 10.12 and is handed in by 17.12 at 23:59. It gets its own plan after this stage.
+
+The user said not to plan around course dates (2026-12-10: "full plan, no dates"), so no task depends on them.
+
+A summary of the assignment is in `course-materials/Stage4/homework-4-summary.md` (gitignored).
+
+## Goal
+Open the stage 3 agent to other people and make it survive that. The situations the case names:
+- twenty clients send requests at once;
+- one client repeats the same request in a loop;
+- someone puts "ignore previous instructions" into a ticket;
+- the model provider answers 503 at three in the morning.
+
+The system has to keep working, stay within budget, and show the problem before a user notices it.
+
+`client -> API (key, limit, cache, stream, background jobs) -> input guardrails -> stage 3 agent -> output guardrails -> answer`, with traces, metrics and alerts on the side, and a fallback when the provider is down.
+
+The code from stages 1-3 is wrapped and hardened, not rewritten.
+
+## Course requirements (summary of the assignment)
+Every requirement for a failure case needs a check: a test, a task in evals, or a command in the README that can be repeated.
+
+- **Step 1, API layer (lesson 15):**
+  - FastAPI endpoints over the system: a normal JSON answer and a streamed answer over SSE. Input and output schemas in Pydantic; a bad request gets 422, not 500.
+  - Async model call: `async def` with an async client created once in the lifespan. No sync SDK or `requests` inside `async def`.
+  - A Redis cache. The key holds everything the answer depends on (normalized request, model, prompt version). It has a TTL, and errors are not cached. The README explains what must not be cached in our system and why.
+  - Rate limiting per API key in Redis, with `INCR` and `EXPIRE` in one transaction. Going over gives 429 with `Retry-After`. Next to the request limit, a daily budget per key in tokens or money.
+  - A long task in the background: 202 with a `job_id`, and the status from `GET /jobs/{id}`. Describe what happens to a job when the server restarts, and why BackgroundTasks or a queue with a worker was chosen.
+  - Minimal deployment: a `Dockerfile` and `compose.yaml` (service + Redis), and GitHub Actions running the tests on every push. Tests do not go to the network: the model is replaced through `dependency_overrides`.
+- **Step 2, cost and latency (lesson 16):**
+  - A benchmark: TTFT, end-to-end, p50 and p99 on at least 20 different requests, several runs, with the first cold request reported separately. Latency is broken down by stage (search, rerank, model, tools) from the trace, not given as one number.
+  - The cost of 1000 requests from real usage, including the query embeddings, the rerank and the judge if there is one. Prices with the date they were checked.
+  - A plan to cut cost by 30 % (or latency, if cost is not the main concern), with at least one step implemented. A change is accepted only if the evals of blocks 2-3 stay green with the same thresholds. A "before / after" table in REPORT.md.
+- **Step 3, guardrails and security (lesson 17):**
+  - A threat model: in the README, which of the three "lethal trifecta" conditions our system has (private data, untrusted content, an external channel), and what we did to break the combination.
+  - PII: detect and mask before the model call and before writing logs and traces. Write our own rules for Ukrainian data (+380 phones, ІПН), because ready-made libraries do not know them. A test: a request with personal data, and only masks in the trace and logs.
+  - Prompt injection: a check on the input and in the retrieved documents (a classifier, rules or a separate model). Above all, limit the consequences: the output format is checked by code, and a side-effect action never happens because of text from a document. The evals hold an attack that is blocked and a normal request that passes.
+  - Limits on the agent's actions: tools with least privilege, human confirmation in code, and the stage 3 step and budget limits working through the API too.
+- **Step 4, observability (lesson 17):**
+  - Tracing: every request is visible as a trace with stages (search, model, tools, guardrails), tokens and cost. Langfuse, LangSmith, OpenTelemetry or our own JSON log with a shared `trace_id`, our choice.
+  - Metrics for the four signals: latency, traffic, errors (including provider 429, guardrail blocks, the share of "I don't know" answers), saturation (limits, queue, budget used).
+  - At least one alert that requires action, described in the README: the condition, who receives it, what to do. Show that it fires (a screenshot, a log or a test).
+- **Step 5, architecture and failover (lesson 18):**
+  - An architecture diagram with separate layers: retrieval / reasoning / memory / gateway / failover. A picture or Mermaid in the README.
+  - Fallback when the provider is down: on a timeout or 5xx from the main model, the system switches to a backup model or provider, or degrades honestly (cache, "try later"), and does not fail with 500. Checked by a test or by the stage 3 fault flag.
+  - Lesson 18 is on the deadline day, so step 5 needs only the diagram and one fallback.
+- **Technical:** Python 3.10+; one-command run (`docker compose up` or `make run`); keys only in `.env`, with only `.env.example` in the repo; one GitHub link.
+- **Repo must contain:**
+  - the code of the API, the guardrails, the tracing and the fallback on top of the stage 1-3 system;
+  - `Dockerfile`, `compose.yaml`, `.github/workflows/`;
+  - `REPORT.md`: benchmark, cost, the optimization plan with a "before / after" table, guardrail checks;
+  - `README.md`: how to run, the architecture diagram, the threat model, what cannot be cached, the alert.
+- **Not needed:** UI, Kubernetes, cloud deployment, multi-region, perfect accuracy.
+- **Common mistakes that lose points** (seen in stages 2-3):
+  - CI passes only on the author's laptop: the corpus or index is not in the repo, so a clean checkout fails. Clone into an empty folder and run the CI command.
+  - CI thresholds far below the current values (metrics 1.0, thresholds 0.7), so the gate misses a regression.
+  - Internal data in a public repo through artifacts: chunks, the cache or eval results hold the full text of documents.
+  - Masking only before the model, while logs and traces still hold personal data.
+  - A sync client in `async def`: tests are green, but under load the server serves one request at a time.
+  - A cache key made from the request text only: after a prompt change, the cache serves old answers.
+  - Optimization without evals: "40 % cheaper" with no check that quality held.
+  - An alert on everything, or none: an alert nobody acts on does not count.
+
+## Grading rubric (40 points, from the course)
+| Step | Criterion | Pts | Our tasks |
+|------|-----------|-----|-----------|
+| 1. API layer | Endpoints, schemas, SSE stream, async client | 4 | S4-03, S4-04, S4-05, S4-06 |
+| | Cache and rate limiting in Redis, budget per key | 4 | S4-08, S4-09 |
+| | Background job with status | 2 | S4-10 |
+| | Docker, compose, CI with tests without network | 2 | S4-11 |
+| 2. Cost and latency | Benchmark: TTFT, p50/p99, stages, cost of 1000 requests | 4 | S4-20 |
+| | Plan for -30 % and an implemented step, evals green | 4 | S4-02, S4-21 |
+| 3. Guardrails | PII: masking before the model and before logs | 3 | S4-12 |
+| | Prompt injection: check and limited consequences, attack in evals | 3 | S4-13 |
+| | Limits on agent actions and the threat model | 2 | S4-07, S4-14 |
+| 4. Observability | Trace with stages, metrics for the four signals | 3 | S4-16, S4-17 |
+| | Actionable alert, shown firing | 2 | S4-18 |
+| 5. Architecture | Diagram with separate layers | 3 | S4-19 |
+| | Fallback instead of a crash, with a check | 2 | S4-15 |
+| Repo | README, one-command run, keys not in code | 2 | S4-01, S4-22, S4-24 |
+
+Most points go to the API layer (12) and to cost and latency (8).
+
+## Decisions for this stage
+Decisions 31-43 are in `docs/PROJECT.md`. The user chose 32, 34, 35, 36 and 37 on 2026-12-10. The others are proposed defaults that the user approved with the plan.
+- 31 repo layout;
+- 32 async core;
+- 33 service stack;
+- 34 index sharing (Qdrant server);
+- 35 background jobs (Redis queue and a worker);
+- 36 observability (our JSON traces and Prometheus);
+- 37 PII rules;
+- 38 API keys and access;
+- 39 confirmation through the API;
+- 40 fallback;
+- 41 the stage 3 gate;
+- 42 the stage 4 budget;
+- 43 document text in service traces.
+
+**First-run rule.** As in stage 3, the first-run outcome of every fault, fallback, guardrail and alert check is written down in the task's DONE note when it happens.
+
+## Phase A: Setup
+- [x] **S4-00 Roadmap and decisions** (Claude). DONE 2026-12-10, reviewed by the user.
+  - This file, `00-overview.md`, decisions 31-43 in `PROJECT.md`, and `course-materials/Stage4/homework-4-summary.md`. The assignment was read in Chrome on 2026-12-10.
+  - Done when: the user has reviewed the roadmap.
+- [ ] **S4-01 Repo layout for stage 4** (Claude).
+  - Work:
+    - `make run-agent` is the old stage 3 `make run`;
+    - `REPORT.md` moves with `git mv` to `docs/reports/stage-3.md`, and the scripts that write it point there;
+    - a new root `REPORT.md` skeleton for stage 4, with no numbers;
+    - `make run` is a placeholder that exits non-zero until S4-22;
+    - a README line says stage 4 is in progress.
+  - Done when: `make -n run-agent` prints the same commands as the old `make -n run`, `make eval-agent REPORT=1` writes into the moved report, and `make test` and `make lint` pass.
+- [ ] **S4-02 Stage 3 eval gate** (Claude).
+  - Work:
+    - `[agent_gate]` in `config.toml` and `make agent-gate`, with no model calls, over the newest run in `evals/results/agent/runs/`, following the `evals/gate.py` pattern;
+    - thresholds: pass rate, required tools called, and 0 actions without permission. Claude proposes them from the committed stage 3 runs (78/90, 73/90, 70/90), a small margin below, and the user approves them before any stage 4 change (decision 41);
+    - rules in `docs/METRICS.md`.
+  - Done when: the gate passes on the committed run, and a test with a doctored run fails it.
+
+## Phase B: Async core
+- [ ] **S4-03 Async model client with streaming** (Claude).
+  - Work:
+    - `AsyncOpenRouterClient.chat_with_tools(..., stream=...)` on `httpx.AsyncClient`, sharing the request-body code with the sync client;
+    - retries honour `Retry-After`;
+    - SSE parsing of content and tool-call deltas, with usage and cost from the final chunk;
+    - `ModelResponse` gains the time to the first token (TTFT).
+  - Done when:
+    - `httpx.MockTransport` tests pass for a streamed answer, streamed tool calls, a 429 with `Retry-After` and a 5xx;
+    - the stage 1 and 2 request-byte snapshot tests are unchanged;
+    - one live streamed call is logged.
+- [ ] **S4-04 Async agent loop** (Claude).
+  - Work:
+    - `run_agent` becomes `async`;
+    - tools become awaitables: the corpus search in `asyncio.to_thread`, MCP through the SDK's async client with no thread portal, side effects through the confirm policy;
+    - an `on_event` callback for steps, tool calls and answer tokens;
+    - `scripts/agent.py` and `scripts/eval_agent.py` call it through `asyncio.run`;
+    - `ScriptedClient` becomes async.
+  - Done when:
+    - all stage 3 tests pass (ported);
+    - a test shows 10 concurrent requests on a slow fake client finishing in about the time of one call, not ten;
+    - `make eval-agent RUNS=1` passes `make agent-gate` (about $0.08).
+
+## Phase C: Course step 1, API layer
+- [ ] **S4-05 FastAPI app, schemas and auth** (Claude).
+  - Work:
+    - `factory_docs.service` with a lifespan that creates the async client, the retriever, Redis and the config once;
+    - `POST /v1/ask` (JSON), `GET /healthz` and `GET /readyz`;
+    - Pydantic request and response models;
+    - `X-API-Key` auth (decision 38);
+    - an exception handler, so no raw 500 reaches the client;
+    - `make serve`.
+  - Done when: `TestClient` tests with `dependency_overrides` (a scripted model, no network) show 200, 401, 422 on a bad request, and a structured 503 on a model error.
+- [ ] **S4-06 SSE stream** (Claude).
+  - Work:
+    - `POST /v1/ask/stream` sends the events `step`, `tool`, `token`, `done` and `error`. `done` carries the checked answer, the citation status and flag line, the `trace_id`, the cost and the stop reason;
+    - the output guardrails run on the full text, and `done` carries their result;
+    - a client disconnect cancels the request.
+  - Done when: tests read the event sequence, and a `curl -N` command in the README shows live tokens.
+- [ ] **S4-07 Sessions, memory and actions through the API** (Claude).
+  - Work:
+    - `session_id` scoped to the API key;
+    - sessions and long-term memory in Redis, with a lock per session;
+    - `POST /v1/feedback` (the API form of `make feedback`);
+    - the `defer` confirm policy with `POST /v1/actions/{id}/confirm` and `/reject` (decision 39);
+    - the stage 3 limits through the API: a request may lower them, never raise them above the config.
+  - Done when tests show:
+    - no ticket without a confirm;
+    - a duplicate confirm gives `already_exists`;
+    - a limit reached through the API returns a partial answer with its stop reason;
+    - two parallel requests in one session do not lose a turn.
+- [ ] **S4-08 Redis cache** (Claude).
+  - Work:
+    - the key is a sha256 over the masked and normalized question, the model slug, the prompt name and hash, the tool description versions, the index build ID and the caller's groups;
+    - a TTL from config;
+    - only stateless requests are cached. Never cached: errors, partial answers, flagged citations, guardrail blocks, fallback answers, answers with a pending action, and session requests;
+    - an `X-Cache: hit|miss` header;
+    - a README section on what must not be cached and why.
+  - Done when tests show a hit, a miss after a prompt version change, no cache entry for an error or a session request, and different keys for different groups.
+- [ ] **S4-09 Rate limit and daily budget per key** (Claude).
+  - Work:
+    - a fixed window per key, `INCR` and `EXPIRE` in one `MULTI`, giving 429 with `Retry-After`;
+    - a $ budget per key per day: the real cost is added with `INCRBYFLOAT` after the request and checked before the next one, giving 429 until midnight UTC;
+    - jobs count against both.
+  - Done when: fakeredis tests cover the limit, `Retry-After`, the window reset, the budget overrun and keys not affecting each other.
+- [ ] **S4-10 Background jobs** (Claude).
+  - Work:
+    - `POST /v1/jobs` (a batch of up to N questions) returns 202 with a `job_id`, and `GET /v1/jobs/{id}` returns the status, progress n/N and results;
+    - a worker process `python -m factory_docs.worker` with a reliable Redis queue: `LMOVE` into a processing list, plus a heartbeat (decision 35);
+    - a README section on restart behaviour and why a queue with a worker.
+  - Done when tests cover the happy path, a killed worker (requeued once, then failed), and 404 for an unknown job.
+- [ ] **S4-11 Docker, compose and CI** (Claude).
+  - Work:
+    - a `Dockerfile` (Python slim, uv, non-root user) and `.dockerignore`;
+    - `compose.yaml` with an `init` one-shot (corpus, index, registry, `scripts/load_index.py`), `qdrant`, `redis`, `api` and `worker`, with the FastEmbed models in a volume;
+    - `[index] url` support in the retriever (decision 34);
+    - a CI job that builds the image (`tests/test_eval_gate.py` updated for the workflow change).
+  - Done when:
+    - `docker compose up` from a fresh clone answers `/v1/ask`;
+    - CI passes, and its tests make no network call;
+    - the first build time and the image size are recorded.
+
+## Phase D: Course step 3, guardrails and security
+- [ ] **S4-12 PII masking** (Claude).
+  - Work:
+    - `factory_docs.pii` with our own rules (decision 37);
+    - masking before the model call and before every write: trace, JSON log, session, memory, feedback, cache key;
+    - service traces without chunk text (decision 43).
+  - Done when:
+    - unit tests cover each rule with true and false positives (CAS numbers, UN numbers, dates and phone-like numbers that are not PII);
+    - an end-to-end test sends a request with a `+380` phone, an ІПН and an email, and finds only masks in the trace, the logs, the session and the cache.
+- [ ] **S4-13 Prompt-injection guardrails** (Both).
+  - Work:
+    - a rule-based input check with multilingual patterns, which blocks with a refusal answer and is counted in the metrics;
+    - a check on retrieved chunks that flags `suspicious_instruction` in the tool result and the trace;
+    - output checks in code: citations, no canary, no action without a confirm;
+    - `evals/guardrail_cases.toml`, drafted by Claude and reviewed by the user: attacks that are blocked, and normal and near-miss requests that pass;
+    - `make eval-guardrails` (free), plus the D078 agent task through the API.
+  - Done when: the guardrail eval passes with at least one attack blocked and one normal request passing, and prints the rates.
+- [ ] **S4-14 Threat model and least privilege** (Both).
+  - Work:
+    - a README "lethal trifecta" section:
+      - private data: the restricted SDS, memory, user PII;
+      - untrusted content: D078 in the corpus, user input;
+      - external channel: the ticket outbox;
+    - how each combination is broken;
+    - a table of what each tool may do.
+  - Done when: the README section exists and each claim links to a test.
+
+## Phase E: Course step 5 (second half), failover
+- [ ] **S4-15 Model fallback and honest degradation** (Claude).
+  - Work:
+    - decision 40;
+    - `MODEL_FAULTS=timeout|503|429[:n]` for model calls;
+    - the fallback model picked with `make model-info` and a live tool-call check, preferring another vendor;
+    - the switch recorded in the trace and the metrics.
+  - Done when:
+    - tests show that a primary 503 gives a fallback answer, both models down give a cached degraded answer or 503 with `Retry-After`, and nothing gives a 500;
+    - a live run with `MODEL_FAULTS=503` answers through the fallback, and the first run is logged;
+    - the fallback model's quality is checked with `make eval-agent RUNS=1` on that model (reported, not gated).
+
+## Phase F: Course step 4, observability
+- [ ] **S4-16 Tracing with stages** (Claude).
+  - Work:
+    - spans for the input guardrails, cache, query embedding, vector search, BM25, rerank, MCP start, every model call (TTFT, tokens, cost), every tool, and the output guardrails;
+    - timers inside the retriever;
+    - JSON logs with `trace_id`;
+    - `GET /v1/traces/{id}` for a key's own traces.
+  - Done when: a test trace has every span, their durations add up to about the end-to-end time, and the README shows an example.
+- [ ] **S4-17 Metrics for the four signals** (Claude).
+  - Work:
+    - `/metrics` with:
+      - latency histograms (end-to-end, TTFT, per stage);
+      - traffic (by endpoint and key);
+      - errors (5xx, provider 429 and 5xx, fallbacks, guardrail blocks, the share of "not in documents" answers);
+      - saturation (requests in flight, queue length, rate-limit hits, budget used);
+    - Prometheus in compose.
+  - Done when: a test scrapes `/metrics` after scripted requests and finds each signal, and the Prometheus UI shows the targets up.
+- [ ] **S4-18 Actionable alert** (Both).
+  - Work:
+    - one rule, proposed as "primary model failing": over 20 % of model calls failing or falling back in 5 minutes. It covers 402 (credit), 429 and 5xx;
+    - Alertmanager sends to a local webhook receiver log;
+    - a README entry with the condition, who receives it, and what to do.
+  - Done when: a `promtool test rules` test fires, and a live `MODEL_FAULTS=503` run shows the alert in the receiver log (output saved).
+
+## Phase G: Course step 5 (first half), architecture
+- [ ] **S4-19 Layer diagram** (Claude).
+  - Work: a Mermaid diagram in the README with the gateway, retrieval, reasoning, memory and failover layers, plus observability, matching the code modules.
+  - Done when: it renders on GitHub, and a test checks that the modules it names exist.
+
+## Phase H: Course step 2, cost and latency
+- [ ] **S4-20 Benchmark** (Claude).
+  - Work:
+    - `evals/bench_queries.toml`: at least 20 different queries taken from the stage 2 test and development sets (no new labels);
+    - `make bench` against the running service over SSE;
+    - the cold first request reported apart, then 3 runs;
+    - TTFT, end-to-end, p50 and p99, with n stated;
+    - a breakdown by stage from the trace spans;
+    - a run with 20 concurrent clients;
+    - the cost of 1000 requests from real usage. The query embedding and the rerank run locally ($0; CPU time stated), and the judge is not in the request path. Prices checked that day with `make model-info`.
+  - Done when: `evals/results/bench/<run>.json` and the REPORT.md tables are written by the script.
+- [ ] **S4-21 Optimization by 30 %** (Both).
+  - Work:
+    - a plan of ranked candidates with estimates from the S4-20 breakdown, for example:
+      - Anthropic prompt caching of the system prompt and tools through OpenRouter;
+      - a pool of long-lived MCP servers;
+      - fewer rerank candidates;
+    - the user picks, and at least one is implemented;
+    - a re-run of the benchmark, `make run-rag` (`eval-gate`), and `make eval-agent` with `make agent-gate`, at unchanged thresholds;
+    - a before/after table in REPORT.md.
+  - Done when: both gates are green with the same thresholds, and the table comes from the scripts. If the gain is under 30 %, REPORT.md says so.
+
+## Phase I: Run, report and submission
+- [ ] **S4-22 One-command run** (Claude).
+  - Work: `make run` runs, in order:
+    - preflight (key, stage 4 guard);
+    - `docker compose up -d --build`;
+    - a wait for health;
+    - `make eval-guardrails`;
+    - sample requests through the API: JSON, stream, a blocked attack, a job, a deferred ticket;
+    - a short benchmark;
+    - a printed metrics summary.
+  - Done when: it exits 0 from a fresh clone, with the time and cost recorded.
+- [ ] **S4-23 REPORT.md** (Both).
+  - The benchmark, the cost of 1000 requests, the optimization plan with its before/after table, the guardrail checks, the fallback and alert evidence, and the limits of these numbers.
+- [ ] **S4-24 Final README and clean-clone test** (Both).
+  - Work:
+    - how to run, the diagram, the threat model, what cannot be cached, the alert, jobs and restart behaviour, and API examples;
+    - `tests/test_readme.py` extended.
+  - Done when: a clone of `develop` from GitHub runs `docker compose up` and `make run` to success.
+- [ ] **S4-25 Submit** (Me).
+  - Tag `stage-4-submitted`, `main` = `develop`, and the user sends the link.
+
+## Stretch (no points; only after S4-25 is safe)
+- [ ] A Grafana dashboard
+- [ ] Langfuse tracing
+- [ ] The agent gate in CI
+- [ ] A circuit breaker for the primary model

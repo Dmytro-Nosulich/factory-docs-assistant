@@ -1,15 +1,38 @@
 # Roadmap overview
 
-Last updated: 2026-12-01
+Last updated: 2026-12-10
 
 | Stage | Name | Status | File |
 |-------|------|--------|------|
 | 1 | Structured extraction + cloud vs local comparison | SUBMITTED 2026-10-28 | `stage-1-extraction.md` |
 | 2 | RAG with citations + evals in CI | SUBMITTED 2026-11-25 | `stage-2-rag.md` |
 | 3 | Agent with tools (MCP, memory, feedback) | SUBMITTED 2026-12-01 | `stage-3-agent.md` |
-| 4 | Production service | NOT STARTED (assignment not yet published) | `stage-4-service.md` |
+| 4 | Hardened production service (API, guardrails, observability, failover) | ACTIVE | `stage-4-service.md` |
 
-## Now (2026-12-01)
+## Now (2026-12-10)
+Stage 4 is ACTIVE. Stages 1-3 scored 109 of 110 points. The assignment (Homework 4, "Hardened Production System + Demo", 40 points) was read in Chrome on 2026-12-10 and summarized in `course-materials/Stage4/homework-4-summary.md`. On the page the case deadline and the course project pitch are 10.12, and the course project (50 points + 1) is handed in by 17.12. The user said to plan the full stage and not around dates (2026-12-10).
+
+S4-00 (roadmap and decisions) done 2026-12-10, reviewed by the user:
+- `stage-4-service.md` breaks the stage into 26 tasks (S4-00 to S4-25), with the rubric mapped to tasks.
+- Decisions 31-43 are in `PROJECT.md`. The user chose:
+  - an async agent core (async client in the lifespan, async loop, native async MCP);
+  - a Qdrant server in compose, shared by the API and the worker;
+  - a Redis queue with a worker container for background jobs;
+  - our own JSON traces plus Prometheus and Alertmanager;
+  - our own PII rules, standard library only.
+- Proposed defaults approved with the plan:
+  - `make run` becomes stage 4, and stage 3 moves to `make run-agent`;
+  - FastAPI, redis-py, prometheus-client and fakeredis;
+  - API keys in `.env` mapped to access groups and limits in config;
+  - a `defer` confirm policy with confirm endpoints;
+  - a fallback model picked by a live check;
+  - a stage 3 gate set before any change;
+  - a $5 stage 4 budget;
+  - no chunk text in service traces.
+
+Next: S4-01 (repo layout).
+
+## Stage 3 history (2026-12-01)
 Stage 3 is SUBMITTED (S3-19, 2026-12-01). The assignment (Homework 3, "Agent System", 40 points; deadline 02.12 at 23:59, checkpoint already passed) was read in Chrome and summarized in `course-materials/Stage3/homework-3-summary.md`.
 
 S3-00 (roadmap and decisions) done 2026-11-25, reviewed by the user:

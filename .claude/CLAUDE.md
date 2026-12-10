@@ -9,13 +9,13 @@ Full context: @docs/PROJECT.md
 ## Where to look
 - Goal, scope, decisions, open questions: @docs/PROJECT.md
 - Stage index and key dates: @docs/roadmap/00-overview.md
-- Current work: the stage file marked ACTIVE in the overview (today: stage 3). Read only the active stage file. Do not read or start later stages.
+- Current work: the stage file marked ACTIVE in the overview (today: stage 4). Read only the active stage file. Do not read or start later stages.
 
 ## How to work with me
 - I am a senior iOS developer with no backend/Python-service experience (one toy FastAPI app only). Use iOS analogies where they help (pydantic ~ Codable, pyproject ~ Package.swift, pytest ~ XCTest, uv ~ SPM).
 - Before each task: say what you will do and why (2-4 sentences). For anything non-trivial, propose a short plan and wait for my OK.
 - One roadmap task at a time. Stop after each task so I can review the diff. Never commit before my explicit approval: leave the changes uncommitted, show me what changed, and commit only after I say OK. One commit per task, in Conventional Commits format with the task ID as scope: `<type>(<task ID>): <summary>`, e.g. `feat(S1-04): add extraction schema`, `chore(S1-00): repo skeleton`. Types: `feat`, `fix`, `docs`, `test`, `refactor`, `build`, `ci`, `chore`.
-- Git branches: commit stage 3 work on `develop`. Do not commit to or merge into `main` until stage 3 is ready to submit and I approve it.
+- Git branches: commit stage 4 work on `develop`. Do not commit to or merge into `main` until stage 4 is ready to submit and I approve it.
 - When a task is done AND verified by running it, tick its checkbox in the stage file and add the date. Never tick a task you did not verify.
 - This is a study project. After each finished task, before stopping for my review, print a structured explanation of the task in chat, following the format in `.claude/docs/study-notes/stage-2.md`. Do not save explanations to a file. Focus on the AI engineering: why the step is needed, how the idea works, a real example from our documents, the trade-offs, what to watch out for, what we decided and why, and how to read the results. Keep the technical details to a few lines, because AI writes the code.
 - Explain every new dependency or tool before adding it. Prefer the standard library and boring choices.
