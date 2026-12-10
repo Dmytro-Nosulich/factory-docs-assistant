@@ -384,7 +384,9 @@ cache_ttl_s = 86400
 
 # API keys (decision 38): the secrets are in .env as API_KEYS=name:secret,... (`make api-key
 # NAME=...` makes one); each name needs a table here with the key's access groups (they replace
-# [registry] caller_groups) and its limits. requests_per_minute and daily_usd are enforced in S4-09.
+# [registry] caller_groups) and its limits (S4-09, in Redis): requests_per_minute is a fixed 60 s
+# window over /v1/ask and the stream (429 rate_limited), and daily_usd is the key's spend per UTC
+# day (429 daily_budget_exhausted until midnight UTC). Starting values, untuned.
 [api.keys.demo]
 groups = ["public"]
 requests_per_minute = 20

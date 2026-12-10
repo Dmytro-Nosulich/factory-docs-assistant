@@ -351,7 +351,33 @@ Decisions 31-43 are in `docs/PROJECT.md`. The user chose 32, 34, 35, 36 and 37 o
     - an `X-Cache: hit|miss` header;
     - a README section on what must not be cached and why.
   - Done when tests show a hit, a miss after a prompt version change, no cache entry for an error or a session request, and different keys for different groups.
-- [ ] **S4-09 Rate limit and daily budget per key** (Claude).
+- [x] **S4-09 Rate limit and daily budget per key** (Claude). DONE 2026-12-10.
+  - User's choices:
+    - only the paid routes are limited: `/v1/ask` and `/v1/ask/stream`, and job submission in S4-10. A cache hit uses a slot. Feedback and the action routes are not limited;
+    - the stage 4 guard (decision 42) moves into Redis now, so the API and the worker share it;
+    - a job of N questions takes N slots (`admit(n=N)`). The worker checks the budgets before each question (`admit(n=0)`) and charges each question's cost (S4-10).
+  - `service/quota.py`:
+    - rate limit: `fd:<key>:rate:<minute index>`, with `INCRBY` and `EXPIRE` (120 s) in one `MULTI`. Over `requests_per_minute`, the reply is 429 `rate_limited`, with `Retry-After` set to the seconds until the minute ends. A refused request still counts;
+    - daily budget: `fd:<key>:spent:<UTC date>` (TTL 2 days). After a request, its real cost is added with `INCRBYFLOAT`. At or over `daily_usd`, the reply is 429 `daily_budget_exhausted`, with `Retry-After` until midnight UTC;
+    - guard: `fd:_guard:spent_usd`, seeded from the `results/service/` logs with `SET NX` when it is missing, then raised by each charge. At or over the limit, the reply is 503 `budget_exhausted` with no `Retry-After` (the same as before);
+    - the checks run in one transaction, after `check_request` and before the cache. So a 401 or 422 takes no slot, and the stream rejects with a plain 429 before its 200.
+  - Charging:
+    - `/v1/ask` charges after the run, a `model_error` run included;
+    - the stream charges inside the agent task, so the cost counts even if the client leaves after the run. A failed stream charges its tally, and a cancelled one charges its tally in `stopped`;
+    - `finish` and `stopped` in `service/streaming.py` are now async;
+    - a Redis error while charging is only logged.
+  - `Services.spent_usd` is gone. `Services.clock` (default `time.time`) lets tests move time. `/readyz` `budget` reads the Redis total.
+  - Changed behaviour: with Redis down, a stream is now a plain 503 `state_unavailable` before its 200. A new test keeps the "Redis fails after the 200" path as an `error` event.
+  - README: "Limits per key", which covers the overshoot: parallel requests can each go up to `[agent] max_usd` over the budget, and the fixed window allows 2 x the limit across a minute boundary.
+  - Tests:
+    - `tests/test_service_quota.py`, 17 tests with no network and a clock moved by hand. They cover the limit and its `Retry-After`, the window reset, the stream's 429, the 422 that takes no slot, the unlimited action routes, the budget overrun and the next day, keys not affecting each other, a cache hit using a slot for $0, the cost of a model error and of a stream, two apps sharing one guard, the guard seed, `admit(n)` and TTLs;
+    - 4 existing tests were updated, plus 1 new test in `test_service.py`;
+    - `make test` (2295) and `make lint` pass.
+  - First live run (`make redis`, `make serve` with throwaway keys in the environment, `.env` unchanged; $0.0028 in total):
+    - the same question 21 times in one minute: 1 miss ($0.0014), 19 hits, then 429 `rate_limited` with `Retry-After: 41` at :19;
+    - the guard was seeded from the existing logs ($0.0221), and the miss was added;
+    - `fd:demo:spent:<today>` set to 0.5: 429 `daily_budget_exhausted` with `Retry-After: 5040` (22:36:00 to midnight UTC), while `ehs-demo` still answered (a miss, $0.0014);
+    - the Redis guard total ($0.0248881) matched the `results/service/` logs exactly. No traceback.
   - Work:
     - a fixed window per key, `INCR` and `EXPIRE` in one `MULTI`, giving 429 with `Retry-After`;
     - a $ budget per key per day: the real cost is added with `INCRBYFLOAT` after the request and checked before the next one, giving 429 until midnight UTC;

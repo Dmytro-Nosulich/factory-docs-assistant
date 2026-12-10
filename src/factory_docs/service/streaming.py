@@ -14,8 +14,10 @@ decides which.
 them, with the steps and tools, for a request that never finishes. When the client disconnects,
 Starlette cancels this generator (uvicorn reports ASGI spec 2.3, so Starlette listens for
 `http.disconnect`); `finally` then cancels the agent task, waits for its cleanup (the MCP server
-is stopped) and hands the tally to the caller's `stopped`, which writes a small trace that the
-stage 4 guard counts. A model call cut off mid-stream reports no usage, so its cost is missing.
+is stopped) and hands the tally to the caller's `stopped`, which writes a small trace and adds
+its cost to the key's daily budget and the stage 4 guard (S4-09). `finish` and `stopped` are
+async, because that cost goes to Redis. A model call cut off mid-stream reports no usage, so
+its cost is missing.
 """
 
 import asyncio
@@ -36,8 +38,8 @@ FORWARDED = ("step", "tool", "token")  # the agent events a client sees
 CANCEL_WAIT_S = 10.0  # how long a cancelled agent task may take to clean up
 SSE_HEADERS = {"Cache-Control": "no-cache", "X-Accel-Buffering": "no"}
 
-Finish = Callable[[Any, BaseException | None, "Tally"], tuple[str, dict]]
-Stopped = Callable[["Tally"], None]
+Finish = Callable[[Any, BaseException | None, "Tally"], Awaitable[tuple[str, dict]]]
+Stopped = Callable[["Tally"], Awaitable[None]]
 
 
 def sse(kind: str, data: dict) -> str:
@@ -105,7 +107,7 @@ async def event_stream(
             yield item
         error = task.exception()
         result = None if error is not None else task.result()
-        kind, data = finish(result, error, tally)
+        kind, data = await finish(result, error, tally)
         yield sse(kind, data)
     finally:
         if not task.done():
@@ -116,4 +118,6 @@ async def event_stream(
                     await task
                 except BaseException:  # noqa: BLE001 - the task's CancelledError, or its error
                     pass
-            stopped(tally)
+            # Shielded on its own: the stopped trace and its cost (S4-09) are still recorded.
+            with anyio.move_on_after(CANCEL_WAIT_S, shield=True):
+                await stopped(tally)

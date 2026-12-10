@@ -405,7 +405,8 @@ KEY_NAME = r"^[a-z][a-z0-9_-]{0,31}$"
 class ApiKeySettings(Settings):
     """One API key's access (S4-05, decision 38). The secret lives in .env (`API_KEYS`), never
     here. groups: the caller's access groups (they replace `[registry] caller_groups`).
-    requests_per_minute and daily_usd are enforced in S4-09."""
+    S4-09 (service.quota): requests_per_minute is a fixed 60 s window over /v1/ask and the
+    stream (a job of N questions counts N), and daily_usd is the key's spend per UTC day."""
 
     groups: list[Annotated[str, Field(pattern=GROUP)]] = Field(min_length=1)
     requests_per_minute: int = Field(gt=0)
@@ -414,7 +415,8 @@ class ApiKeySettings(Settings):
 
 class ApiSettings(Settings):
     """The service (S4-05; factory_docs.service). Paths are from the repo root (gitignored).
-    stop_at_usd is the stage 4 guard over results/service/ (decision 42); retry_after_s is the
+    stop_at_usd is the stage 4 guard (decision 42): a total in Redis, seeded from the logs in
+    results_dir when Redis has none (S4-09, service.quota); retry_after_s is the
     `Retry-After` of a 503. S4-07: Redis (sessions, memory, pending actions), the session lock,
     the pending-action lifetime and the ticket description the service uses. S4-08: the
     answer cache's lifetime (0: no cache)."""

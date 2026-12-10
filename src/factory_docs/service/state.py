@@ -96,6 +96,14 @@ class Keys:
     def decision(self, action_id: str) -> str:
         return f"{self.base}:decision:{action_id}"
 
+    def rate(self, window: int) -> str:
+        """The request counter of one 60 s window (S4-09, service.quota)."""
+        return f"{self.base}:rate:{window}"
+
+    def spent(self, day: str) -> str:
+        """The key's spend on one UTC day, as YYYY-MM-DD (S4-09, service.quota)."""
+        return f"{self.base}:spent:{day}"
+
 
 # --- the session lock ---------------------------------------------------------------------
 

@@ -13,6 +13,7 @@ import fakeredis
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
+from redis.exceptions import ConnectionError as RedisConnectionError
 
 import factory_docs.agent_request as agent_request
 import factory_docs.service.app as service_app
@@ -492,8 +493,26 @@ def test_a_request_with_redis_down_is_a_structured_503(tmp_path):
     assert client.seen == []  # memory is read before the first model call
 
 
-def test_a_stream_with_redis_down_ends_with_a_state_error_event(tmp_path):
-    http = TestClient(build(tmp_path, ScriptedClient([]), redis=down_redis()))
+def test_a_stream_with_redis_down_is_a_plain_503_before_the_200(tmp_path):
+    """The rate limit and the budgets are read from Redis before the stream starts (S4-09)."""
+    client = ScriptedClient([])
+    http = TestClient(build(tmp_path, client, redis=down_redis()))
+    response = http.post("/v1/ask/stream", json={"question": "Hi"}, headers=DEMO)
+    assert_envelope(response, 503, "state_unavailable")
+    assert response.headers["Retry-After"] == str(CONFIG.api.retry_after_s)
+    assert client.seen == []
+
+
+class MemoryDownRedis(fakeredis.FakeAsyncRedis):
+    """Answers the quota's commands, then fails when the agent reads long-term memory."""
+
+    async def hgetall(self, name):
+        raise RedisConnectionError("Redis went away")
+
+
+def test_a_redis_failure_after_the_200_ends_the_stream_with_a_state_error_event(tmp_path):
+    redis = MemoryDownRedis(server=fakeredis.FakeServer(), decode_responses=True)
+    http = TestClient(build(tmp_path, ScriptedClient([]), redis=redis))
     response = http.post("/v1/ask/stream", json={"question": "Hi"}, headers=DEMO)
     assert response.status_code == 200
     assert "event: error" in response.text and '"state_unavailable"' in response.text

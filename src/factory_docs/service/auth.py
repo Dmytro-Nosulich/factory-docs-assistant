@@ -2,7 +2,7 @@
 
 The secrets live only in .env: `API_KEYS=name:secret,name2:secret2` (`make api-key NAME=...`
 makes one). Each name needs a `[api.keys.<name>]` table in config.toml with the key's access
-groups (they replace `[registry] caller_groups`) and its limits (enforced in S4-09). The service
+groups (they replace `[registry] caller_groups`) and its limits (service.quota, S4-09). The service
 refuses to start on a name with no table, a secret shorter than MIN_SECRET_CHARS, the
 .env.example placeholder, or a name or secret given twice; the messages never show a secret.
 

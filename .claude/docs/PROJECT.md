@@ -207,6 +207,10 @@ Each stage builds on the previous one. Do not design later stages in detail unti
     - `.env` holds `API_KEYS=name:secret,...`, with only a placeholder in `.env.example`; `make api-key` generates one.
     - `config.toml` `[api.keys.<name>]` sets the access groups (the stage 3 groups), the requests per minute and the daily $ budget.
     - Auth uses the `X-API-Key` header. A key's groups replace the CLI `GROUPS`.
+    - **Limits built in S4-09 (2026-12-10, user's choices):**
+      - `requests_per_minute` is a fixed 60 s window in Redis (429 `rate_limited`), and `daily_usd` is the key's spend per UTC day, added after each request (429 `daily_budget_exhausted` until midnight UTC). Both are in `service/quota.py`.
+      - Only `/v1/ask` and the stream count, and a cache hit takes a slot. Feedback and the action routes are not limited.
+      - A job of N questions takes N slots; the worker checks the budgets before each question and charges each one (S4-10).
   - **Confirmation through the API (decision 39):**
     - There is no terminal, so `create_review_ticket` runs under a new `defer` policy. It stores a pending action in Redis and tells the model that it waits for the user's confirmation.
     - `POST /v1/actions/{id}/confirm` or `/reject` performs or drops the write.
@@ -231,6 +235,7 @@ Each stage builds on the previous one. Do not design later stages in detail unti
       - Not in `make run-agent` or CI. Rules in `docs/METRICS.md`.
   - **Stage 4 budget (decision 42):** a separate $5 guard over the service logs and benchmark runs.
     - **Built in S4-05 (2026-12-10, user's choice: now):** `[api] stop_at_usd = 5.0` over every log under `results/service/`, counted like the stage 3 guard (`agent.spent_in`). It is read at startup and grows with each request's cost. Over it, `/v1/ask` is 503 `budget_exhausted`, and `/readyz` shows `budget: false`. The total is in one process; S4-09 moves spending into Redis.
+    - **Moved to Redis in S4-09 (2026-12-10, user's choice):** the total is `fd:_guard:spent_usd`. It is seeded from the `results/service/` logs with `SET NX` when Redis has none, and each request's cost is added in the same transaction as the key's daily spend. So the API and the S4-10 worker share one total.
   - **Document text in service traces (decision 43):**
     - A service trace stores chunk IDs, scores and lengths, not chunk text, because in a real deployment the documents would be internal.
     - The committed stage 3 eval traces keep their text because the corpus is public (decision 9). The README explains this.

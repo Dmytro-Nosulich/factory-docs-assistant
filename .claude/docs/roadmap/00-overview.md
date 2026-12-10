@@ -89,7 +89,22 @@ S4-08 (Redis cache) done 2026-12-10:
 - `make test` (2277, 27 new) and `make lint` pass.
 - First live run: miss 3.17 s and $0.0014, then hit 0.003 s and $0; a session request was `bypass`, and a stream hit was one `done` event.
 
-Next: S4-09 (rate limit and daily budget per key).
+S4-09 (rate limit and daily budget per key) done 2026-12-10:
+- `service/quota.py`, in Redis:
+  - a fixed 60 s window per key gives 429 `rate_limited` with `Retry-After` until the minute ends;
+  - the key's spend per UTC day gives 429 `daily_budget_exhausted` until midnight UTC. The cost is added after each request;
+  - the stage 4 guard is now a Redis total seeded from the logs, shared with the coming worker.
+- User's choices:
+  - only `/v1/ask` and the stream count, a cache hit included;
+  - the guard moved now;
+  - a job of N questions takes N slots (S4-10).
+- `make test` (2295, 17 new in `test_service_quota.py`) and `make lint` pass.
+- First live run ($0.0028):
+  - 20 requests passed, and the 21st was 429 with `Retry-After: 41`;
+  - an exhausted `demo` budget was 429 with `Retry-After: 5040`, while `ehs-demo` answered;
+  - the Redis guard total matched the logs.
+
+Next: S4-10 (background jobs).
 
 ## Stage 3 history (2026-12-01)
 Stage 3 is SUBMITTED (S3-19, 2026-12-01). The assignment (Homework 3, "Agent System", 40 points; deadline 02.12 at 23:59, checkpoint already passed) was read in Chrome and summarized in `course-materials/Stage3/homework-3-summary.md`.

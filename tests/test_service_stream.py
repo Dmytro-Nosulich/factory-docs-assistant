@@ -8,6 +8,7 @@ in the middle of the stream, as uvicorn does when the client goes away.
 
 import asyncio
 import json
+import time
 from dataclasses import replace
 
 import pytest
@@ -17,6 +18,8 @@ from factory_docs.agent import logs_under, spent_in
 from factory_docs.agent_citations import flag_line
 from factory_docs.models import ModelCallError, ToolCall
 from factory_docs.service.app import get_mcp_connect
+from factory_docs.service.quota import GUARD_KEY, day_of
+from factory_docs.service.state import Keys
 from tests.agent_helpers import ScriptedClient, text_turn, tool_turn
 from tests.test_service import (
     CONFIG,
@@ -30,6 +33,19 @@ from tests.test_service import (
 )
 
 STREAM = "/v1/ask/stream"
+
+
+async def spent_in_redis(app, key: str = "demo") -> tuple[float, float]:
+    """What Redis counted (S4-09): the key's spend today and the stage 4 guard total."""
+    redis = app.state.redis
+    day = await redis.get(Keys(key).spent(day_of(time.time())))
+    return float(day or 0), float(await redis.get(GUARD_KEY) or 0)
+
+
+def spent_on(app, key: str = "demo") -> tuple[float, float]:
+    return asyncio.run(spent_in_redis(app, key))
+
+
 TICKET = ToolCall(
     "c1",
     "create_review_ticket",
@@ -162,7 +178,7 @@ def test_a_model_error_mid_stream_is_an_error_event_with_retry_after(tmp_path):
     assert error["trace_id"] == response.headers["X-Trace-Id"]
     assert "upstream-x" not in response.text
     assert trace_of(tmp_path, error["trace_id"])["stop_reason"] == "model_error"
-    assert app.state.services.spent_usd == pytest.approx(0.002)
+    assert spent_on(app) == (pytest.approx(0.002), pytest.approx(0.002))
 
 
 def test_an_mcp_server_that_does_not_start_is_an_error_event(tmp_path):
@@ -324,7 +340,7 @@ async def test_a_client_disconnect_cancels_the_request_and_saves_what_it_cost(tm
     assert [s["kind"] for s in trace["steps"]] == ["tool_step", "tool_step"]
     assert trace["steps"][0]["tools"][0]["name"] == "create_review_ticket"
     assert "cost_usd" not in trace["steps"][1]  # the cut-off call reported no usage
-    assert app.state.services.spent_usd == pytest.approx(0.002)
+    assert await spent_in_redis(app) == (pytest.approx(0.002), pytest.approx(0.002))
 
 
 def test_the_guard_counts_a_stopped_trace_after_a_restart(tmp_path):

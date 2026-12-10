@@ -292,9 +292,12 @@ def test_without_an_index_build_the_cache_is_bypassed(tmp_path):
 
 def test_a_failed_store_still_returns_the_paid_answer(tmp_path, monkeypatch):
     app = cached_app(tmp_path, answering())
+    real_set = app.state.redis.set
 
-    async def broken_set(*args, **kwargs):
-        raise RedisConnectionError("Redis went away")
+    async def broken_set(name, *args, **kwargs):  # only the cache write fails (S4-09 seeds too)
+        if name.startswith(KEY_PREFIX):
+            raise RedisConnectionError("Redis went away")
+        return await real_set(name, *args, **kwargs)
 
     monkeypatch.setattr(app.state.redis, "set", broken_set)
     response = ask(TestClient(app))

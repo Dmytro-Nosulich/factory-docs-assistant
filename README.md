@@ -93,6 +93,20 @@ These answers are never cached:
 
 There is no lock between misses: if the same new question arrives twice at once, both requests run the agent.
 
+**Limits per key.** Each key in `[api.keys.<name>]` has a request limit and a daily budget. Both are kept in Redis, so every API process (and the background worker, later in stage 4) counts the same numbers. Only the routes that ask the agent count: `/v1/ask` and `/v1/ask/stream`. Feedback and the ticket routes do not.
+
+| Reply | When | `Retry-After` |
+|---|---|---|
+| 429 `rate_limited` | more than `requests_per_minute` requests in the current clock minute | seconds until the minute ends |
+| 429 `daily_budget_exhausted` | the key has already spent `daily_usd` today (UTC) | seconds until midnight UTC |
+| 503 `budget_exhausted` | the whole service has spent `[api] stop_at_usd` ($5, the stage 4 budget) | none: the operator must raise it |
+
+- A cache hit uses one request of the minute but costs $0.
+- A request that fails the checks (401, 422) does not count. A refused request (429) does.
+- The cost of a request is known only when it ends, so it is added afterwards, and the next request checks it. So requests that run at the same time can go over `daily_usd`, each by at most one request's `[agent] max_usd` ($0.02). A model error and a cancelled stream still count what their finished model calls cost.
+- The minute is a fixed window, so a key can send up to twice its limit in 60 s across the boundary between two minutes. A sliding window would prevent that, but it needs more Redis bookkeeping per key.
+- The service total starts from the logs in `results/service/` when Redis has no total yet, for example after Redis lost its data.
+
 In the first live run (2026-12-10), the Borvida flash point question took 3.17 s and $0.0014 as a miss, and 0.003 s and $0 as a hit. The same question in other case and spacing was a hit too, and with a `session_id` it was a `bypass`. To see the header, add `-i` to the `curl` command above.
 
 Most of the code was written with a coding agent (Claude Code). [REFLECTION.md](REFLECTION.md) describes how it was used and how its code was checked. Its instructions are in this repo, in `.claude/CLAUDE.md` and `.claude/docs/`.

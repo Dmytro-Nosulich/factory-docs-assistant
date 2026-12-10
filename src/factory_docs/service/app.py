@@ -4,8 +4,7 @@
 at import time. `create_app` reads config.toml and the API keys (cheap); the lifespan opens the
 heavy parts once for the whole process (decision 32): the async model client (one
 `httpx.AsyncClient`) and the retriever (the embedding and reranker models load in a worker
-thread, so the event loop is not blocked meanwhile). It also reads what results/service/ has cost
-so far, for the stage 4 guard (decision 42). Every request then shares them.
+thread, so the event loop is not blocked meanwhile). Every request then shares them.
 
 Routes:
 - `POST /v1/ask` (X-API-Key): one agent request, `agent_request.ask_agent` as `make agent` runs
@@ -22,19 +21,24 @@ Routes:
     model call and saves a small `agent_trace_cached`; a miss runs the agent and stores the
     answer when `not_cacheable` allows it. `X-Cache` says hit, miss or bypass (a session turn,
     or the cache is off);
+  - S4-09: after the checks and before the cache, the key's rate limit, its daily budget and
+    the stage 4 guard are checked in Redis (service.quota): 429 `rate_limited` or
+    `daily_budget_exhausted`, or 503 `budget_exhausted`, each with `Retry-After`. A cache hit
+    uses a rate slot but costs nothing; the real cost of a run is added once it is done;
 - `POST /v1/ask/stream` (X-API-Key, S4-06): the same request, answered as server-sent events
   (`step`, `tool`, `token`, then one `done` or `error`; service.streaming). The checks before
-  the agent runs (key, schema, length, guard, index) are still plain HTTP errors; after the 200
-  a failure is an `error` event with the same envelope. A client that disconnects cancels the
-  request, and a small trace of what it did and cost is saved. A cache hit is one `done` event;
+  the agent runs (key, schema, length, limits, budgets, index) are still plain HTTP errors;
+  after the 200 a failure is an `error` event with the same envelope. A client that disconnects
+  cancels the request, and a small trace of what it did and cost is saved. A cache hit is one
+  `done` event;
 - `POST /v1/feedback` (S4-07): rate an earlier answer of this key (a session turn or a trace),
   as `make feedback` does; a down rating becomes a correction in the key's long-term memory;
 - `GET /v1/actions/{id}`, `POST /v1/actions/{id}/confirm` and `/reject` (S4-07, decision 39):
   the user's decision on a pending review ticket; only confirm writes it;
 - `GET /healthz`: the process is up (no checks);
 - `GET /readyz`: the lifespan finished, the index is open, the registry file exists, the model key
-  is set, the guard is not reached and Redis answers a PING; 503 with each check when one fails.
-  No model call.
+  is set, the guard total in Redis is under its limit and Redis answers a PING; 503 with each
+  check when one fails. No model call.
 
 Every response carries `X-Trace-Id` (decision 36); a failure is the envelope of
 factory_docs.service.errors. A model failure is not raised by the agent loop: the run ends with
@@ -68,7 +72,7 @@ from redis.exceptions import RedisError
 from starlette.datastructures import MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from factory_docs.agent import AgentRun, Limits, logs_under, save_trace, spent_in
+from factory_docs.agent import AgentRun, Limits, save_trace
 from factory_docs.agent_request import RequestOptions, RequestResult, ask_agent, mcp_connection
 from factory_docs.clients import make_async_client
 from factory_docs.config import ROOT, Config, load_config, load_env
@@ -101,6 +105,7 @@ from factory_docs.service.errors import (
     add_error_handlers,
 )
 from factory_docs.service.output_checks import output_checks
+from factory_docs.service.quota import Guard, Quota
 from factory_docs.service.schemas import (
     ActionResponse,
     AskRequest,
@@ -129,9 +134,9 @@ CACHE_HEADER = "X-Cache"
 @dataclass
 class Services:
     """What every request shares: config and keys from `create_app`, the rest from the lifespan.
-    spent_usd: what results/service/ cost at startup plus every request since (the stage 4
-    guard). A single process: S4-09 moves spending into Redis for the API and the worker.
-    index_build: the hash of the opened index's build record (S4-08; None: no cache)."""
+    index_build: the hash of the opened index's build record (S4-08; None: no cache). clock:
+    the time the rate limit and the daily budget go by (S4-09; tests move it). What the service
+    has spent is in Redis (service.quota), shared with the worker."""
 
     config: Config
     keys: KeyRing
@@ -141,7 +146,7 @@ class Services:
     index_error: str | None = None
     index_build: str | None = None
     ready: bool = False
-    spent_usd: float = 0.0
+    clock: Callable[[], float] = time.time
 
     def path(self, value: str) -> Path:
         """An `[api]` path from the repo root (an absolute path stays as it is)."""
@@ -189,8 +194,6 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             log.warning("index not ready: %s", e)
         else:
             services.index_build = await asyncio.to_thread(index_build_id, config)
-        results = services.path(config.api.results_dir)
-        services.spent_usd = await asyncio.to_thread(lambda: spent_in(logs_under(results)))
         services.redis = open_redis(config)  # connects on first use; /readyz pings it
         stack.push_async_callback(services.redis.aclose)
         services.ready = True
@@ -257,6 +260,7 @@ def create_app(config: Config | None = None, api_keys: dict[str, str] | None = N
             404: {"model": ErrorBody},
             409: {"model": ErrorBody},
             422: {"model": ErrorBody},
+            429: {"model": ErrorBody},
             500: {"model": ErrorBody},
             503: {"model": ErrorBody},
         },
@@ -287,13 +291,14 @@ def add_routes(app: FastAPI) -> None:
     async def readyz(services: ServicesDep, request: Request):
         config = services.config
         redis = get_override(request, get_redis, services.redis)
+        redis_ok = await redis_up(redis)
         checks = {
             "started": services.ready,
             "index": services.retriever is not None,
             "registry": services.path(config.registry.database).exists(),
             "model_key": bool(os.environ.get("OPENROUTER_API_KEY")),
-            "budget": services.spent_usd < config.api.stop_at_usd,
-            "redis": await redis_up(redis),
+            "budget": redis_ok and await under_guard(services, redis),
+            "redis": redis_ok,
         }
         ok = all(checks.values())
         body = Health(status="ok" if ok else "not_ready", checks=checks)
@@ -315,6 +320,8 @@ def add_routes(app: FastAPI) -> None:
         trace_id = request.state.trace_id
         started = time.perf_counter()
         check_request(body, services)
+        quota = quota_for(services, redis, caller)
+        await quota.admit()
         lookup = await cache_lookup(services, redis, caller, body.question, body.session_id)
         response.headers[CACHE_HEADER] = lookup.status
         if lookup.answer is not None:
@@ -326,7 +333,7 @@ def add_routes(app: FastAPI) -> None:
             except McpStartError as e:
                 raise mcp_error(e, config, trace_id) from e
         run = result.run
-        services.spent_usd += run.cost_usd
+        await charge(quota, run.cost_usd, trace_id)
         if (error := run_error(run, config, trace_id)) is not None:
             raise error
         await cache_store(services, redis, lookup, result, trace_id)
@@ -359,6 +366,8 @@ def add_routes(app: FastAPI) -> None:
         trace_id = request.state.trace_id
         started = time.perf_counter()
         check_request(body, services)  # before the 200: these are plain HTTP errors
+        quota = quota_for(services, redis, caller)
+        await quota.admit()
         lookup = await cache_lookup(services, redis, caller, body.question, body.session_id)
         headers = SSE_HEADERS | {CACHE_HEADER: lookup.status}
         if lookup.answer is not None:
@@ -380,15 +389,17 @@ def add_routes(app: FastAPI) -> None:
                 result = await ask_agent(
                     body.question, config, client, retriever, opts, connect, on_event
                 )
+                # Charged in the task, so it counts even if the client leaves after the run.
+                await charge(quota, result.run.cost_usd, trace_id)
                 await cache_store(services, redis, lookup, result, trace_id)
                 return result
             finally:
                 if lock is not None:
                     await lock.release()
 
-        def finish(result, error: BaseException | None, tally: Tally) -> tuple[str, dict]:
+        async def finish(result, error: BaseException | None, tally: Tally) -> tuple[str, dict]:
             if error is not None:
-                services.spent_usd += tally.cost_usd
+                await charge(quota, tally.cost_usd, trace_id)
                 if isinstance(error, McpStartError):
                     api_error = mcp_error(error, config, trace_id)
                 elif isinstance(error, RedisError):
@@ -402,15 +413,14 @@ def add_routes(app: FastAPI) -> None:
                     save_stopped(services, opts, body.question, trace_id, tally, "internal_error")
                     api_error = ApiError(500, "internal_error", INTERNAL_MESSAGE)
                 return "error", error_event(api_error, trace_id)
-            run_ = result.run
-            services.spent_usd += run_.cost_usd
+            run_ = result.run  # its cost was charged in run()
             if (api_error := run_error(run_, config, trace_id)) is not None:
                 return "error", error_event(api_error, trace_id)
             return "done", answer_of(result, trace_id, body.session_id).model_dump()
 
-        def stopped(tally: Tally) -> None:
-            services.spent_usd += tally.cost_usd
+        async def stopped(tally: Tally) -> None:
             path = save_stopped(services, opts, body.question, trace_id, tally, "cancelled")
+            await charge(quota, tally.cost_usd, trace_id)
             log.warning(
                 "client disconnected, request cancelled, trace_id=%s, cost so far $%.6f, %s",
                 trace_id,
@@ -501,8 +511,8 @@ def add_routes(app: FastAPI) -> None:
 
 def check_request(body: AskRequest, services: Services) -> None:
     """The checks a request passes before the agent runs (the schema has already passed):
-    the question's length (`[api] max_question_chars`), the request's limits (never above the
-    `[agent]` limits, S4-07) and the stage 4 guard."""
+    the question's length (`[api] max_question_chars`) and the request's limits (never above
+    the `[agent]` limits, S4-07). The budgets and the rate limit are in Redis (`quota_for`)."""
     config = services.config
     limit = config.api.max_question_chars
     if len(body.question) > limit:
@@ -515,9 +525,6 @@ def check_request(body: AskRequest, services: Services) -> None:
     if details := limits_above_config(body.limits, Limits.from_config(config)):
         message = "A request may lower the server's limits, never raise them; see details."
         raise ApiError(422, "invalid_request", message, details)
-    if services.spent_usd >= config.api.stop_at_usd:
-        message = "The service has reached its spending limit; the operator must raise it."
-        raise ApiError(503, "budget_exhausted", message)
 
 
 def limits_above_config(limits: LimitsIn | None, server: Limits) -> list[dict]:
@@ -538,6 +545,41 @@ def limits_above_config(limits: LimitsIn | None, server: Limits) -> list[dict]:
 def request_limits(config: Config, limits: LimitsIn | None) -> Limits:
     server = Limits.from_config(config)
     return server.with_overrides(**limits.model_dump()) if limits else server
+
+
+def guard_for(services: Services, redis: Redis) -> Guard:
+    """The stage 4 guard (decision 42) over Redis, seeded from `[api] results_dir`."""
+    api = services.config.api
+    return Guard(redis, api.stop_at_usd, services.path(api.results_dir))
+
+
+def quota_for(services: Services, redis: Redis, caller: Caller) -> Quota:
+    """The key's rate limit and daily budget, and the guard (S4-09)."""
+    api = services.config.api
+    return Quota(
+        redis,
+        caller.name,
+        api.keys[caller.name],
+        guard_for(services, redis),
+        services.clock,
+    )
+
+
+async def charge(quota: Quota, cost_usd: float, trace_id: str) -> None:
+    """Add a request's cost to the key's day and the guard. A Redis failure is logged only:
+    the answer is paid for and still goes out (that cost is then missing from Redis; the guard
+    counts it again when it is next seeded from the logs)."""
+    try:
+        await quota.charge(cost_usd)
+    except RedisError as e:
+        log.warning("cost not counted, Redis failed, trace_id=%s, $%.6f: %r", trace_id, cost_usd, e)
+
+
+async def under_guard(services: Services, redis: Redis) -> bool:
+    try:
+        return not await guard_for(services, redis).reached()
+    except (RedisError, OSError):
+        return False
 
 
 def memory_for(services: Services, redis: Redis, caller: Caller) -> RedisMemory:
