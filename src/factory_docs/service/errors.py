@@ -21,6 +21,7 @@ log = logging.getLogger("factory_docs.service")
 
 TRACE_HEADER = "X-Trace-Id"
 HTTP_CODES = {404: "not_found", 405: "method_not_allowed"}
+INTERNAL_MESSAGE = "Something went wrong on our side; quote the trace_id."
 
 
 class ApiError(Exception):
@@ -99,9 +100,7 @@ async def internal_error(request: Request, exc: Exception) -> JSONResponse:
         trace_id_of(request),
         exc_info=(type(exc), exc, exc.__traceback__),
     )
-    return error_response(
-        request, 500, "internal_error", "Something went wrong on our side; quote the trace_id."
-    )
+    return error_response(request, 500, "internal_error", INTERNAL_MESSAGE)
 
 
 def add_error_handlers(app: FastAPI) -> None:

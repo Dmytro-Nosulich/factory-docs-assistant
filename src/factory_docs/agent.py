@@ -64,10 +64,11 @@ Async, S4-04 (decision 32): `run_agent` is a coroutine on an async client (`Asyn
 and an async tool registry, so one event loop serves many requests; the CLI and the task runner
 call it through `asyncio.run`. `on_event` (for the service's stream, S4-06) gets an `AgentEvent`
 for every model call (`step`), every tool result (`tool`: name, status and duration, never the
-content) and every text piece of a reply (`token`). Only with `on_event` is the reply streamed;
-without it the request is the stage 3 one (user's choice, 2026-12-10). Tokens are provisional:
-a tool step can stream text before its tool calls, and a failed citation check can replace the
-answer, so the checked answer is `AgentRun.answer`, not the joined tokens.
+content), every text piece of a reply (`token`) and the tokens and cost of every model call that
+returned (`usage`, S4-06: the service counts a cancelled request with it). Only with `on_event` is
+the reply streamed; without it the request is the stage 3 one (user's choice, 2026-12-10). Tokens
+are provisional: a tool step can stream text before its tool calls, and a failed citation check
+can replace the answer, so the checked answer is `AgentRun.answer`, not the joined tokens.
 
 Every request writes a trace (results/agent/traces/<UTC time>.json, gitignored): the model,
 prompt and tool description versions, the limits, each model call (tokens, cost, timing, the
@@ -116,7 +117,7 @@ StopReason = Literal[
 LIMIT_REASONS = ("max_steps", "max_tokens", "max_usd", "request_timeout")
 CitationStatus = Literal["none", "ok", "repaired", "failed", "not_checked"]
 StepKind = Literal["tool_step", "wrap_up", "repair"]
-EventKind = Literal["step", "tool", "token"]
+EventKind = Literal["step", "tool", "token", "usage"]
 
 STOP_NOTE = (
     "Stop: this request has reached {limit}. Do not call any more tools. Answer now from the "
@@ -140,7 +141,8 @@ class AgentEvent:
     """What `run_agent` reports to `on_event` while it runs (S4-04; module docstring).
 
     step: the model call it belongs to (1-based, as in the trace). data: `step` {"kind"};
-    `tool` {"name", "status", "duration_s"}; `token` {"kind", "text"}."""
+    `tool` {"name", "status", "duration_s"}; `token` {"kind", "text"}; `usage` {"kind",
+    "tokens", "cost_usd", "ttft_s"} after a model call that returned (S4-06)."""
 
     kind: EventKind
     step: int
@@ -437,9 +439,18 @@ async def run_agent(
         async def on_token(text: str) -> None:
             await on_event(AgentEvent("token", step_no, {"kind": kind, "text": text}))
 
-        return await client.chat_with_tools(
+        turn = await client.chat_with_tools(
             messages, specs, **choice, stream=True, on_token=on_token
         )
+        r = turn.response
+        usage = {
+            "kind": kind,
+            "tokens": (r.prompt_tokens or 0) + (r.completion_tokens or 0),
+            "cost_usd": response_cost(r, prices),
+            "ttft_s": r.ttft_s,
+        }
+        await on_event(AgentEvent("usage", step_no, usage))
+        return turn
 
     def count(turn: ToolTurn) -> float:
         nonlocal used_tokens, used_usd, history_tokens, new_since

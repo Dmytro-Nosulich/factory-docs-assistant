@@ -12,7 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from factory_docs.agent import AgentEvent, Limits, Prices, run_agent
 from factory_docs.faults import parse_faults, with_faults
-from factory_docs.models import ToolCall
+from factory_docs.models import ModelCallError, ToolCall
 from factory_docs.tools import ServiceUnavailable, Tool, ToolRegistry, load_tool_description
 
 pytestmark = pytest.mark.anyio
@@ -111,14 +111,16 @@ async def test_events_report_steps_tools_and_streamed_tokens(describe):
     with ToolRegistry([search_tool(describe, safe=True)], timeout_s=5) as registry:
         run = await run_agent("Q?", client, registry, PROMPT, WIDE, PRICES, on_event=on_event)
 
-    assert [(e.kind, e.step) for e in events[:4]] == [
+    assert [(e.kind, e.step) for e in events[:5]] == [
         ("step", 1),
+        ("usage", 1),
         ("tool", 1),
         ("step", 2),
         ("token", 2),
     ]
+    assert events[-1].kind == "usage" and events[-1].step == 2
     assert events[0].data == {"kind": "tool_step"}
-    tool = events[1].data
+    tool = events[2].data
     assert (tool["name"], tool["status"]) == ("search", "ok") and tool["duration_s"] >= 0
     assert "content" not in tool  # no document text in an event
     tokens = [e for e in events if e.kind == "token"]
@@ -126,6 +128,43 @@ async def test_events_report_steps_tools_and_streamed_tokens(describe):
     assert "".join(e.data["text"] for e in tokens) == run.answer
     assert client.streams == [True, True]
     assert run.trace["steps"][1]["call"]["content"] == run.answer
+
+
+async def test_usage_events_carry_the_tokens_and_cost_of_each_model_call(describe):
+    events: list[AgentEvent] = []
+
+    async def on_event(event: AgentEvent) -> None:
+        events.append(event)
+
+    client = ScriptedClient(
+        [tool_turn(search_call(), cost_usd=0.002), text_turn("Done.", cost_usd=0.003)]
+    )
+    with ToolRegistry([search_tool(describe, safe=True)], timeout_s=5) as registry:
+        run = await run_agent("Q?", client, registry, PROMPT, WIDE, PRICES, on_event=on_event)
+
+    usage = [e for e in events if e.kind == "usage"]
+    calls = [s["call"] for s in run.trace["steps"]]
+    assert [e.step for e in usage] == [1, 2]
+    assert [e.data["kind"] for e in usage] == ["tool_step", "tool_step"]
+    assert [e.data["cost_usd"] for e in usage] == pytest.approx([0.002, 0.003])
+    assert sum(e.data["tokens"] for e in usage) == run.tokens
+    assert sum(e.data["cost_usd"] for e in usage) == pytest.approx(run.cost_usd)
+    assert [e.data["tokens"] for e in usage] == [
+        c["prompt_tokens"] + c["completion_tokens"] for c in calls
+    ]
+
+
+async def test_a_model_call_that_fails_sends_no_usage_event(describe):
+    events: list[AgentEvent] = []
+
+    async def on_event(event: AgentEvent) -> None:
+        events.append(event)
+
+    client = ScriptedClient([ModelCallError("HTTP 503", 503, 3)])
+    with ToolRegistry([search_tool(describe, safe=True)], timeout_s=5) as registry:
+        run = await run_agent("Q?", client, registry, PROMPT, WIDE, PRICES, on_event=on_event)
+    assert run.stop_reason == "model_error"
+    assert [e.kind for e in events] == ["step"]
 
 
 async def test_without_on_event_the_reply_is_not_streamed(describe):

@@ -227,7 +227,40 @@ Decisions 31-43 are in `docs/PROJECT.md`. The user chose 32, 34, 35, 36 and 37 o
     - an exception handler, so no raw 500 reaches the client;
     - `make serve`.
   - Done when: `TestClient` tests with `dependency_overrides` (a scripted model, no network) show 200, 401, 422 on a bad request, and a structured 503 on a model error.
-- [ ] **S4-06 SSE stream** (Claude).
+- [x] **S4-06 SSE stream** (Claude). DONE 2026-12-10.
+  - User's choices:
+    - A request cancelled by a disconnect leaves a small trace: the steps, the tools, and the tokens and cost of the model calls that finished. The stage 4 guard counts it.
+    - The output checks are a seam now (`service/output_checks.py`: the citation status, the flag line, and `blocked`, which is always false for now). S4-13 adds the canary and action checks there.
+  - `POST /v1/ask/stream` (`service/streaming.py`):
+    - the agent runs as a task, and its events go through a queue to `step`, `tool` and `token` events;
+    - then exactly one `done` (the `AskResponse` body) or `error` (the error envelope plus `retry_after_s`).
+  - The checks before the stream starts stay plain HTTP errors: key, schema, length, guard and index.
+  - Errors after the 200:
+    - `model_unavailable`;
+    - `tool_unavailable`;
+    - `internal_error`, with no traceback and a stopped trace.
+  - Agent: a `usage` event after every model call that returns (tokens, cost, TTFT). It is sent only with `on_event`, so stage 3 runs are unchanged, and the client never sees it. The service tallies it for a stopped request.
+  - Both routes carry `guardrails`. The shared helpers are `check_request`, `request_options`, `run_error` and `answer_of`.
+  - Disconnect: Starlette (ASGI spec 2.3 from uvicorn) cancels the generator. Its `finally` then:
+    - cancels the agent task and waits up to 10 s, shielded, for its cleanup;
+    - writes `agent_trace_stopped` with `stop_reason: cancelled`;
+    - adds the cost to the guard.
+    A search already running in its worker thread finishes first, and it holds the retriever's thread lock until then.
+  - Tests:
+    - `tests/test_service_stream.py`, 15 tests: the event sequence, a repair, failed citations, errors before and after the 200, and a raw-ASGI disconnect that cancels a hanging model call and saves its cost;
+    - 2 usage tests in `tests/test_agent_async.py`.
+  - `make test` (2180) and `make lint` pass.
+  - First live run (`make serve` with a throwaway key in the environment, `.env` unchanged), all as planned, $0.0021 in total:
+    - Borvida flash point with `curl -N`:
+      - `step` at 0.36 s, then the first `token` at 1.35 s; this is text the model wrote before its tool call;
+      - `lookup_product` at 1.59 s;
+      - the answer tokens from 2.52 s;
+      - `done` at 3.40 s: −17 °C `[D003]`, citations `ok`, 2 model calls, $0.0014.
+    - Disconnect with `curl --max-time 2` on a glove question:
+      - the server logged "client disconnected, request cancelled";
+      - the stopped trace has 1 model call ($0.00069) and `lookup_product`;
+      - no MCP server process was left, and `/readyz` stayed 200.
+    - No key on the stream route: 401 JSON.
   - Work:
     - `POST /v1/ask/stream` sends the events `step`, `tool`, `token`, `done` and `error`. `done` carries the checked answer, the citation status and flag line, the `trace_id`, the cost and the stop reason;
     - the output guardrails run on the full text, and `done` carries their result;

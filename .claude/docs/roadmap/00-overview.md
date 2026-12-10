@@ -62,7 +62,13 @@ S4-05 (FastAPI app, schemas and auth) done 2026-12-10:
 - Tests: `tests/test_service.py`, 42 tests with no network. `make test` (2163) and `make lint` pass.
 - First live run: 200 for the Borvida flash point ($0.0013, 2.2 s), plus 401, 422 and both probes.
 
-Next: S4-06 (SSE stream).
+S4-06 (SSE stream) done 2026-12-10:
+- `POST /v1/ask/stream` sends `step`, `tool` and `token` events, then one `done` (the checked answer with `guardrails`) or `error`. The checks before the stream starts stay plain HTTP errors.
+- A client disconnect cancels the request and saves a small stopped trace with the cost so far (user's choice). The output checks are a seam that S4-13 fills (user's choice).
+- `make test` (2180) and `make lint` pass.
+- First live run: tokens from 1.35 s and `done` at 3.40 s ($0.0014). A disconnect after 2 s left a cancelled trace ($0.00069) and no MCP process.
+
+Next: S4-07 (sessions, memory and actions through the API).
 
 ## Stage 3 history (2026-12-01)
 Stage 3 is SUBMITTED (S3-19, 2026-12-01). The assignment (Homework 3, "Agent System", 40 points; deadline 02.12 at 23:59, checkpoint already passed) was read in Chrome and summarized in `course-materials/Stage3/homework-3-summary.md`.

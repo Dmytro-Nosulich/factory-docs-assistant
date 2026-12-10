@@ -11,7 +11,12 @@ Routes:
 - `POST /v1/ask` (X-API-Key): one agent request, `agent_request.ask_agent` as `make agent` runs
   it, with the key's groups, no ticket writes (the `AlwaysNo` policy until S4-07 adds `defer`), a
   memory dir per key under `[api] memory_dir`, and a trace in `[api] traces_dir` named after the
-  request's trace ID;
+  request's trace ID. The reply carries the output checks (service.output_checks, S4-06);
+- `POST /v1/ask/stream` (X-API-Key, S4-06): the same request, answered as server-sent events
+  (`step`, `tool`, `token`, then one `done` or `error`; service.streaming). The checks before
+  the agent runs (key, schema, length, guard, index) are still plain HTTP errors; after the 200
+  a failure is an `error` event with the same envelope. A client that disconnects cancels the
+  request, and a small trace of what it did and cost is saved;
 - `GET /healthz`: the process is up (no checks);
 - `GET /readyz`: the lifespan finished, the index is open, the registry file exists, the model key
   is set and the guard is not reached; 503 with each check when one fails. No model call.
@@ -33,16 +38,17 @@ import os
 from collections.abc import AsyncIterator, Callable, Sequence
 from contextlib import AbstractAsyncContextManager, AsyncExitStack, asynccontextmanager
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated
 from uuid import uuid4
 
 from fastapi import Depends, FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from starlette.datastructures import MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from factory_docs.agent import Limits, logs_under, spent_in
+from factory_docs.agent import AgentRun, Limits, logs_under, save_trace, spent_in
 from factory_docs.agent_request import RequestOptions, ask_agent, mcp_connection
 from factory_docs.clients import make_async_client
 from factory_docs.config import ROOT, Config, load_config, load_env
@@ -50,8 +56,22 @@ from factory_docs.mcp_client import McpStartError
 from factory_docs.retriever import IndexNotReady, Retriever, open_retriever
 from factory_docs.review_tickets import AlwaysNo
 from factory_docs.service.auth import ENV_NAME, Caller, KeyRing, parse_api_keys, require_key
-from factory_docs.service.errors import TRACE_HEADER, ApiError, add_error_handlers
-from factory_docs.service.schemas import AskRequest, AskResponse, ErrorBody, Health
+from factory_docs.service.errors import (
+    INTERNAL_MESSAGE,
+    TRACE_HEADER,
+    ApiError,
+    add_error_handlers,
+)
+from factory_docs.service.output_checks import output_checks
+from factory_docs.service.schemas import (
+    AskRequest,
+    AskResponse,
+    ErrorBody,
+    ErrorDetail,
+    Health,
+    StreamError,
+)
+from factory_docs.service.streaming import SSE_HEADERS, Tally, event_stream
 
 log = logging.getLogger("factory_docs.service")
 
@@ -210,46 +230,182 @@ def add_routes(app: FastAPI) -> None:
     ) -> AskResponse:
         config = services.config
         trace_id = request.state.trace_id
-        limit = config.api.max_question_chars
-        if len(body.question) > limit:
-            detail = {
-                "loc": ["body", "question"],
-                "msg": f"String should have at most {limit} characters",
-                "type": "string_too_long",
-            }
-            raise ApiError(422, "invalid_request", "The question is too long.", [detail])
-        if services.spent_usd >= config.api.stop_at_usd:
-            message = "The service has reached its spending limit; the operator must raise it."
-            raise ApiError(503, "budget_exhausted", message)
-        opts = RequestOptions(
-            limits=Limits.from_config(config),
-            confirm=AlwaysNo(),
-            groups=caller.groups,
-            memory_dir=services.path(config.api.memory_dir) / caller.name,
-            outbox=services.path(config.api.outbox),
-            traces_dir=services.path(config.api.traces_dir),
-            trace_name=trace_id,
-        )
+        check_request(body, services)
+        opts = request_options(services, caller, trace_id)
         try:
             result = await ask_agent(body.question, config, client, retriever, opts, connect)
         except McpStartError as e:
-            log.error("MCP server did not start, trace_id=%s: %s", trace_id, e)
-            message = "A tool service did not start; try again later."
-            raise ApiError(503, "tool_unavailable", message, None, config.api.retry_after_s) from e
+            raise mcp_error(e, config, trace_id) from e
         run = result.run
         services.spent_usd += run.cost_usd
-        if run.stop_reason == "model_error":
-            log.warning("model error, trace_id=%s: %s", trace_id, run.trace.get("error"))
-            message = "The model service is unavailable; try again later."
-            raise ApiError(503, "model_unavailable", message, None, config.api.retry_after_s)
-        return AskResponse(
-            trace_id=trace_id,
-            answer=run.answer,
-            stop_reason=run.stop_reason,
-            partial=run.partial,
-            citations=run.citations,
-            model_calls=run.model_calls,
-            tokens=run.tokens,
-            cost_usd=round(run.cost_usd, 8),
-            elapsed_s=run.elapsed_s,
+        if (error := run_error(run, config, trace_id)) is not None:
+            raise error
+        return answer_of(run, trace_id)
+
+    @app.post(
+        "/v1/ask/stream",
+        response_class=StreamingResponse,
+        responses={
+            200: {
+                "description": (
+                    "Server-sent events: step, tool and token while the agent works, then one "
+                    "done (the AskResponse body) or error (the StreamError body)."
+                ),
+                "content": {"text/event-stream": {"schema": {"type": "string"}}},
+            }
+        },
+    )
+    async def ask_stream(
+        body: AskRequest,
+        request: Request,
+        caller: Annotated[Caller, Depends(require_key)],
+        services: ServicesDep,
+        client: Annotated[object, Depends(get_model_client)],
+        retriever: Annotated[Retriever | None, Depends(get_retriever)],
+        connect: Annotated[ConnectMcp, Depends(get_mcp_connect)],
+    ) -> StreamingResponse:
+        config = services.config
+        trace_id = request.state.trace_id
+        check_request(body, services)  # before the 200: these are plain HTTP errors
+        opts = request_options(services, caller, trace_id)
+
+        async def run(on_event):
+            return await ask_agent(
+                body.question, config, client, retriever, opts, connect, on_event
+            )
+
+        def finish(result, error: BaseException | None, tally: Tally) -> tuple[str, dict]:
+            if error is not None:
+                services.spent_usd += tally.cost_usd
+                if isinstance(error, McpStartError):
+                    api_error = mcp_error(error, config, trace_id)
+                else:
+                    log.error(
+                        "unhandled error in a stream, trace_id=%s",
+                        trace_id,
+                        exc_info=(type(error), error, error.__traceback__),
+                    )
+                    save_stopped(services, opts, body.question, trace_id, tally, "internal_error")
+                    api_error = ApiError(500, "internal_error", INTERNAL_MESSAGE)
+                return "error", error_event(api_error, trace_id)
+            run_ = result.run
+            services.spent_usd += run_.cost_usd
+            if (api_error := run_error(run_, config, trace_id)) is not None:
+                return "error", error_event(api_error, trace_id)
+            return "done", answer_of(run_, trace_id).model_dump()
+
+        def stopped(tally: Tally) -> None:
+            services.spent_usd += tally.cost_usd
+            path = save_stopped(services, opts, body.question, trace_id, tally, "cancelled")
+            log.warning(
+                "client disconnected, request cancelled, trace_id=%s, cost so far $%.6f, %s",
+                trace_id,
+                tally.cost_usd,
+                path.name,
+            )
+
+        return StreamingResponse(
+            event_stream(run, finish, stopped),
+            media_type="text/event-stream",
+            headers=SSE_HEADERS,
         )
+
+
+def check_request(body: AskRequest, services: Services) -> None:
+    """The checks a request passes before the agent runs (the schema has already passed):
+    the question's length (`[api] max_question_chars`) and the stage 4 guard."""
+    config = services.config
+    limit = config.api.max_question_chars
+    if len(body.question) > limit:
+        detail = {
+            "loc": ["body", "question"],
+            "msg": f"String should have at most {limit} characters",
+            "type": "string_too_long",
+        }
+        raise ApiError(422, "invalid_request", "The question is too long.", [detail])
+    if services.spent_usd >= config.api.stop_at_usd:
+        message = "The service has reached its spending limit; the operator must raise it."
+        raise ApiError(503, "budget_exhausted", message)
+
+
+def request_options(services: Services, caller: Caller, trace_id: str) -> RequestOptions:
+    """One API request as `ask_agent` runs it: the key's groups, no ticket writes (`AlwaysNo`
+    until S4-07 adds `defer`), a memory dir per key, the trace named after the trace ID."""
+    config = services.config
+    return RequestOptions(
+        limits=Limits.from_config(config),
+        confirm=AlwaysNo(),
+        groups=caller.groups,
+        memory_dir=services.path(config.api.memory_dir) / caller.name,
+        outbox=services.path(config.api.outbox),
+        traces_dir=services.path(config.api.traces_dir),
+        trace_name=trace_id,
+    )
+
+
+def mcp_error(error: McpStartError, config: Config, trace_id: str) -> ApiError:
+    log.error("MCP server did not start, trace_id=%s: %s", trace_id, error)
+    message = "A tool service did not start; try again later."
+    return ApiError(503, "tool_unavailable", message, None, config.api.retry_after_s)
+
+
+def run_error(run: AgentRun, config: Config, trace_id: str) -> ApiError | None:
+    """The error a finished run is reported as, or None: a model failure is 503 (decision 40
+    adds a fallback model before this point, S4-15)."""
+    if run.stop_reason != "model_error":
+        return None
+    log.warning("model error, trace_id=%s: %s", trace_id, run.trace.get("error"))
+    message = "The model service is unavailable; try again later."
+    return ApiError(503, "model_unavailable", message, None, config.api.retry_after_s)
+
+
+def answer_of(run: AgentRun, trace_id: str) -> AskResponse:
+    return AskResponse(
+        trace_id=trace_id,
+        answer=run.answer,
+        stop_reason=run.stop_reason,
+        partial=run.partial,
+        citations=run.citations,
+        guardrails=output_checks(run),
+        model_calls=run.model_calls,
+        tokens=run.tokens,
+        cost_usd=round(run.cost_usd, 8),
+        elapsed_s=run.elapsed_s,
+    )
+
+
+def error_event(error: ApiError, trace_id: str) -> dict:
+    """The data of a stream's `error` event: the same envelope as an HTTP error."""
+    body = StreamError(
+        error=ErrorDetail(code=error.code, message=error.message, details=error.details),
+        trace_id=trace_id,
+        retry_after_s=error.retry_after_s,
+    )
+    return body.model_dump()
+
+
+def save_stopped(
+    services: Services,
+    opts: RequestOptions,
+    question: str,
+    trace_id: str,
+    tally: Tally,
+    stop_reason: str,
+) -> Path:
+    """A small trace for a streamed request that did not finish (cancelled by a disconnect, or
+    an unexpected error): what its events showed. The stage 4 guard counts its totals.cost_usd
+    (agent.record_spent)."""
+    config = services.config
+    trace = {
+        "kind": "agent_trace_stopped",
+        "trace_id": trace_id,
+        "saved_at": datetime.now(UTC).isoformat(timespec="seconds"),
+        "question": question,
+        "model": config.agent.model,
+        "caller_groups": list(opts.groups or ()),
+        "stop_reason": stop_reason,
+        "steps": tally.steps,
+        "totals": tally.totals(),
+        "note": "Built from the stream's events; a model call cut off mid-stream has no usage.",
+    }
+    return save_trace(trace, opts.traces_dir, trace_id)

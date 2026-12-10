@@ -25,7 +25,33 @@ curl -s -X POST http://127.0.0.1:8000/v1/ask -H "X-API-Key: $KEY" \
   -H 'Content-Type: application/json' -d '{"question": "What is the flash point of Borvida acetone?"}'
 ```
 
-The reply is JSON with the answer, its citation status, the cost and a `trace_id`. A missing key gives 401, and a bad request gives 422. When the model service is down, the reply is 503 with `Retry-After`. Every error has the same JSON shape.
+The reply is JSON with the answer, its citation status, the output checks (`guardrails`), the cost and a `trace_id`. A missing key gives 401, and a bad request gives 422. When the model service is down, the reply is 503 with `Retry-After`. Every error has the same JSON shape.
+
+To watch the answer arrive token by token, ask the stream route. `-N` turns off curl's buffering:
+
+```bash
+curl -N -X POST http://127.0.0.1:8000/v1/ask/stream -H "X-API-Key: $KEY" \
+  -H 'Content-Type: application/json' -d '{"question": "What is the flash point of Borvida acetone?"}'
+```
+
+The reply is a stream of server-sent events. Here is a shortened excerpt from the first live run (2026-12-10), with the seconds since the request on the left:
+
+```text
+0.36s event: step   data: {"step": 1, "kind": "tool_step"}
+1.35s event: token  data: {"step": 1, "kind": "tool_step", "text": "I'll look up the regist"}
+1.59s event: tool   data: {"step": 1, "name": "lookup_product", "status": "ok", "duration_s": 0.018}
+1.59s event: step   data: {"step": 2, "kind": "tool_step"}
+2.52s event: token  data: {"step": 2, "kind": "tool_step", "text": "The fl"}
+2.56s event: token  data: {"step": 2, "kind": "tool_step", "text": "ash point of Borvida ac"}
+...
+3.40s event: done   data: {"trace_id": "d53c...", "answer": "The flash point of Borvida acetone ... is -17 °C [D003]. ...", "citations": "ok", "guardrails": {"citations": "ok", "flag": null, "blocked": false}, "cost_usd": 0.0013825, ...}
+```
+
+- `step` marks a model call, `tool` a tool result (its name and status, never its content), and `token` a piece of text.
+- Tokens are provisional. A model call can write text before it calls a tool (step 1 above), and a repair can replace an answer whose citations failed. The final answer is the one in `done`, after the citation check and the output checks.
+- The stream ends with exactly one `done` or `error`. An `error` event has the same JSON shape as an HTTP error, plus `retry_after_s`.
+- A missing key, a bad request or a spent budget is still a plain HTTP error, because these are checked before the stream starts.
+- If the client disconnects, the request is cancelled, and a small trace records the steps and the cost of the model calls that finished. A model call cut off mid-stream reports no cost, so that call is not counted.
 
 Most of the code was written with a coding agent (Claude Code). [REFLECTION.md](REFLECTION.md) describes how it was used and how its code was checked. Its instructions are in this repo, in `.claude/CLAUDE.md` and `.claude/docs/`.
 
