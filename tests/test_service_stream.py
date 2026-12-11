@@ -104,7 +104,12 @@ def test_steps_tools_and_tokens_arrive_before_done(tmp_path):
 
     _, done = terminal(events)
     assert done["answer"] == answer and done["stop_reason"] == "answered"
-    assert done["guardrails"] == {"citations": "none", "flag": None, "blocked": False}
+    assert done["guardrails"] == {
+        "citations": "none",
+        "flag": None,
+        "blocked": False,
+        "pii_masked": {},
+    }
     assert done["model_calls"] == 2 and done["cost_usd"] == pytest.approx(0.003)
     assert done["trace_id"] == response.headers["X-Trace-Id"]
     assert [a["product_name"] for a in done["pending_actions"]] == ["RM 110"]  # S4-07
@@ -131,7 +136,12 @@ def test_done_has_the_repaired_answer_and_the_tokens_show_both(tmp_path):
     assert by_kind == {"tool_step": bad, "repair": good}  # tokens are provisional
     _, done = terminal(events)
     assert done["answer"] == good and done["citations"] == "repaired"
-    assert done["guardrails"] == {"citations": "repaired", "flag": None, "blocked": False}
+    assert done["guardrails"] == {
+        "citations": "repaired",
+        "flag": None,
+        "blocked": False,
+        "pii_masked": {},
+    }
 
 
 def test_failed_citations_are_flagged_in_the_guardrails_and_the_answer(tmp_path):

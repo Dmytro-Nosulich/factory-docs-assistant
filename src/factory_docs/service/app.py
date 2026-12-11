@@ -44,6 +44,14 @@ Routes:
   is set, the guard total in Redis is under its limit and Redis answers a PING; 503 with each
   check when one fails. No model call.
 
+Personal data (S4-12, decision 37): each route masks the user's text right after its checks,
+before anything else sees it (factory_docs.pii): the question of `/v1/ask` and the stream, every
+question of a job, and a feedback correction. The quota, the cache key, the session, memory, the
+ticket request ID, the model, the job record, the logs and every trace then see only masks
+such as `[PHONE_1]`; the reply's `guardrails.pii_masked` and the trace's `pii` block give the
+counts, never a value. A service trace keeps chunk IDs and lengths, not chunk text (decision 43,
+service.traces).
+
 Every response carries `X-Trace-Id` (decision 36); a failure is the envelope of
 factory_docs.service.errors. A model failure is not raised by the agent loop: the run ends with
 `stop_reason = "model_error"`, and the route turns that into 503 `model_unavailable` with
@@ -89,6 +97,7 @@ from factory_docs.feedback import (
 )
 from factory_docs.mcp_client import McpStartError
 from factory_docs.memory import memory_block
+from factory_docs.pii import Masked, mask
 from factory_docs.retriever import IndexNotReady, Retriever, index_url, open_retriever
 from factory_docs.review_tickets import Outbox
 from factory_docs.service.actions import ActionStore, DeferredTickets, service_request_id, status_of
@@ -132,6 +141,7 @@ from factory_docs.service.schemas import (
 )
 from factory_docs.service.state import Keys, RedisMemory, SessionLock, open_redis
 from factory_docs.service.streaming import SSE_HEADERS, Tally, event_stream, sse
+from factory_docs.service.traces import without_chunk_text
 
 log = logging.getLogger("factory_docs.service")
 
@@ -328,10 +338,11 @@ def add_routes(app: FastAPI) -> None:
         trace_id = request.state.trace_id
         started = time.perf_counter()
         check_request(body, services)
+        body, pii = mask_question(body, trace_id)  # S4-12: nothing after this sees the original
         quota = quota_for(services, redis, caller)
         await quota.admit()
         answer, cache_status = await answer_question(
-            services, caller, body, trace_id, started, quota, client, retriever, redis, connect
+            services, caller, body, trace_id, started, quota, client, retriever, redis, connect, pii
         )
         response.headers[CACHE_HEADER] = cache_status
         return answer
@@ -363,18 +374,19 @@ def add_routes(app: FastAPI) -> None:
         trace_id = request.state.trace_id
         started = time.perf_counter()
         check_request(body, services)  # before the 200: these are plain HTTP errors
+        body, pii = mask_question(body, trace_id)  # S4-12: nothing after this sees the original
         quota = quota_for(services, redis, caller)
         await quota.admit()
         lookup = await cache_lookup(services, redis, caller, body.question, body.session_id)
         headers = SSE_HEADERS | {CACHE_HEADER: lookup.status}
         if lookup.answer is not None:
-            answer = cached_answer(services, caller, body.question, trace_id, lookup, started)
+            answer = cached_answer(services, caller, body.question, trace_id, lookup, started, pii)
 
             async def one_event() -> AsyncIterator[str]:
                 yield sse("done", answer.model_dump())
 
             return StreamingResponse(one_event(), media_type="text/event-stream", headers=headers)
-        opts = request_options(services, caller, trace_id, body, redis)
+        opts = request_options(services, caller, trace_id, body, redis, pii)
         lock = session_lock(services, redis, caller, body.session_id)
         if lock is not None:
             # Before the 200, so a busy session is a plain 409. If the stream never starts
@@ -434,6 +446,7 @@ def add_routes(app: FastAPI) -> None:
     @app.post("/v1/jobs", status_code=202, response_model=JobAccepted)
     async def submit_job(
         body: JobRequest,
+        request: Request,
         response: Response,
         caller: Annotated[Caller, Depends(require_key)],
         services: ServicesDep,
@@ -442,10 +455,15 @@ def add_routes(app: FastAPI) -> None:
         """Queue a batch of questions for the worker (S4-10). It needs no model and no index:
         the worker answers, and `GET /v1/jobs/{job_id}` shows the progress and the results."""
         check_job(body, services)
+        # S4-12: the job record in Redis, the worker and every result see only the masks.
+        questions = [
+            mask_text(q, request.state.trace_id, f"job question {i + 1}").text
+            for i, q in enumerate(body.questions)
+        ]
         await quota_for(services, redis, caller).admit(n=len(body.questions))
         limits = body.limits.model_dump(exclude_none=True) if body.limits else None
         record = await jobs_for(services, redis).submit(
-            caller.name, caller.groups, body.questions, limits
+            caller.name, caller.groups, questions, limits
         )
         url = f"/v1/jobs/{record['job_id']}"
         response.headers["Location"] = url
@@ -471,12 +489,16 @@ def add_routes(app: FastAPI) -> None:
     @app.post("/v1/feedback", response_model=FeedbackResponse)
     async def feedback(
         body: FeedbackRequest,
+        request: Request,
         caller: Annotated[Caller, Depends(require_key)],
         services: ServicesDep,
         redis: RedisDep,
     ) -> FeedbackResponse:
         config = services.config
         memory = memory_for(services, redis, caller)
+        correction = body.correction
+        if correction is not None:  # S4-12: the feedback log and memory get only the masks
+            correction = mask_text(correction, request.state.trace_id, "correction").text
         try:
             if body.session_id is not None:
                 session = await memory.find_session(body.session_id)
@@ -492,7 +514,7 @@ def add_routes(app: FastAPI) -> None:
                 services.path(config.api.feedback_log),
                 target,
                 body.rating,
-                body.correction,
+                correction,
                 config,
                 via=f"api:{caller.name}",
             )
@@ -541,6 +563,28 @@ def add_routes(app: FastAPI) -> None:
         action, outcome = await actions_for(services, redis, caller).reject(action_id)
         log.info("action %s rejected by %s", action_id, caller.name)
         return action_response(action, outcome)
+
+
+def mask_text(text: str, trace_id: str, where: str) -> Masked:
+    """User text with its personal data masked (S4-12, factory_docs.pii). The log line names
+    the kinds and counts only, never a value."""
+    masked = mask(text)
+    if masked.counts:
+        log.info("personal data masked in the %s, trace_id=%s: %s", where, trace_id, masked.counts)
+    return masked
+
+
+def mask_question(body: AskRequest, trace_id: str) -> tuple[AskRequest, dict[str, int]]:
+    """The request with its question masked, and the mask counts. Called right after the
+    length check, so the quota, the cache key, the session, memory, the ticket request ID, the
+    model and every trace see only the masks."""
+    masked = mask_text(body.question, trace_id, "question")
+    return body.model_copy(update={"question": masked.text}), masked.counts
+
+
+def pii_block(pii: dict[str, int] | None) -> dict:
+    """The trace's record of what was masked in the question (S4-12)."""
+    return {"pii": {"masked": dict(pii or {})}}
 
 
 def check_request(body: AskRequest, services: Services) -> None:
@@ -681,18 +725,21 @@ async def answer_question(
     retriever: Retriever | None,
     redis: Redis,
     connect: ConnectMcp,
+    pii: dict[str, int] | None = None,
 ) -> tuple[AskResponse, str]:
     """One checked and admitted question, as `/v1/ask` answers it and the S4-10 worker answers
     each question of a job: the answer cache, else the agent under the session lock; the real
     cost is charged, and a qualifying answer is cached. Returns the answer and the cache status
-    (hit, miss or bypass). Raises ApiError (a model or tool failure, a busy session) and
+    (hit, miss or bypass). The question is already masked (S4-12); pii: the route's mask
+    counts, for the trace and the reply (a job question was masked when the job was submitted,
+    so the worker passes none). Raises ApiError (a model or tool failure, a busy session) and
     RedisError."""
     config = services.config
     lookup = await cache_lookup(services, redis, caller, body.question, body.session_id)
     if lookup.answer is not None:
-        answer = cached_answer(services, caller, body.question, trace_id, lookup, started)
+        answer = cached_answer(services, caller, body.question, trace_id, lookup, started, pii)
         return answer, lookup.status
-    opts = request_options(services, caller, trace_id, body, redis)
+    opts = request_options(services, caller, trace_id, body, redis, pii)
     async with session_lock(services, redis, caller, body.session_id) or nullcontext():
         try:
             result = await ask_agent(body.question, config, client, retriever, opts, connect)
@@ -804,11 +851,15 @@ def cached_answer(
     trace_id: str,
     lookup: CacheLookup,
     started: float,
+    pii: dict[str, int] | None = None,
 ) -> AskResponse:
     """The reply of a cache hit, with a small trace of its own (`agent_trace_cached`), so
-    feedback on this trace ID works and the hit is counted with the other requests."""
+    feedback on this trace ID works and the hit is counted with the other requests. The PII
+    counts are this request's, not the cached answer's (S4-12)."""
     config = services.config
-    answer = lookup.answer or {}
+    answer = dict(lookup.answer or {})
+    if "guardrails" in answer:
+        answer["guardrails"] = answer["guardrails"].model_copy(update={"pii_masked": pii or {}})
     entry = lookup.entry or {}
     elapsed_s = round(time.perf_counter() - started, 3)
     trace = {
@@ -818,6 +869,7 @@ def cached_answer(
         "caller": caller.name,
         "caller_groups": list(caller.groups),
         "question": question,
+        **pii_block(pii),
         "answer": answer["answer"],
         "stop_reason": answer["stop_reason"],
         "citations": answer["citations"],
@@ -842,10 +894,16 @@ def cached_answer(
 
 
 def request_options(
-    services: Services, caller: Caller, trace_id: str, body: AskRequest, redis: Redis
+    services: Services,
+    caller: Caller,
+    trace_id: str,
+    body: AskRequest,
+    redis: Redis,
+    pii: dict[str, int] | None = None,
 ) -> RequestOptions:
     """One API request as `ask_agent` runs it: the key's groups, its limits, memory and session
-    in Redis, a deferred ticket handler (decision 39), the trace named after the trace ID."""
+    in Redis, a deferred ticket handler (decision 39), the trace named after the trace ID, with
+    the PII mask counts and without chunk text (S4-12, decision 43)."""
     config = services.config
     store = actions_for(services, redis, caller)
     tickets = DeferredTickets(
@@ -866,6 +924,8 @@ def request_options(
         memory=memory_for(services, redis, caller),
         tickets=tickets,
         caller=caller.name,
+        trace_extra=pii_block(pii),
+        trace_filter=without_chunk_text,
     )
 
 
@@ -973,6 +1033,7 @@ def save_stopped(
         "trace_id": trace_id,
         "saved_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "question": question,
+        **(opts.trace_extra or {}),
         "model": config.agent.model,
         "caller_groups": list(opts.groups or ()),
         "stop_reason": stop_reason,

@@ -474,7 +474,28 @@ Decisions 31-43 are in `docs/PROJECT.md`. The user chose 32, 34, 35, 36 and 37 o
     - the first build time and the image size are recorded.
 
 ## Phase D: Course step 3, guardrails and security
-- [ ] **S4-12 PII masking** (Claude).
+- [x] **S4-12 PII masking** (Claude). DONE 2026-12-11.
+  - User's choices (2026-12-11): masking runs in the service only (the API routes, so the worker too); the CLI and the evals are unchanged. An ІПН is any standalone 10-digit number with a valid check digit, with no keyword needed.
+  - `factory_docs.pii` (standard library only):
+    - `mask(text)` returns the masked text and the count of distinct values per kind;
+    - the rules run in order: IBAN UA (mod 97), email, card (13-19 digits starting with 2-6, Luhn), phone (+380/380/00380/+38 (0XX), local 0XX, international +CC/00CC with 8-15 digits), ІПН (check digit);
+    - masks are `[EMAIL_1]`, `[PHONE_1]`, `[TAX_ID_1]`, `[IBAN_1]` and `[CARD_1]`; the same value gets the same number, and masking is idempotent;
+    - the first card rule had no first-digit rule, and `00380501234567` passed Luhn and became `[CARD_1]` (seen in the unit tests, fixed with the 2-6 rule).
+  - Service (`service/app.py`): each route masks right after its length check. That covers the `/v1/ask` and stream question, every job question before `JobStore.submit`, and a feedback correction. So the quota, the cache key, the session, memory, the ticket request ID, the model, the job record, the logs and every trace see only masks. The log line gives the counts only.
+  - Reporting: `Guardrails.pii_masked` in the reply (a cache hit shows this request's counts), and the trace's `pii` block, through the new `RequestOptions.trace_extra`. The cached and stopped traces have it too.
+  - Decision 43: `service/traces.without_chunk_text` replaces each chunk's `text` with `text_chars` in the saved copy (`RequestOptions.trace_filter`). `run.trace` stays whole, because the session turn carries the cited text for the next turn's citation check. Registry records stay.
+  - README: "Personal data (PII) masking".
+  - Tests:
+    - `tests/test_pii.py` (43): each rule, 15 lookalikes left alone (CAS, EC, UN numbers, H-codes, dates, measurements, wrong check digits), numbering, idempotency, and all 91 eval questions unchanged;
+    - `tests/test_service_pii.py` (9): one dialog turn with a ticket confirm and a feedback correction leaves no original in the model's messages, the trace, the log records, any Redis key or value, the feedback log or the outbox. Also: the cache hit, the stream, a cancelled stream's trace, a job, and decision 43 with an in-memory index (`text_chars` in the trace, and turn 2's citation check passes);
+    - deliberate break: with `mask` turned into a no-op, 6 of the 9 service tests failed;
+    - `make test` (2409) and `make lint` pass.
+  - First live run (`make redis`, `make serve` with a throwaway key in the environment, `.env` unchanged), $0.0044:
+    - Borvida flash point with `+380 67 123 45 67`, a valid ІПН and an email, in a session: 200, −17 °C [D003], `pii_masked` {email 1, phone 1, tax_id 1}. The trace question and the Redis session hold the masks. The model noticed the masks itself and said that it had not used the personal data;
+    - the F 80 density with an email: miss, 0.725 kg/l [D065-s-0022]. The search result in the trace has `text_chars` and no chunk text. The answer named `[EMAIL_1]` ("I can't send this reply to [EMAIL_1]"), as the README says;
+    - the same question with another email: hit, 0.003 s, $0;
+    - no original in the 3 traces, the 6 Redis keys or the server log;
+    - noticed: the service's INFO lines (including "personal data masked") do not show under plain uvicorn; only warnings do. S4-16 brings the JSON logs.
   - Work:
     - `factory_docs.pii` with our own rules (decision 37);
     - masking before the model call and before every write: trace, JSON log, session, memory, feedback, cache key;

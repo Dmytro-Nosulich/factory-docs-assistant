@@ -50,11 +50,14 @@ class Guardrails(BaseModel):
     """The output checks on the final, checked answer (S4-06; service.output_checks). citations:
     the citation status. flag: the line code added under the answer when its citations failed,
     else null. blocked: the answer was withheld (always false until S4-13 adds checks that
-    block)."""
+    block). pii_masked (S4-12): how many distinct personal data values of each kind were masked
+    in this request's text before anything else saw it (factory_docs.pii), e.g. {"phone": 1};
+    empty when none."""
 
     citations: CitationStatus
     flag: str | None
     blocked: bool
+    pii_masked: dict[str, int] = Field(default_factory=dict)
 
 
 class PendingAction(BaseModel):

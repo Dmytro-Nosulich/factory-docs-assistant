@@ -23,10 +23,17 @@ def citation_errors(trace: dict) -> list[str]:
     return list(last.get("errors") or [])
 
 
+def pii_counts(trace: dict) -> dict[str, int]:
+    """What the route masked in the question (S4-12), as the trace's `pii` block records it."""
+    return dict((trace.get("pii") or {}).get("masked") or {})
+
+
 def output_checks(run: AgentRun) -> Guardrails:
-    """The output checks of one finished run."""
+    """The output checks of one finished run, with the request's PII mask counts (S4-12)."""
     flag = None
     if run.citations == "failed":
         errors = citation_errors(run.trace)
         flag = flag_line(errors) if errors else None
-    return Guardrails(citations=run.citations, flag=flag, blocked=False)
+    return Guardrails(
+        citations=run.citations, flag=flag, blocked=False, pii_masked=pii_counts(run.trace)
+    )

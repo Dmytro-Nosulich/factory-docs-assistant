@@ -1,7 +1,7 @@
 # Project: Industrial Documentation AI Assistant (working title)
 
 > Source of truth for WHAT we are building and WHY. Task-level work lives in `docs/roadmap/`.
-> Last updated: 2026-12-10
+> Last updated: 2026-12-11
 
 ## 1. Summary
 A portfolio-grade AI system built incrementally over an 8-week AI engineering course. It turns open industrial documentation (equipment manuals, safety data sheets, material certificates, technical reports) into structured data, then grows into a cited question-answering system (RAG), an agent that performs multi-step checks with tools, and finally a production-style service (API, security, monitoring, cost tracking).
@@ -215,6 +215,7 @@ Each stage builds on the previous one. Do not design later stages in detail unti
     - Applied to user-supplied text (question, session turns, feedback, memory facts) before the model call and before any trace, log, session or cache write.
     - Names are not detected, and the README says so.
     - Rejected: Presidio (a large dependency and a spaCy model, and it still needs our Ukrainian rules).
+    - **Built in S4-12 (2026-12-11, user's choices: the service only, so the CLI and the evals are unchanged; an ІПН needs no keyword):** `factory_docs.pii`, applied by each route right after its checks. A card must start with 2-6. Masks are `[EMAIL_n]`, `[PHONE_n]`, `[TAX_ID_n]`, `[IBAN_n]` and `[CARD_n]`. The reply and the trace carry counts only. Service traces drop chunk text (decision 43, `service/traces.py`).
   - **API keys and access (decision 38):**
     - `.env` holds `API_KEYS=name:secret,...`, with only a placeholder in `.env.example`; `make api-key` generates one.
     - `config.toml` `[api.keys.<name>]` sets the access groups (the stage 3 groups), the requests per minute and the daily $ budget.

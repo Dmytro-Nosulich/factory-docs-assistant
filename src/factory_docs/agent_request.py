@@ -100,7 +100,10 @@ class RequestOptions:
     """How to run one request. None means the config default (groups: `[registry]
     caller_groups`, memory_dir: `[memory] dir`, outbox: `[tools] outbox`, history cap:
     `[memory] history_max_tokens`); session None means no dialog. memory, tickets and caller:
-    S4-07, see the module docstring (memory replaces memory_dir when given)."""
+    S4-07, see the module docstring (memory replaces memory_dir when given). S4-12, both None
+    in the CLI: trace_extra is merged into the trace header (the service's `pii` block), and
+    trace_filter makes the copy that is saved (the service drops chunk text, decision 43);
+    `run.trace` itself stays whole, because the session turn and the caller read it after."""
 
     limits: Limits
     confirm: ConfirmPolicy
@@ -116,6 +119,8 @@ class RequestOptions:
     memory: MemoryBackend | None = None
     tickets: ReviewTickets | None = None
     caller: str | None = None
+    trace_extra: dict | None = None
+    trace_filter: Callable[[dict], dict] | None = None
 
 
 @dataclass(frozen=True)
@@ -149,6 +154,8 @@ async def ask_agent(
     header = trace_header(config, settings.model, [f.describe() for f in opts.faults])
     if opts.caller is not None:
         header["caller"] = opts.caller
+    if opts.trace_extra:
+        header |= opts.trace_extra
     backend = opts.memory or FileMemory(memory_dir_for(config, opts.memory_dir))
     store, session = await backend.open(opts.session)
     compaction = None
@@ -197,7 +204,8 @@ async def ask_agent(
                 "tools_allowed": settings.mcp_tools,
                 "tools_ignored": [n for n in listed if n not in settings.mcp_tools],
             }
-    path = save_trace(run.trace, opts.traces_dir, opts.trace_name)
+    saved = opts.trace_filter(run.trace) if opts.trace_filter else run.trace
+    path = save_trace(saved, opts.traces_dir, opts.trace_name)
     if session is not None:
         add_turn(session, question, run, shown(path), memory.carried)
     await backend.save(store, session)

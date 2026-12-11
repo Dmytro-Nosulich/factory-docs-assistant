@@ -130,7 +130,15 @@ S4-11 (Docker, compose and CI) done 2026-12-11:
 - CI run 48877517096 passed both jobs (eval gate 8/8). Two earlier runs failed: a CI key name not in config, then an unformatted test line (both fixed).
 - `make test` (2357) and `make lint` pass.
 
-Next: S4-12 (PII masking).
+S4-12 (PII masking) done 2026-12-11:
+- `factory_docs.pii` masks email, phones (+380, local, international), ІПН (check digit), UA IBAN (mod 97) and cards (Luhn) as `[PHONE_1]` and so on, standard library only.
+- Each route masks the user's text right after its checks (question, job questions, feedback correction), so the model, traces, logs, Redis (session, memory, cache, jobs), the feedback log and the outbox see only masks. The reply's `guardrails.pii_masked` and the trace's `pii` block give counts only.
+- User's choices: the service only (the CLI and the evals unchanged); an ІПН needs no keyword.
+- Service traces keep chunk IDs and `text_chars`, not chunk text (decision 43).
+- `make test` (2409, 52 new) and `make lint` pass. Masking leaves all 91 eval questions unchanged.
+- First live run ($0.0044): a phone, an ІПН and an email reached the model and the trace only as masks, and no original was in the traces, Redis or the server log. The model answered with `[EMAIL_1]` when asked to reply by email.
+
+Next: S4-13 (prompt-injection guardrails).
 
 ## Stage 3 history (2026-12-01)
 Stage 3 is SUBMITTED (S3-19, 2026-12-01). The assignment (Homework 3, "Agent System", 40 points; deadline 02.12 at 23:59, checkpoint already passed) was read in Chrome and summarized in `course-materials/Stage3/homework-3-summary.md`.

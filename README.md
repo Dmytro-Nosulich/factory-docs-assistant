@@ -157,6 +157,27 @@ In the first live run (2026-12-10), a job queued while no worker ran waited as `
 
 In compose, the API and the worker run at the same time, because both search the Qdrant server. On your machine without Docker, `make serve` and `make worker` take turns, because only one process at a time can open the local index folder.
 
+**Personal data (PII) masking.** The service masks personal data in what a user types as soon as the request arrives. That covers the question of `/v1/ask` and the stream, every question of a job, and a feedback correction. Nothing after that point sees the original: not the model, the logs, the traces, the session, long-term memory, the cache key, the job record or the ticket outbox. The mask is one-way, so no original is kept anywhere. Ready-made libraries do not know Ukrainian formats, so the rules are our own, standard library only (`src/factory_docs/pii.py`):
+
+| Kind | Mask | Rule |
+|---|---|---|
+| Ukrainian IBAN | `[IBAN_1]` | `UA` + 27 digits, with the mod-97 check |
+| email | `[EMAIL_1]` | Unicode letters allowed, a letter TLD |
+| card | `[CARD_1]` | 13-19 digits starting with 2-6, with the Luhn check |
+| phone | `[PHONE_1]` | `+380`/`380`/`+38 (0XX)` + 9 digits, local `0XX XXX XX XX`, international `+CC`/`00CC` with 8-15 digits |
+| ІПН (tax number) | `[TAX_ID_1]` | 10 standalone digits with a valid check digit |
+
+The same value gets the same number, so "call [PHONE_1] or [PHONE_1]" stays readable. The reply's `guardrails.pii_masked` and the trace's `pii` block give the counts (`{"phone": 1}`), never a value. CAS and EC numbers, UN numbers, H-codes, dates, temperatures and prices are left alone, and so is every question in the eval files (`tests/test_pii.py`). Known limits:
+- names and addresses are not detected;
+- about 1 in 10 bare 10-digit codes (a lot number) pass the ІПН check and are masked;
+- phone numbers and emails from documents, such as an SDS emergency number in an answer, are not masked. They are public document data, not user input;
+- the model sees only the mask, so a request like "send it to my email" gets an answer that names `[EMAIL_1]`;
+- two questions that differ only in their personal data share a cache entry. The model never saw the difference, so its answer is the same.
+
+A service trace also leaves out the documents' text: each chunk keeps its ID, score, section and length (`text_chars`), not its text, because in a real deployment the documents would be internal. The stage 3 traces keep their text, because the corpus is public. A session in Redis still holds the text of the chunks an answer cited, because the next turn's citation check needs it.
+
+In the first live run (2026-12-11), a question with a `+380` phone, an ІПН and an email reached the model, the trace and the Redis session as "My phone is [PHONE_1], ІПН [TAX_ID_1], email [EMAIL_1]". No original was found in the traces, in Redis or in the server log. The same question with another email was a cache hit.
+
 Most of the code was written with a coding agent (Claude Code). [REFLECTION.md](REFLECTION.md) describes how it was used and how its code was checked. Its instructions are in this repo, in `.claude/CLAUDE.md` and `.claude/docs/`.
 
 ## Stage 3: an agent with tools
