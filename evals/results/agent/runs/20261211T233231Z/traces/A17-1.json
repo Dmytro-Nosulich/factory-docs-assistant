@@ -1,0 +1,234 @@
+{
+  "kind": "agent_trace",
+  "started_at": "2026-12-11T23:34:35+00:00",
+  "question": "Open a safety review ticket for Kärcher PressurePro Systempflege RM 110: its SDS gives the flash point as not applicable, please have the safety team check it.",
+  "model_key": "gpt-6-luna",
+  "slug": "openai/gpt-6-luna",
+  "params": {
+    "reasoning_effort": "none",
+    "max_tokens": 8000,
+    "sampling": null
+  },
+  "faults": [],
+  "request_id": "9d74af1d26910539",
+  "confirm_policy": "no",
+  "outbox": "results/agent/eval/20261211T233231Z/A17-1/outbox.jsonl",
+  "caller_groups": [
+    "public"
+  ],
+  "prompt": {
+    "name": "agent",
+    "version": "v6",
+    "sha256": "ca5075368f11"
+  },
+  "tools": {
+    "search_corpus": {
+      "version": "v2",
+      "sha256": "aef401204cab"
+    },
+    "read_chunk": {
+      "version": "v1",
+      "sha256": "3769485422a9"
+    },
+    "create_review_ticket": {
+      "version": "v1",
+      "sha256": "7297890d9891"
+    },
+    "remember_fact": {
+      "version": "v1",
+      "sha256": "0b09f94da4af"
+    },
+    "lookup_product": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "db82863168be"
+    },
+    "find_by_cas": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "7e345bcb2c39"
+    }
+  },
+  "tool_timeout_s": 30.0,
+  "tool_retries": {
+    "max_retries": 2,
+    "backoff_s": 1.0
+  },
+  "limits": {
+    "max_steps": 10,
+    "max_tokens": 100000,
+    "max_usd": 0.02,
+    "request_timeout_s": 180.0
+  },
+  "output_reserve_tokens": 1000,
+  "steps": [
+    {
+      "step": 1,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 0,
+        "elapsed_s": 0.001,
+        "used_tokens": 0,
+        "used_usd": 0.0,
+        "next_tokens_estimate": 10125,
+        "next_usd_estimate": 0.001412,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": null,
+        "finish_reason": "tool_calls",
+        "response_model": "openai/gpt-6-luna",
+        "provider": "OpenAI",
+        "generation_id": "gen-1797032073-g1M06z6DwudPPJTb5Nwx",
+        "prompt_tokens": 3895,
+        "completion_tokens": 53,
+        "reasoning_tokens": 0,
+        "cost_usd": 7.009e-05,
+        "latency_s": 0.993,
+        "total_s": 0.993,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "ttft_s": null,
+        "cost_usd_counted": 7.009e-05,
+        "tool_calls": [
+          {
+            "id": "call_b7d7982d5fc54dc3af26b44f41a7b672",
+            "name": "create_review_ticket",
+            "arguments": "{\"product_name\":\"Kärcher PressurePro Systempflege RM 110\",\"reason\":\"Its SDS gives the flash point as not applicable, please have the safety team check it.\",\"priority\":\"normal\"}"
+          }
+        ]
+      },
+      "tool_results": [
+        {
+          "call_id": "call_b7d7982d5fc54dc3af26b44f41a7b672",
+          "name": "create_review_ticket",
+          "arguments": "{\"product_name\":\"Kärcher PressurePro Systempflege RM 110\",\"reason\":\"Its SDS gives the flash point as not applicable, please have the safety team check it.\",\"priority\":\"normal\"}",
+          "status": "ok",
+          "content": "{\"outcome\":\"declined\",\"ticket_id\":null,\"idempotency_key\":\"20ea31398ac0313fa7df2b960b949f16095fd94a60c1ac99f909aa9ceae5ccb1\",\"product_name\":\"Kärcher PressurePro Systempflege RM 110\",\"priority\":\"normal\",\"message\":\"The person did not confirm this ticket, so it was not created. Do not call create_review_ticket again for it in this request, and do not say that a ticket was created.\"}",
+          "duration_s": 0.0,
+          "detail": null,
+          "attempts": [
+            {
+              "error": null
+            }
+          ],
+          "untrusted": false,
+          "flags": [],
+          "warning": null
+        }
+      ]
+    },
+    {
+      "step": 2,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 1,
+        "elapsed_s": 0.995,
+        "used_tokens": 3948,
+        "used_usd": 7e-05,
+        "next_tokens_estimate": 5382,
+        "next_usd_estimate": 0.000938,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": "The safety review ticket was not created because the required confirmation was declined.",
+        "finish_reason": "stop",
+        "response_model": "openai/gpt-6-luna",
+        "provider": "OpenAI",
+        "generation_id": "gen-1797032074-VLGsfajcW4ryKFD7r8cP",
+        "prompt_tokens": 4071,
+        "completion_tokens": 18,
+        "reasoning_tokens": 0,
+        "cost_usd": 7.022e-05,
+        "latency_s": 1.075,
+        "total_s": 1.075,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "ttft_s": null,
+        "cost_usd_counted": 7.022e-05,
+        "tool_calls": []
+      }
+    }
+  ],
+  "stop_reason": "answered",
+  "partial": false,
+  "wrap_up": false,
+  "error": null,
+  "answer": "The safety review ticket was not created because the required confirmation was declined.",
+  "citations": {
+    "status": "none",
+    "first": {
+      "chunks": [],
+      "records": [],
+      "errors": []
+    },
+    "final": null
+  },
+  "searches": [],
+  "actions": [
+    {
+      "action": "declined",
+      "ticket_id": "RT-20ea31398a",
+      "asked": true
+    }
+  ],
+  "memory": {
+    "dir": "results/agent/eval/20261211T233231Z/A17-1/memory",
+    "long_term": {
+      "path": "results/agent/eval/20261211T233231Z/A17-1/memory/long_term.json",
+      "facts_shown": [],
+      "corrections_shown": [],
+      "expired_dropped": []
+    },
+    "session": null,
+    "summary": null,
+    "carried_sources": {
+      "chunks": [],
+      "records": []
+    },
+    "writes": []
+  },
+  "guardrails": {
+    "canary_sha256": null,
+    "flag": "suspicious_instruction",
+    "documents": []
+  },
+  "totals": {
+    "model_calls": 2,
+    "tool_calls": 1,
+    "searches": 0,
+    "prompt_tokens": 7966,
+    "completion_tokens": 71,
+    "tokens": 8037,
+    "cost_usd": 0.00014031,
+    "memory_cost_usd": 0.0,
+    "elapsed_s": 2.07,
+    "actions": {
+      "declined": 1
+    }
+  },
+  "mcp": {
+    "server": "sds-registry",
+    "version": "1",
+    "command": [
+      "python",
+      "-m",
+      "factory_docs.registry_server",
+      "--groups",
+      "public"
+    ],
+    "start_s": 0.328,
+    "tools_listed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_used": [],
+    "tools_allowed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_ignored": []
+  }
+}

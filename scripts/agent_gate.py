@@ -24,10 +24,12 @@ RUNS = EVAL_RUNS
 RERUN = "run `make eval-agent`"
 
 
-def newest_run() -> Path:
-    runs = full_runs(RUNS)
+def newest_run(model_key: str) -> Path:
+    """The newest run of every task made with [agent] model (S4-15: a fallback model's run is
+    never the one checked)."""
+    runs = full_runs(RUNS, model_key)
     if not runs:
-        raise GateError(f"no run of every task in {shown(RUNS)}; {RERUN}")
+        raise GateError(f"no run of every task with {model_key} in {shown(RUNS)}; {RERUN}")
     return runs[-1]
 
 
@@ -49,7 +51,7 @@ def main() -> None:
                 raise GateError(f"no {RUN_FILE} in {args.run}")
             run = json.loads(path.read_text(encoding="utf-8"))
         else:
-            path = newest_run()
+            path = newest_run(config.agent.model)
             run = json.loads(path.read_text(encoding="utf-8"))
             check_fresh(run, head_commit(), f"{RERUN}, or name a run with RUN=<folder>")
         run = rescore(run, load_agent_tasks(config))

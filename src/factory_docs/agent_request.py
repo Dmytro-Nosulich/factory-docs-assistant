@@ -28,6 +28,11 @@ unchanged: `canary` (a secret line in the system message), `warn_documents` (a w
 a flagged document result) and `check_output`, the service's output checks. It runs after the
 loop and before the trace is saved and the session turn is written, so an answer it withholds
 never reaches the session history.
+
+S4-15 (decision 40) adds `fallback`, None in the CLI and the evals: the service's fallback model
+and breaker (factory_docs.fallback). With it, the request's client is a `FallbackClient` around
+the shared primary client, the limit check prices the model that answers, and the trace gets a
+`fallback` block (whether the fallback answered, from which call and why, every model error).
 """
 
 from collections.abc import Awaitable, Callable, Sequence
@@ -48,6 +53,7 @@ from factory_docs.agent import (
 )
 from factory_docs.config import Config
 from factory_docs.corpus_tools import agent_registry
+from factory_docs.fallback import FallbackClient, FallbackSetup
 from factory_docs.faults import Fault
 from factory_docs.mcp_client import McpConnection, mcp_agent_tools, server_parameters
 from factory_docs.memory import (
@@ -111,7 +117,8 @@ class RequestOptions:
     trace_filter makes the copy that is saved (the service drops chunk text, decision 43);
     `run.trace` itself stays whole, because the session turn and the caller read it after.
     S4-13, the service's: canary, warn_documents and check_output (module docstring);
-    check_output gets the run and the ticket handler and returns the run to keep."""
+    check_output gets the run and the ticket handler and returns the run to keep. S4-15, the
+    service's: fallback (module docstring)."""
 
     limits: Limits
     confirm: ConfirmPolicy
@@ -132,6 +139,7 @@ class RequestOptions:
     canary: str | None = None
     warn_documents: bool = False
     check_output: Callable[[AgentRun, ReviewTickets], Awaitable[AgentRun]] | None = None
+    fallback: FallbackSetup | None = None
 
 
 @dataclass(frozen=True)
@@ -159,6 +167,10 @@ async def ask_agent(
     groups = list(opts.groups) if opts.groups else list(config.registry.caller_groups)
     prompt = load_prompt(settings.prompt, settings.prompt_version)
     prices = Prices.of(config.models[settings.model])
+    switching = None
+    if opts.fallback is not None:  # S4-15: the service's fallback model
+        client = switching = FallbackClient(client, settings.model, prices, opts.fallback)
+        prices = switching.prices
     tickets = opts.tickets or review_tickets_for(
         config, opts.confirm, question, opts.request_id, opts.outbox
     )
@@ -217,6 +229,8 @@ async def ask_agent(
                 "tools_allowed": settings.mcp_tools,
                 "tools_ignored": [n for n in listed if n not in settings.mcp_tools],
             }
+    if switching is not None:
+        run.trace["fallback"] = switching.record()
     if opts.check_output is not None:  # before the trace and the session turn (S4-13)
         run = await opts.check_output(run, tickets)
     saved = opts.trace_filter(run.trace) if opts.trace_filter else run.trace

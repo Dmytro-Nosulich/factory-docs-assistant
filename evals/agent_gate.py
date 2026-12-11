@@ -18,15 +18,20 @@ from factory_docs.config import AgentGateSettings
 RUN_FILE = "run.json"
 
 
-def full_runs(runs_dir: Path) -> list[Path]:
+def full_runs(runs_dir: Path, model_key: str | None = None) -> list[Path]:
     """Every run.json of a run of every task (no TASKS filter), oldest first, finished or not.
     Unlike `agent_runner.complete_runs`, a run that stopped early stays in, so the gate sees it
-    and fails instead of falling back to an older run."""
-    return [
-        p
-        for p in sorted(runs_dir.glob(f"*/{RUN_FILE}"))
-        if not json.loads(p.read_text(encoding="utf-8")).get("task_filter")
-    ]
+    and fails instead of falling back to an older run. model_key: only runs of this model (S4-15:
+    the gate checks `[agent] model`, never a fallback model's run); None: every model."""
+    paths = []
+    for p in sorted(runs_dir.glob(f"*/{RUN_FILE}")):
+        run = json.loads(p.read_text(encoding="utf-8"))
+        if run.get("task_filter"):
+            continue
+        if model_key is not None and (run.get("model") or {}).get("key") != model_key:
+            continue
+        paths.append(p)
+    return paths
 
 
 def check_run(run: Mapping) -> None:

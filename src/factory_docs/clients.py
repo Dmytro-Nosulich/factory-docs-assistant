@@ -4,6 +4,8 @@ The only place that knows which client class serves which model; the runner and 
 call `make_client` and work with any `ChatClient`.
 """
 
+import httpx
+
 from factory_docs.config import (
     Config,
     OllamaModel,
@@ -35,9 +37,13 @@ def make_client(
 
 
 def make_async_client(
-    model_key: str, config: Config, sampling: str | None = None
+    model_key: str,
+    config: Config,
+    sampling: str | None = None,
+    transport: httpx.AsyncBaseTransport | None = None,
 ) -> AsyncOpenRouterClient:
-    """The async tool-calling client for the service (S4-03); OpenRouter models only."""
+    """The async tool-calling client for the service (S4-03); OpenRouter models only.
+    transport: e.g. a model_faults.FaultTransport (S4-15); None is the real network."""
     model = config.models[model_key]
     if not isinstance(model, OpenRouterModel):
         raise ValueError(f"no async client for model {model_key!r}: OpenRouter models only")
@@ -47,4 +53,5 @@ def make_async_client(
         model,
         require_env("OPENROUTER_API_KEY"),
         sampling=sent_sampling(model, resolved[1]) if resolved else None,
+        transport=transport,
     )

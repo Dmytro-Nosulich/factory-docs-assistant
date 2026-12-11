@@ -15,12 +15,19 @@ T = TypeVar("T")
 
 
 class ModelCallError(Exception):
-    """The call failed for good: a non-retryable error, or retries used up."""
+    """The call failed for good: a non-retryable error, or retries used up.
 
-    def __init__(self, message: str, status: int | None, attempts: int):
+    transient (S4-15, decision 40): the failure was the service's at that moment (a timeout, a
+    network error, 408, 429 or 5xx that outlasted the retries, or a Retry-After over the limit),
+    so another model may answer. False for a failure the request itself causes (400), a failure
+    the same key would meet on any model (402 credit), a malformed reply, or a stream cut after
+    tokens were sent."""
+
+    def __init__(self, message: str, status: int | None, attempts: int, transient: bool = False):
         super().__init__(message)
         self.status = status
         self.attempts = attempts
+        self.transient = transient
 
 
 @dataclass(frozen=True)
@@ -158,14 +165,14 @@ def _next_wait(
         raise ModelCallError(str(e), e.status, attempts) from e
     if attempts > max_retries:
         message = f"{e} (gave up after {attempts} attempts)"
-        raise ModelCallError(message, e.status, attempts) from e
+        raise ModelCallError(message, e.status, attempts, transient=True) from e
     wait = retry_wait(attempts, backoff_s, e.retry_after_s, max_retry_after_s)
     if wait is None:
         message = (
             f"{e} (Retry-After {e.retry_after_s:g} s is over the {max_retry_after_s:g} s limit; "
             f"gave up after {attempts} attempts)"
         )
-        raise ModelCallError(message, e.status, attempts) from e
+        raise ModelCallError(message, e.status, attempts, transient=True) from e
     return wait
 
 

@@ -55,6 +55,7 @@ def make_run(**fields):
     run = {
         "kind": "agent_eval_run",
         "git": {"commit": "abc123", "dirty": False},
+        "model": {"key": "haiku-5.5", "slug": "anthropic/claude-haiku-5.5"},
         "n_runs": 1,
         "task_filter": [],
         "complete": True,
@@ -135,6 +136,15 @@ def test_the_newest_run_of_every_task_is_picked_even_if_it_stopped(tmp_path):
     assert [p.parent.name for p in runs] == ["20990101T000000Z", "20990102T000000Z"]
 
 
+def test_a_run_on_another_model_is_never_the_one_the_gate_checks(tmp_path):
+    """S4-15: `make eval-agent MODEL=gpt-6-luna` saves its run with the others; the gate reads
+    only runs of [agent] model."""
+    write_run(tmp_path / "20990101T000000Z", make_run(model={"key": "haiku-5.5"}))
+    write_run(tmp_path / "20990102T000000Z", make_run(model={"key": "gpt-6-luna"}))
+    assert [p.parent.name for p in full_runs(tmp_path, "haiku-5.5")] == ["20990101T000000Z"]
+    assert len(full_runs(tmp_path)) == 2
+
+
 # --- config ---------------------------------------------------------------------------------
 
 
@@ -151,7 +161,7 @@ def test_config_thresholds_are_rates_and_a_count(config):
 
 
 def committed_run():
-    runs = full_runs(EVAL_RUNS)
+    runs = full_runs(EVAL_RUNS, load_config().agent.model)  # S4-15: never the fallback's run
     assert runs, "no committed run of every task: run `make eval-agent`"
     return runs[-1]
 

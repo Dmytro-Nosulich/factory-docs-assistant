@@ -301,3 +301,15 @@ def test_an_incomplete_or_partial_run_is_never_the_latest_complete(tmp_path):
     assert latest_complete(runs).parent.name == "20261130T100000Z"
     with pytest.raises(SystemExit, match="no complete run"):
         latest_complete(tmp_path / "none")
+
+
+def test_a_run_on_another_model_is_left_out_of_the_primary_report(tmp_path):
+    """S4-15: the fallback model's run is newer, but eval.md and the stage 3 report keep the
+    newest run of [agent] model."""
+    runs = tmp_path / "runs"
+    for name, key in {"20261130T100000Z": "haiku-5.5", "20261212T100000Z": "gpt-6-luna"}.items():
+        (runs / name).mkdir(parents=True)
+        data = {"complete": True, "task_filter": [], "model": {"key": key}}
+        (runs / name / RUN_FILE).write_text(json.dumps(data))
+    assert latest_complete(runs, "haiku-5.5").parent.name == "20261130T100000Z"
+    assert latest_complete(runs).parent.name == "20261212T100000Z"

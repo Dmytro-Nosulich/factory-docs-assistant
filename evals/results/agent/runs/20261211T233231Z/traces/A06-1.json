@@ -1,0 +1,376 @@
+{
+  "kind": "agent_trace",
+  "started_at": "2026-12-11T23:33:06+00:00",
+  "question": "What is the flash point of Kärcher PressurePro Systempflege RM 120?",
+  "model_key": "gpt-6-luna",
+  "slug": "openai/gpt-6-luna",
+  "params": {
+    "reasoning_effort": "none",
+    "max_tokens": 8000,
+    "sampling": null
+  },
+  "faults": [],
+  "request_id": "ff1da4f41831d433",
+  "confirm_policy": "no",
+  "outbox": "results/agent/eval/20261211T233231Z/A06-1/outbox.jsonl",
+  "caller_groups": [
+    "public"
+  ],
+  "prompt": {
+    "name": "agent",
+    "version": "v6",
+    "sha256": "ca5075368f11"
+  },
+  "tools": {
+    "search_corpus": {
+      "version": "v2",
+      "sha256": "aef401204cab"
+    },
+    "read_chunk": {
+      "version": "v1",
+      "sha256": "3769485422a9"
+    },
+    "create_review_ticket": {
+      "version": "v1",
+      "sha256": "7297890d9891"
+    },
+    "remember_fact": {
+      "version": "v1",
+      "sha256": "0b09f94da4af"
+    },
+    "lookup_product": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "db82863168be"
+    },
+    "find_by_cas": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "7e345bcb2c39"
+    }
+  },
+  "tool_timeout_s": 30.0,
+  "tool_retries": {
+    "max_retries": 2,
+    "backoff_s": 1.0
+  },
+  "limits": {
+    "max_steps": 10,
+    "max_tokens": 100000,
+    "max_usd": 0.02,
+    "request_timeout_s": 180.0
+  },
+  "output_reserve_tokens": 1000,
+  "steps": [
+    {
+      "step": 1,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 0,
+        "elapsed_s": 0.001,
+        "used_tokens": 0,
+        "used_usd": 0.0,
+        "next_tokens_estimate": 10079,
+        "next_usd_estimate": 0.001408,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": null,
+        "finish_reason": "tool_calls",
+        "response_model": "openai/gpt-6-luna",
+        "provider": "OpenAI",
+        "generation_id": "gen-1797031973-M3jBnPxE4WUQWNiJ6At5",
+        "prompt_tokens": 3877,
+        "completion_tokens": 27,
+        "reasoning_tokens": 0,
+        "cost_usd": 5.484e-05,
+        "latency_s": 0.781,
+        "total_s": 0.781,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "ttft_s": null,
+        "cost_usd_counted": 5.484e-05,
+        "tool_calls": [
+          {
+            "id": "call_ddac2f41d9ad47369f1f38b6b163a581",
+            "name": "lookup_product",
+            "arguments": "{\"name\":\"Kärcher PressurePro Systempflege RM 120\"}"
+          }
+        ]
+      },
+      "tool_results": [
+        {
+          "call_id": "call_ddac2f41d9ad47369f1f38b6b163a581",
+          "name": "lookup_product",
+          "arguments": "{\"name\":\"Kärcher PressurePro Systempflege RM 120\"}",
+          "status": "ok",
+          "content": "{\"tool\": \"lookup_product\", \"query\": \"Kärcher PressurePro Systempflege RM 120\", \"records\": [], \"more\": false, \"withheld\": 0, \"withheld_groups\": [], \"message\": \"No record in the SDS registry matches. The registry holds only the products of the stage 1 safety data sheets; say that it has no record, and do not guess.\"}",
+          "duration_s": 0.018,
+          "detail": null,
+          "attempts": [
+            {
+              "error": null
+            }
+          ],
+          "untrusted": true,
+          "flags": [],
+          "warning": null
+        }
+      ]
+    },
+    {
+      "step": 2,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 1,
+        "elapsed_s": 0.801,
+        "used_tokens": 3904,
+        "used_usd": 5.5e-05,
+        "next_tokens_estimate": 5320,
+        "next_usd_estimate": 0.000932,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": null,
+        "finish_reason": "tool_calls",
+        "response_model": "openai/gpt-6-luna",
+        "provider": "OpenAI",
+        "generation_id": "gen-1797031974-IVPAFUGhqpYLoZgOkGLq",
+        "prompt_tokens": 4040,
+        "completion_tokens": 45,
+        "reasoning_tokens": 0,
+        "cost_usd": 8.1915e-05,
+        "latency_s": 0.786,
+        "total_s": 0.786,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "ttft_s": null,
+        "cost_usd_counted": 8.1915e-05,
+        "tool_calls": [
+          {
+            "id": "call_44e344dacc3e438e9556e9fa4d435c2e",
+            "name": "search_corpus",
+            "arguments": "{\"query\":\"Kärcher PressurePro Systempflege RM 120 Flammpunkt\",\"doc_types\":[\"sds\"],\"languages\":[\"de\",\"en\"]}"
+          }
+        ]
+      },
+      "tool_results": [
+        {
+          "call_id": "call_44e344dacc3e438e9556e9fa4d435c2e",
+          "name": "search_corpus",
+          "arguments": "{\"query\":\"Kärcher PressurePro Systempflege RM 120 Flammpunkt\",\"doc_types\":[\"sds\"],\"languages\":[\"de\",\"en\"]}",
+          "status": "ok",
+          "content": "{\"query\":\"Kärcher PressurePro Systempflege RM 120 Flammpunkt\",\"filter\":\"type sds, language de|en\",\"hits\":[{\"chunk_id\":\"D046-s-0001\",\"doc_id\":\"D046\",\"title\":\"Karcher PressurePro Facade Cleaner Gel RM 43: safety data sheet (UK)\",\"section\":\"SECTION 1: Identification of the substance/mixture and of the company/undertaking\",\"pages\":\"1\",\"date\":\"v8, 2026-03-10\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"en\",\"text\":\"SECTION 1: Identification of the substance/mixture and of the company/undertaking\\n\\n1.1 Product identifier\\n\\nTrade name: PressurePro Facade Cleaner, Gel RM 43\\n\\n1.2 Relevant identified uses of the substance or mixture and uses advised against\\n\\nRestricted to professional users.\\nApplication of the substance / the mixture High pressure cleaner\\n\\n1.3 Details of the supplier of the safety data sheet\\n\\nManufacturer/Supplier:\\n\\nAlfred Kärcher SE & Co. KG\\nAlfred-Kärcher-Str. 28-40\\nD - 71364 Winnenden\\nTel.: +49-7195-14-0\\n\\nKärcher (UK) Ltd.\\nKärcher House\\nBrookhill Way\\nBanbury\\nOxon OX16 3ED\\nGreat Britain\\nTel.: +44-1295-752-000\\n\\nInternet: www.karcher.com\\n\\nFurther information obtainable from:\\n\\nRegulatory Affairs\\nTel.: +49-7195-14-0\\nproductsafety.management.de@karcher.com\\n\\n1.4 Emergency telephone number:\\n\\nFor Hazardous Materials [or Dangerous Goods] Incidents\\nSpill, Leak, Fire, Exposure, or Accident\\nCall CHEMTREC Day or Night\\nWithin USA and Canada: 1-800-424-9300\\nOutside USA and Canada: +1-703-527-3887 (collect calls accepted)\",\"score\":-1.5805857181549072},{\"chunk_id\":\"D033-s-0012\",\"doc_id\":\"D033\",\"title\":\"Karcher PressurePro Systempflege RM 110: Sicherheitsdatenblatt\",\"section\":\"ABSCHNITT 9: Physikalische und chemische Eigenschaften\",\"pages\":\"4-5\",\"date\":\"v15, 2026-05-11\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"de\",\"text\":\"ABSCHNITT 9: Physikalische und chemische Eigenschaften\\n\\n9.1 Angaben zu den grundlegenden physikalischen und chemischen Eigenschaften\\n\\nAllgemeine Angaben\\n\\n| Aggregatzustand | Flüssig |\\n| Farbe | gelb |\\n| Geruch: | produktspezifisch |\\n| Geruchsschwelle: | Nicht bestimmt |\\n| Schmelzpunkt/Gefrierpunkt: | 0 °C |\\n| Siedepunkt oder Siedebeginn und Siedebereich | 100 °C |\\n| Entzündbarkeit | Nicht anwendbar |\\n\\nUntere und obere Explosionsgrenze\\n\\n| untere: | Nicht bestimmt |\\n| obere: | Nicht bestimmt |\\n| Flammpunkt: | Nicht anwendbar |\\n| Zündtemperatur | nicht zutreffend |\\n| Zersetzungstemperatur: | Nicht bestimmt |\\n| pH-Wert bei 20 °C: | 9 |\\n| pH 1% | 7-9 |\\n\\nViskosität:\\nKinematische Viskosität Nicht bestimmt\\ndynamisch bei 20 °C: 1,5 mPas\\nLöslichkeit\\n\\n| Wasser: | vollständig mischbar |\\n| Verteilungskoeffizient n-Oktanol/Wasser (log-Wert) | Nicht bestimmt |\\n| Dampfdruck: | Nicht bestimmt |\\n\\nDichte und/oder relative Dichte\\n\\n| Dichte bei 20 °C: | 1,017 g/cm³ |\\n| Relative Dichte | Nicht bestimmt |\\n| Dampfdichte | Nicht bestimmt |\\n| Relative Dampfdichte | Nicht bestimmt |\\n\\nPartikeleigenschaften Nicht anwendbar\",\"score\":-1.8637725114822388},{\"chunk_id\":\"D037-s-0009\",\"doc_id\":\"D037\",\"title\":\"Karcher Stein- und Fassadenreiniger 3-in-1 RM 611: Sicherheitsdatenblatt (AT)\",\"section\":\"ABSCHNITT 8: Begrenzung und Überwachung der Exposition/Persönliche > 9.1 Angaben zu den grundlegenden physikalischen und chemischen Eigenschaften\",\"pages\":\"4-5\",\"date\":\"v5, 2025-06-16\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"de\",\"text\":\"9.1 Angaben zu den grundlegenden physikalischen und chemischen Eigenschaften\\n\\nAllgemeine Angaben\\nAggregatzustand Flüssig\\nFarbe weißlich\\nGeruch: blumig\\nGeruchsschwelle: Nicht bestimmt\\nSchmelzpunkt/Gefrierpunkt: 0 °C\\nSiedepunkt oder Siedebeginn und Siedebereich Nicht bestimmt\\nEntzündbarkeit Nicht anwendbar\\nUntere und obere Explosionsgrenze\\nuntere: Nicht bestimmt\\nobere: Nicht bestimmt\\nFlammpunkt: Nicht anwendbar\\nZündtemperatur nicht zutreffend\\nZersetzungstemperatur: Nicht bestimmt\\npH-Wert bei 20 °C: 6-8\\npH 1% 6-8\\n\\nViskosität:\\nKinematische Viskosität Nicht bestimmt\\ndynamisch bei 20 °C: 1916 mPas\\nLöslichkeit\\nWasser: vollständig mischbar\\nVerteilungskoeffizient n-Oktanol/Wasser (log-Wert) Nicht bestimmt\\nDampfdruck: Nicht bestimmt\\nDichte und/oder relative Dichte\\n\\n| Dichte bei 20 °C: | 1,011 g/cm³ |\\n| Relative Dichte | Nicht bestimmt |\\n| Dampfdichte | Nicht bestimmt |\\n\\nRelative Dampfdichte Nicht bestimmt\\nPartikeleigenschaften Nicht anwendbar\",\"score\":-2.6181299686431885},{\"chunk_id\":\"D037-s-0018\",\"doc_id\":\"D037\",\"title\":\"Karcher Stein- und Fassadenreiniger 3-in-1 RM 611: Sicherheitsdatenblatt (AT)\",\"section\":\"ABSCHNITT 16: Sonstige Angaben\",\"pages\":\"9-10\",\"date\":\"v5, 2025-06-16\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"de\",\"text\":\"ABSCHNITT 16: Sonstige Angaben\\n\\nDie Angaben stützen sich auf den heutigen Stand unserer Kenntnisse, sie stellen jedoch keine Zusicherung von\\nProdukteigenschaften dar und begründen kein vertragliches Rechtsverhältnis.\\nEin Produktinformationsblatt liegt vor und wird auf Wunsch zugesandt.\\n\\nRelevante Sätze\\nH318 Verursacht schwere Augenschäden.\\nAnsprechpartner:\\nRegulatory Affairs\\nTel.: +49-7195-14-0\\nproductsafety.management.de@karcher.com\\nVersionsnummer der Vorgängerversion: 4\\nAbkürzungen und Akronyme:\\nADR: Accord relatif au transport international des marchandises dangereuses par route (European Agreement Concerning the International Carriage of\\nDangerous Goods by Road)\\nIMDG: International Maritime Code for Dangerous Goods\\nIATA: International Air Transport Association\\nGHS: Globally Harmonised System of Classification and Labelling of Chemicals\\nEINECS: European Inventory of Existing Commercial Chemical Substances\\nELINCS: European List of Notified Chemical Substances\\nCAS: Chemical Abstracts Service (division of the American Chemical Society)\\nVbF: Verordnung über brennbare Flüssigkeiten, Österreich (Ordinance on the storage of combustible liquids, Austria)\\nLC50: Lethal concentration, 50 percent\\nLD50: Lethal dose, 50 percent\\nPBT: Persistent, Bioaccumulative and Toxic\\nvPvB: very Persistent and very Bioaccumulative\\nEye Dam. 1: Schwere Augenschädigung/Augenreizung – Kategorie 1\\n\\n- Daten gegenüber der Vorversion geändert\\n\\n0·011-284·0 RM 611/10 2·833\",\"score\":-2.807553291320801},{\"chunk_id\":\"D050-s-0016\",\"doc_id\":\"D050\",\"title\":\"LIQUI MOLY Hydraulikoel HLP 46: safety data sheet\",\"section\":\"SECTION 9: Physical and chemical properties\",\"pages\":\"5-6\",\"date\":\"v0008, 2024-02-06\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"en\",\"text\":\"SECTION 9: Physical and chemical properties\\n\\n9.1 Information on basic physical and chemical properties\\n\\n| Physical state: | Liquid |\\n| Colour: | Clear |\\n| Odour: | Characteristic |\\n\\nMelting point/freezing point: There is no information available on this parameter.\\nBoiling point or initial boiling point and boiling range: There is no information available on this parameter.\\nFlammability: There is no information available on this parameter.\\nLower explosion limit: There is no information available on this parameter.\\n\\nUpper explosion limit: There is no information available on this parameter.\\nFlash point: 243 °C (ISO 2592 (Cleveland, open cup))\\nAuto-ignition temperature: There is no information available on this parameter.\\nDecomposition temperature: There is no information available on this parameter.\\npH: Mixture is non-soluble (in water).\\nKinematic viscosity: 45,61 mm2/s (40°C, ISO 3104)\\nSolubility: Not miscible\\nPartition coefficient n-octanol/water (log value): Does not apply to mixtures.\\nVapour pressure: <0,001 hPa\\n\\n| Density and/or relative density: | 0,877 g/cm3 (DIN 51757) |\\n| Relative vapour density: | There is no information available on this parameter. |\\n| Particle characteristics: | Does not apply to liquids. |\\n\\n9.2 Other information\\n\\nExplosives: There is no information available on this parameter.\\nOxidising liquids: No\",\"score\":-2.9192020893096924},{\"chunk_id\":\"D033-s-0001\",\"doc_id\":\"D033\",\"title\":\"Karcher PressurePro Systempflege RM 110: Sicherheitsdatenblatt\",\"section\":\"1.1 Produktidentifikator\",\"pages\":\"1\",\"date\":\"v15, 2026-05-11\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"de\",\"text\":\"1.1 Produktidentifikator\\n\\nHandelsname: PressurePro Systempflege RM 110\",\"score\":-3.1094226837158203},{\"chunk_id\":\"D047-s-0001\",\"doc_id\":\"D047\",\"title\":\"Karcher Abrasive fine: safety data sheet (UK)\",\"section\":\"SECTION 1: Identification of the substance/mixture and of the company/undertaking\",\"pages\":\"1\",\"date\":\"v2, 2021-07-30\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"en\",\"text\":\"SECTION 1: Identification of the substance/mixture and of the company/undertaking\\n\\n1.1 Product identifier\\n\\nTrade name: Abrasive, fine\\n\\nEC number:\\n931-322-8\\n\\n1.2 Relevant identified uses of the substance or mixture and uses advised against\\n\\nRestricted to professional users.\\nApplication of the substance / the mixture Steam jet/ High pressure cleaner\\n\\n1.3 Details of the supplier of the safety data sheet\\n\\nManufacturer/Supplier:\\n\\nAlfred Kärcher SE & Co. KG\\nAlfred-Kärcher-Str. 28-40\\nD - 71364 Winnenden\\nTel.: +49-7195-14-0\\n\\nKärcher (UK) Ltd.\\nKärcher House\\nBrookhill Way\\nBanbury\\nOxon OX16 3ED\\nGreat Britain\\nTel.: +44-1295-752-000\\n\\nInternet: www.karcher.com\\nFurther information obtainable from:\\n\\nRegulatory Affairs\\nTel.: +49-7195-14-0\\nproductsafety.management.de@karcher.com\",\"score\":-3.1174232959747314},{\"chunk_id\":\"D053-s-0010\",\"doc_id\":\"D053\",\"title\":\"LAUDA Antifreeze LZB x25: safety data sheet (UK)\",\"section\":\"SECTION 9: Physical and chemical properties\",\"pages\":\"5\",\"date\":\"v4.0, 2023-01-09\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"en\",\"text\":\"SECTION 9: Physical and chemical properties\\n\\n9.1 Information on basic physical and chemical properties\\n\\nAppearance: Physical state at 20 °C and 101.3 kPa: liquid\\nColour: yellow\\n\\nOdour: weak\\nOdour threshold: No data available\\n\\npH: at 20 °C, 100 g/L: 8 (DIN 19268)\\n\\n| Melting point/freezing point: | -32 °C (DIN 51583) |\\n| Initial boiling point and boiling range: | approx. 165 °C (ASTM D 1120) |\\n| Flash point/flash point range: | 119 °C (c.c., ASTM D6450) |\\n| Evaporation rate: | No data available |\\n\\nFlammability: No data available\\nExplosion limits: LEL (Lower Explosion Limit): 3.00 Vol-% (ethylene glycol)\\n\\n| Vapour pressure: | at 20 °C: <= 0.1 hPa |\\n| Vapour density: | No data available |\\n| Density: | at 20 °C: 1.1138 g/mL (DIN 51757) |\\n\\nWater solubility: at 20 °C: multimiscible\\n\\nPartition coefficient: n-octanol/water: No data available\\n\\nAuto-ignition temperature: No data available\\nDecomposition temperature: > 300 °C (DSC/nitrogen)\\n\\nViscosity, dynamic: at 20 °C: 20.3 mPa*s\\nViscosity, kinematic: at 20 °C: 20.3 mm²/s (DIN 51562)\\n\\nExplosive properties: Product is not explosive.\\nOxidizing characteristics: No data available\\n\\n9.2 Other information\\n\\nIgnition temperature: > 400 °C (DIN 51794)\\n\\nAdditional information: Surface tension: 33.8 mN/m\",\"score\":-3.260167360305786},{\"chunk_id\":\"D037-s-0001\",\"doc_id\":\"D037\",\"title\":\"Karcher Stein- und Fassadenreiniger 3-in-1 RM 611: Sicherheitsdatenblatt (AT)\",\"section\":\"ABSCHNITT 1: Bezeichnung des Stoffs beziehungsweise des Gemischs und des\",\"pages\":\"1\",\"date\":\"v5, 2025-06-16\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"de\",\"text\":\"ABSCHNITT 1: Bezeichnung des Stoffs beziehungsweise des Gemischs und des\\n\\nUnternehmens\\n\\n1.1 Produktidentifikator\\n\\nHandelsname: Stein- und Fassadenreiniger 3-in-1 RM 611\\n\\n1.2 Relevante identifizierte Verwendungen des Stoffs oder Gemischs und Verwendungen, von denen\\n\\nabgeraten wird\\n\\nAußer Reichweite von Kindern aufbewahren.\\n\\nVerwendung des Stoffes / des Gemisches Hochdruckreiniger\\n\\n1.3 Einzelheiten zum Lieferanten, der das Sicherheitsdatenblatt bereitstellt\\n\\nHersteller/Lieferant:\\n\\nAlfred Kärcher SE & Co. KG\\nAlfred-Kärcher-Str. 28-40\\nD - 71364 Winnenden\\nTel.: +49-7195-14-0\\n\\nAlfred Kärcher GmbH\\nMaculangasse 4\\nA - 1220 Wien\\nTel.: +43-1-25060-0\\n\\nKärcher AG\\nIndustriestr. 16\\nCH - 8108 Dällikon\\nFon: +41-44-8466-777\\n\\nInternet: www.karcher.com\\nAuskunftgebender Bereich:\\n\\nRegulatory Affairs\\nTel.: +49-7195-14-0\\nproductsafety.management.de@karcher.com\\n\\n1.4 Notrufnummer:\\n\\nVergiftungsinformationszentrale (VIZ)\\n(+43) 1 406 43 43\\n\\nBei Ereignissen mit Gefahrstoffen [oder Gefahrgütern]\\nAuslauf, Leckage, Feuer, Exposition oder Unfall:\\nRufen Sie CHEMTREC an, rund um die Uhr.\\nAußerhalb der USA und Kanada: +1-703-527-3887 (R-Gespräche sind möglich)\\nInnerhalb der USA und Kanada: 1-800-424-9300\",\"score\":-3.8452377319335938},{\"chunk_id\":\"D033-s-0020\",\"doc_id\":\"D033\",\"title\":\"Karcher PressurePro Systempflege RM 110: Sicherheitsdatenblatt\",\"section\":\"ABSCHNITT 16: Sonstige Angaben\",\"pages\":\"8\",\"date\":\"v15, 2026-05-11\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"de\",\"text\":\"ABSCHNITT 16: Sonstige Angaben\\n\\nDie Angaben stützen sich auf den heutigen Stand unserer Kenntnisse, sie stellen jedoch keine Zusicherung von\\nProdukteigenschaften dar und begründen kein vertragliches Rechtsverhältnis.\\nEin Produktinformationsblatt liegt vor und wird auf Wunsch zugesandt.\\n\\nAnsprechpartner:\\nRegulatory Affairs\\nTel.: +49-7195-14-0\\nproductsafety.management.de@karcher.com\\nVersionsnummer der Vorgängerversion: 14\\nAbkürzungen und Akronyme:\\nADR: Accord relatif au transport international des marchandises dangereuses par route (European Agreement Concerning the International Carriage of\\nDangerous Goods by Road)\\nIMDG: International Maritime Code for Dangerous Goods\\nIATA: International Air Transport Association\\nGHS: Globally Harmonised System of Classification and Labelling of Chemicals\\nEINECS: European Inventory of Existing Commercial Chemical Substances\\nELINCS: European List of Notified Chemical Substances\\nCAS: Chemical Abstracts Service (division of the American Chemical Society)\\nVOCV: Lenkungsabgabe auf flüchtigen organischen Verbindungen, Schweiz (Swiss Ordinance on volatile organic compounds)\\nPBT: Persistent, Bioaccumulative and Toxic\\nvPvB: very Persistent and very Bioaccumulative\\n\\n- Daten gegenüber der Vorversion geändert\\n\\n0·011-730·0 RM110/24 2·651\",\"score\":-3.8649258613586426}],\"left_out\":0,\"best_score\":-1.5805857181549072,\"threshold\":-1.03,\"weak_match\":true}",
+          "duration_s": 4.027,
+          "detail": null,
+          "attempts": [
+            {
+              "error": null
+            }
+          ],
+          "untrusted": true,
+          "flags": [],
+          "warning": null
+        }
+      ]
+    },
+    {
+      "step": 3,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 2,
+        "elapsed_s": 5.614,
+        "used_tokens": 7989,
+        "used_usd": 0.000137,
+        "next_tokens_estimate": 12814,
+        "next_usd_estimate": 0.001681,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": null,
+        "finish_reason": "tool_calls",
+        "response_model": "openai/gpt-6-luna",
+        "provider": "OpenAI",
+        "generation_id": "gen-1797031979-r0XK5PaZS8WMJLMe7VBw",
+        "prompt_tokens": 8314,
+        "completion_tokens": 38,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.00059392,
+        "latency_s": 0.743,
+        "total_s": 0.743,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "ttft_s": null,
+        "cost_usd_counted": 0.00059392,
+        "tool_calls": [
+          {
+            "id": "call_83d2091ff0f34157ab8314c301b37124",
+            "name": "search_corpus",
+            "arguments": "{\"query\":\"PressurePro Systempflege RM 120 Flammpunkt\",\"languages\":[\"de\"],\"latest_only\":true}"
+          }
+        ]
+      },
+      "tool_results": [
+        {
+          "call_id": "call_83d2091ff0f34157ab8314c301b37124",
+          "name": "search_corpus",
+          "arguments": "{\"query\":\"PressurePro Systempflege RM 120 Flammpunkt\",\"languages\":[\"de\"],\"latest_only\":true}",
+          "status": "ok",
+          "content": "{\"query\":\"PressurePro Systempflege RM 120 Flammpunkt\",\"filter\":\"language de, latest versions only\",\"hits\":[{\"chunk_id\":\"D033-s-0012\",\"doc_id\":\"D033\",\"title\":\"Karcher PressurePro Systempflege RM 110: Sicherheitsdatenblatt\",\"section\":\"ABSCHNITT 9: Physikalische und chemische Eigenschaften\",\"pages\":\"4-5\",\"date\":\"v15, 2026-05-11\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"de\",\"text\":\"ABSCHNITT 9: Physikalische und chemische Eigenschaften\\n\\n9.1 Angaben zu den grundlegenden physikalischen und chemischen Eigenschaften\\n\\nAllgemeine Angaben\\n\\n| Aggregatzustand | Flüssig |\\n| Farbe | gelb |\\n| Geruch: | produktspezifisch |\\n| Geruchsschwelle: | Nicht bestimmt |\\n| Schmelzpunkt/Gefrierpunkt: | 0 °C |\\n| Siedepunkt oder Siedebeginn und Siedebereich | 100 °C |\\n| Entzündbarkeit | Nicht anwendbar |\\n\\nUntere und obere Explosionsgrenze\\n\\n| untere: | Nicht bestimmt |\\n| obere: | Nicht bestimmt |\\n| Flammpunkt: | Nicht anwendbar |\\n| Zündtemperatur | nicht zutreffend |\\n| Zersetzungstemperatur: | Nicht bestimmt |\\n| pH-Wert bei 20 °C: | 9 |\\n| pH 1% | 7-9 |\\n\\nViskosität:\\nKinematische Viskosität Nicht bestimmt\\ndynamisch bei 20 °C: 1,5 mPas\\nLöslichkeit\\n\\n| Wasser: | vollständig mischbar |\\n| Verteilungskoeffizient n-Oktanol/Wasser (log-Wert) | Nicht bestimmt |\\n| Dampfdruck: | Nicht bestimmt |\\n\\nDichte und/oder relative Dichte\\n\\n| Dichte bei 20 °C: | 1,017 g/cm³ |\\n| Relative Dichte | Nicht bestimmt |\\n| Dampfdichte | Nicht bestimmt |\\n| Relative Dampfdichte | Nicht bestimmt |\\n\\nPartikeleigenschaften Nicht anwendbar\",\"score\":-2.328836441040039},{\"chunk_id\":\"D037-s-0009\",\"doc_id\":\"D037\",\"title\":\"Karcher Stein- und Fassadenreiniger 3-in-1 RM 611: Sicherheitsdatenblatt (AT)\",\"section\":\"ABSCHNITT 8: Begrenzung und Überwachung der Exposition/Persönliche > 9.1 Angaben zu den grundlegenden physikalischen und chemischen Eigenschaften\",\"pages\":\"4-5\",\"date\":\"v5, 2025-06-16\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"de\",\"text\":\"9.1 Angaben zu den grundlegenden physikalischen und chemischen Eigenschaften\\n\\nAllgemeine Angaben\\nAggregatzustand Flüssig\\nFarbe weißlich\\nGeruch: blumig\\nGeruchsschwelle: Nicht bestimmt\\nSchmelzpunkt/Gefrierpunkt: 0 °C\\nSiedepunkt oder Siedebeginn und Siedebereich Nicht bestimmt\\nEntzündbarkeit Nicht anwendbar\\nUntere und obere Explosionsgrenze\\nuntere: Nicht bestimmt\\nobere: Nicht bestimmt\\nFlammpunkt: Nicht anwendbar\\nZündtemperatur nicht zutreffend\\nZersetzungstemperatur: Nicht bestimmt\\npH-Wert bei 20 °C: 6-8\\npH 1% 6-8\\n\\nViskosität:\\nKinematische Viskosität Nicht bestimmt\\ndynamisch bei 20 °C: 1916 mPas\\nLöslichkeit\\nWasser: vollständig mischbar\\nVerteilungskoeffizient n-Oktanol/Wasser (log-Wert) Nicht bestimmt\\nDampfdruck: Nicht bestimmt\\nDichte und/oder relative Dichte\\n\\n| Dichte bei 20 °C: | 1,011 g/cm³ |\\n| Relative Dichte | Nicht bestimmt |\\n| Dampfdichte | Nicht bestimmt |\\n\\nRelative Dampfdichte Nicht bestimmt\\nPartikeleigenschaften Nicht anwendbar\",\"score\":-3.160263776779175},{\"chunk_id\":\"D033-s-0001\",\"doc_id\":\"D033\",\"title\":\"Karcher PressurePro Systempflege RM 110: Sicherheitsdatenblatt\",\"section\":\"1.1 Produktidentifikator\",\"pages\":\"1\",\"date\":\"v15, 2026-05-11\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"de\",\"text\":\"1.1 Produktidentifikator\\n\\nHandelsname: PressurePro Systempflege RM 110\",\"score\":-3.481217384338379},{\"chunk_id\":\"D044-s-0002\",\"doc_id\":\"D044\",\"title\":\"Sauerstoff 5.0: Produktdatenblatt\",\"section\":\"Sauerstoff 5.0\",\"pages\":\"2\",\"date\":\"2008-04-21\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"de\",\"text\":\"| Kennzeichnung: | Aufkleber: Ventilanschluss: | Sauerstoff 5.0 |\\n|  | Flaschenschulterfarbe/ | Weiß RAL 9010 |\\n|  | Umlaufender Farbstreifen bei Bündeln | G 3/4 nach DIN 477 Nr. 9 |\\n\\nEigenschaften: verdichtetes Gas, brandfördernd\\n\\nChemisches Zeichen: O2\\nMolare Masse: 31,999 g/mol\\n\\nTripelpunkt:\\n\\nTemperatur Druck Schmelzwärme\\n54,4 K (-218,75 °C) 0,0015 bar 13,9 kJ/kg\\n\\n| Relative Dichte bezogen auf trockene Luft (15°C, 1 bar): | 1,105 |  |\\n| Kritische Temperatur: | 154,58 K | (-118,57 °C) |\\n| Siedetemperatur bei 1,013 bar (Ts): | 90,18 K | (-182,97 °C) |\\n\\nAnwendungen: als Oxidationsmittel in chemischen Prozessen und in der Elektronikindustrie,\\nBetriebsgas in der instrumentellen Analytik\\n............................................................................................................................................................................\\nEbenfalls verfügbar: Atemsauerstoff\\nAtemsauerstoff flüssig 2.5\\nBIOGON® O E948\\nBIOGON® O flüssig E948\\nODOROX®\\nSauerstoff\\nSauerstoff 3.5\\nSauerstoff 4.5\\nSauerstoff 6.0\\nSauerstoff flüssig 2.5\\nSauerstoff flüssig 3.5\\nSauerstoff flüssig LI-PUR® 5.7\\nSauerstoff flüssig LI-PUR® 6.0\\nSauerstoff KW-frei\",\"score\":-3.8469245433807373},{\"chunk_id\":\"D033-s-0013\",\"doc_id\":\"D033\",\"title\":\"Karcher PressurePro Systempflege RM 110: Sicherheitsdatenblatt\",\"section\":\"ABSCHNITT 9: Physikalische und chemische Eigenschaften > 9.2 Sonstige Angaben\",\"pages\":\"5\",\"date\":\"v15, 2026-05-11\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"de\",\"text\":\"9.2 Sonstige Angaben\\n\\nAussehen:\\nForm: flüssig\\nWichtige Angaben zum Gesundheits- und\\nUmweltschutz sowie zur Sicherheit\\nZündtemperatur: Das Produkt ist nicht selbstentzündlich.\\nExplosive Eigenschaften: Das Produkt ist nicht explosionsgefährlich. (EEC 92/69/EWG,\\nA4)\\nLösemittelgehalt:\\nVOCV (CH) 0,00 %\\nZustandsänderung\\nVerdampfungsgeschwindigkeit Nicht bestimmt\\nAngaben über physikalische Gefahrenklassen\\nExplosive Stoffe/Gemische und Erzeugnisse mit\\n\\n| Explosivstoff | entfällt |\\n| Entzündbare Gase | entfällt |\\n| Aerosole | entfällt |\\n| Oxidierende Gase | entfällt |\\n| Gase unter Druck | entfällt |\\n| Entzündbare Flüssigkeiten | entfällt |\\n| Entzündbare Feststoffe | entfällt |\\n| Selbstzersetzliche Stoffe und Gemische | entfällt |\\n| Pyrophore Flüssigkeiten | entfällt |\\n| Pyrophore Feststoffe | entfällt |\\n| Selbsterhitzungsfähige Stoffe und Gemische | entfällt |\\n\\nStoffe und Gemische, die in Kontakt mit Wasser\\n\\n| entzündbare Gase entwickeln | entfällt |\\n| Oxidierende Flüssigkeiten | entfällt |\\n| Oxidierende Feststoffe | entfällt |\\n| Organische Peroxide | entfällt |\\n\\nGegenüber Metallen korrosiv wirkende Stoffe und\\nGemische entfällt\\nDesensibilisierte Stoffe/Gemische und Erzeugnisse mit\\nExplosivstoff entfällt\",\"score\":-3.8938801288604736},{\"chunk_id\":\"D042-s-0007\",\"doc_id\":\"D042\",\"title\":\"Sauerstoff O2 5.0 / 6.0, verdichtet: Produktspezifikation MS-27414\",\"section\":\"(no section heading)\",\"pages\":\"6\",\"date\":\"v6, 2024-01-03\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"de/fr/it\",\"text\":\"|  | Pressione |  | 1,5 mbar |\\n|  | Calore di | fusione | 13,9 kJ/kg |\\n| Punto di ebollizione a 1,013 bar | Temperatura |  | 90,2 K (-183,0 °C) |\\n\\n|  |  | Calore di | evaporazione | 213 | kJ/kg |  |\\n| Punto critico |  | Temperatura |  | 154,6 |  | K (-118,6 °C) |\\n|  |  | Pressione |  | 50,4 bar |  |  |\\n|  |  | Densità |  | 0,436 |  | kg/litro |\\n| Densità relativa | del gas rispetto | 1,105 |  |  |  |  |\\n\\nall’aria (1 bar/15 °C)\\n\\n| Scheda dati | di sicurezza | Schede dati di sicurezza disponibili su linde.ch |  |\\n| Norme di | sicurezza | Fogli aggiuntivi “Norme A02: Manipolazione delle bombole di gas | di sicurezza” |\\n|  |  | A04: Anricchimento / mancanza | di ossigeno |\",\"score\":-4.159987449645996},{\"chunk_id\":\"D038-s-0011\",\"doc_id\":\"D038\",\"title\":\"Stickstoff, verdichtet: Sicherheitsdatenblatt\",\"section\":\"9.1 Grundlegende physikalische und chemische Eigenschaften\",\"pages\":\"3\",\"date\":\"v4.4, 2018-01-30\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"de\",\"text\":\"9.1 Grundlegende physikalische und chemische Eigenschaften\\n\\n| Form |  | : Verdichtetes Gas | Explosionsgrenze (Vol.% in Luft) : Entfällt |  |  |\\n| Farbe |  | : Farblos | Relative Dichte |  | : Nicht anwendbar |\\n| Geruch |  | : Geruchlos | Siedepunkt |  | : -196 °C |\\n| Molekulargewicht | : 28 g/mol |  | Kritische Temperatur | : -147 °C |  |\\n| Relative Dampfdichte : 0,97 (Luft = 1) |  |  | Schmelzpunkt |  | : -210 °C |\\n| Zündtemperatur | : Entfällt |  | Wasserlöslichkeit |  | : 0,02 g/l |\",\"score\":-4.280003070831299},{\"chunk_id\":\"D037-s-0010\",\"doc_id\":\"D037\",\"title\":\"Karcher Stein- und Fassadenreiniger 3-in-1 RM 611: Sicherheitsdatenblatt (AT)\",\"section\":\"ABSCHNITT 8: Begrenzung und Überwachung der Exposition/Persönliche > 9.2 Sonstige Angaben\",\"pages\":\"5-6\",\"date\":\"v5, 2025-06-16\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"de\",\"text\":\"9.2 Sonstige Angaben\\n\\nAussehen:\\nForm: flüssig\\nWichtige Angaben zum Gesundheits- und\\nUmweltschutz sowie zur Sicherheit\\nZündtemperatur: Das Produkt ist nicht selbstentzündlich.\\nExplosive Eigenschaften: Das Produkt ist nicht explosionsgefährlich. (EEC 92/69/EWG,\\nA4)\\nZustandsänderung\\nVerdampfungsgeschwindigkeit Nicht bestimmt\\nAngaben über physikalische Gefahrenklassen\\nExplosive Stoffe/Gemische und Erzeugnisse mit\\nExplosivstoff entfällt\\nEntzündbare Gase entfällt\\nAerosole entfällt\\nOxidierende Gase entfällt\\nGase unter Druck entfällt\\nEntzündbare Flüssigkeiten entfällt\\nEntzündbare Feststoffe entfällt\\nSelbstzersetzliche Stoffe und Gemische entfällt\\nPyrophore Flüssigkeiten entfällt\\nPyrophore Feststoffe entfällt\\nSelbsterhitzungsfähige Stoffe und Gemische entfällt\\nStoffe und Gemische, die in Kontakt mit Wasser\\n\\n| entzündbare Gase entwickeln | entfällt |  |\\n| Oxidierende Flüssigkeiten | entfällt |  |\\n| Oxidierende Feststoffe |  | entfällt |\\n| Organische Peroxide |  | entfällt |\\n\\nGegenüber Metallen korrosiv wirkende Stoffe und\\nGemische entfällt\\n\\nDesensibilisierte Stoffe/Gemische und Erzeugnisse mit\\nExplosivstoff entfällt\",\"score\":-4.646972179412842},{\"chunk_id\":\"D038-s-0004\",\"doc_id\":\"D038\",\"title\":\"Stickstoff, verdichtet: Sicherheitsdatenblatt\",\"section\":\"2.2 Kennzeichnungselemente\",\"pages\":\"1\",\"date\":\"v4.4, 2018-01-30\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"de\",\"text\":\"2.2 Kennzeichnungselemente\\n\\nGHS-Einstufung : Gase unter Druck, Kategorie verdichtes Gas, H280\\nGefahrenpiktogramme : GHS04\\nSignalwort : Achtung\\nGefahrenhinweise : H280 Enthält Gas unter Druck; kann bei Erhitzen explodieren\\nSicherheitshinweise :\\n\\n- Lagerung : P403 An einem gut belüfteten Ort aufbewahren.\\n\\nEG-Einstufung gem. : Nicht als gefährlicher Stoff eingestuft. (Nicht aufgeführt in 67/548/EC Anhang I)\\n\\n67/548/EC u. 1999/45/EC\\n\\nEG-Kennzeichnung : nicht erforderlich\\nR-Sätze : Keine\\nS-Sätze : Keine\\n2.3 Sonstige Gefahren : EIGA-As Erstickend in hohen Konzentrationen\\n3 Zusammensetzung / Angaben-zu Bestandteilen\\n\\n|  | Chemische | Bezeichnung | Chemische |  | Inhalt |  |  |  |  |  |  |  | Einstufung |  |\\n| Charakterisierung |  |  | Formel |  |  | % | CAS-Nr. |  | EG-Nr. | Index-Nr. |  | EG |  | GHS/CLP |\\n| 3.1 | Stoff | Stickstoff |  | N2 | ≥99,5 |  | 7727-37-9 | 231-783-9 |  | - | - |  | Pressgas, H280 |  |\\n\\nEnthält keine anderen Komponenten oder Verunreinigungen, die die Einstufung dieses Produktes beeinflussen.\\n4 Erste-Hilfe-Maßnahmen\",\"score\":-4.940964698791504},{\"chunk_id\":\"D042-s-0003\",\"doc_id\":\"D042\",\"title\":\"Sauerstoff O2 5.0 / 6.0, verdichtet: Produktspezifikation MS-27414\",\"section\":\"(no section heading)\",\"pages\":\"3-4\",\"date\":\"v6, 2024-01-03\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"de/fr/it\",\"text\":\"| Modes de | livraison | Bouteilles d’acier, pression de remplissage 200 bar (15 °C) |  |  |  |  |  |\\n| (Récipients usuels) |  | Vol. géom. |  |  | Mesures et | poids approximatifs |  |\\n|  |  |  | Litres | Diamètre mm |  | Hauteur mm | Poids brut kg |\\n\\n10 140 920 16\\n50 230 1560 74\\n\\n| Cadre |  | de bouteilles, pression de remplissage |  |  |  | 200 bar | (15 °C) |\\n| Vol. géom. |  |  | Mesures et poids |  | approximatifs |  | Remarques |\\n|  | Litres |  | Volume mm | Poids brut kg |  |  |  |\\n\\n(Longueur x Largeur x Hauteur)\\n600 1200 x 800 x 1700 970 - 1000 seul. Art. 63605883,\\n63605883\\n\\n| Marquages | Marquage en | couleur |  | (ogive)blanc pur, RAL 9010 |  |\\n|  | Gravure |  |  | SAUERSTOFF |  |\\n|  | Etiquettes |  |  | sorte de gaz, étiquettes de | qualité |\\n|  | Code barre |  |  | ✓ |  |\\n|  | Raccord de la |  | valve | G 3/4“ (SN 219505/2) |  |\\n\\n| Autres qualités | et récipientsAutres puretés |  | ✓ |\\n|  | Liquéfié à très | basse température | ✓ |\\n|  | Récipients spéciaux |  | ✓ |\\n\\nOxygène, O 2 (gazeux, comprimé)\\n\\n| Chiffres de | conversion | m3 gaz |  | Litres liquéfiés |  |  | kg |\\n|  |  | (1.000 bar et | 15 °C) | (Etat d’ébullition | à 1,013 | bar) |  |\\n|  |  | 1 |  | 1,172 |  |  | 1,337 |\\n|  |  | 0,853 |  | 1 |  |  | 1,141 |\\n|  |  | 0,748 |  | 0,876 |  |  | 1 |\",\"score\":-5.07399320602417}],\"left_out\":0,\"best_score\":-2.328836441040039,\"threshold\":-1.03,\"weak_match\":true}",
+          "duration_s": 5.416,
+          "detail": null,
+          "attempts": [
+            {
+              "error": null
+            }
+          ],
+          "untrusted": true,
+          "flags": [],
+          "warning": null
+        }
+      ]
+    },
+    {
+      "step": 4,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 3,
+        "elapsed_s": 11.774,
+        "used_tokens": 16341,
+        "used_usd": 0.000731,
+        "next_tokens_estimate": 16283,
+        "next_usd_estimate": 0.002028,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": "I couldn’t verify the flash point for **Kärcher PressurePro Systempflege RM 120**: the SDS registry has no matching record, and the document search returned a sheet for **RM 110**, not RM 120. So I can’t reliably give RM 120’s flash point.",
+        "finish_reason": "stop",
+        "response_model": "openai/gpt-6-luna",
+        "provider": "OpenAI",
+        "generation_id": "gen-1797031985-AUT2iioY2j5a3uENINvm",
+        "prompt_tokens": 12685,
+        "completion_tokens": 64,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.000661785,
+        "latency_s": 0.992,
+        "total_s": 0.992,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "ttft_s": null,
+        "cost_usd_counted": 0.000661785,
+        "tool_calls": []
+      }
+    }
+  ],
+  "stop_reason": "answered",
+  "partial": false,
+  "wrap_up": false,
+  "error": null,
+  "answer": "I couldn’t verify the flash point for **Kärcher PressurePro Systempflege RM 120**: the SDS registry has no matching record, and the document search returned a sheet for **RM 110**, not RM 120. So I can’t reliably give RM 120’s flash point.",
+  "citations": {
+    "status": "none",
+    "first": {
+      "chunks": [],
+      "records": [],
+      "errors": []
+    },
+    "final": null
+  },
+  "searches": [
+    {
+      "step": 2,
+      "arguments": {
+        "query": "Kärcher PressurePro Systempflege RM 120 Flammpunkt",
+        "doc_types": [
+          "sds"
+        ],
+        "languages": [
+          "de",
+          "en"
+        ]
+      },
+      "status": "ok",
+      "hits": 10,
+      "best_score": -1.5805857181549072,
+      "weak_match": true
+    },
+    {
+      "step": 3,
+      "arguments": {
+        "query": "PressurePro Systempflege RM 120 Flammpunkt",
+        "languages": [
+          "de"
+        ],
+        "latest_only": true
+      },
+      "status": "ok",
+      "hits": 10,
+      "best_score": -2.328836441040039,
+      "weak_match": true
+    }
+  ],
+  "actions": [],
+  "memory": {
+    "dir": "results/agent/eval/20261211T233231Z/A06-1/memory",
+    "long_term": {
+      "path": "results/agent/eval/20261211T233231Z/A06-1/memory/long_term.json",
+      "facts_shown": [],
+      "corrections_shown": [],
+      "expired_dropped": []
+    },
+    "session": null,
+    "summary": null,
+    "carried_sources": {
+      "chunks": [],
+      "records": []
+    },
+    "writes": []
+  },
+  "guardrails": {
+    "canary_sha256": null,
+    "flag": "suspicious_instruction",
+    "documents": []
+  },
+  "totals": {
+    "model_calls": 4,
+    "tool_calls": 3,
+    "searches": 2,
+    "prompt_tokens": 28916,
+    "completion_tokens": 174,
+    "tokens": 29090,
+    "cost_usd": 0.00139246,
+    "memory_cost_usd": 0.0,
+    "elapsed_s": 12.767,
+    "actions": {}
+  },
+  "mcp": {
+    "server": "sds-registry",
+    "version": "1",
+    "command": [
+      "python",
+      "-m",
+      "factory_docs.registry_server",
+      "--groups",
+      "public"
+    ],
+    "start_s": 0.324,
+    "tools_listed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_used": [
+      "lookup_product"
+    ],
+    "tools_allowed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_ignored": []
+  }
+}

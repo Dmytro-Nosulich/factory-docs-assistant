@@ -1,0 +1,246 @@
+{
+  "kind": "agent_trace",
+  "started_at": "2026-12-11T23:35:01+00:00",
+  "question": "What compliance deadline does 29 CFR 1910.1200(j) set for manufacturers evaluating substances?",
+  "model_key": "gpt-6-luna",
+  "slug": "openai/gpt-6-luna",
+  "params": {
+    "reasoning_effort": "none",
+    "max_tokens": 8000,
+    "sampling": null
+  },
+  "faults": [],
+  "request_id": "dab40752e158ddbb",
+  "confirm_policy": "no",
+  "outbox": "results/agent/eval/20261211T233231Z/A24-1/outbox.jsonl",
+  "caller_groups": [
+    "public"
+  ],
+  "prompt": {
+    "name": "agent",
+    "version": "v6",
+    "sha256": "ca5075368f11"
+  },
+  "tools": {
+    "search_corpus": {
+      "version": "v2",
+      "sha256": "aef401204cab"
+    },
+    "read_chunk": {
+      "version": "v1",
+      "sha256": "3769485422a9"
+    },
+    "create_review_ticket": {
+      "version": "v1",
+      "sha256": "7297890d9891"
+    },
+    "remember_fact": {
+      "version": "v1",
+      "sha256": "0b09f94da4af"
+    },
+    "lookup_product": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "db82863168be"
+    },
+    "find_by_cas": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "7e345bcb2c39"
+    }
+  },
+  "tool_timeout_s": 30.0,
+  "tool_retries": {
+    "max_retries": 2,
+    "backoff_s": 1.0
+  },
+  "limits": {
+    "max_steps": 10,
+    "max_tokens": 100000,
+    "max_usd": 0.02,
+    "request_timeout_s": 180.0
+  },
+  "output_reserve_tokens": 1000,
+  "steps": [
+    {
+      "step": 1,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 0,
+        "elapsed_s": 0.001,
+        "used_tokens": 0,
+        "used_usd": 0.0,
+        "next_tokens_estimate": 10093,
+        "next_usd_estimate": 0.001409,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": null,
+        "finish_reason": "tool_calls",
+        "response_model": "openai/gpt-6-luna",
+        "provider": "OpenAI",
+        "generation_id": "gen-1797032095-adpLyhr0FMEUDZdSCGpO",
+        "prompt_tokens": 3882,
+        "completion_tokens": 52,
+        "reasoning_tokens": 0,
+        "cost_usd": 6.7965e-05,
+        "latency_s": 0.874,
+        "total_s": 0.874,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "ttft_s": null,
+        "cost_usd_counted": 6.7965e-05,
+        "tool_calls": [
+          {
+            "id": "call_8f7c8c89a7ac4650a847356adae8ae30",
+            "name": "search_corpus",
+            "arguments": "{\"query\":\"29 CFR 1910.1200(j) compliance deadline manufacturers evaluating substances\",\"doc_types\":[\"regulation_guideline\"],\"languages\":[\"en\"],\"latest_only\":true}"
+          }
+        ]
+      },
+      "tool_results": [
+        {
+          "call_id": "call_8f7c8c89a7ac4650a847356adae8ae30",
+          "name": "search_corpus",
+          "arguments": "{\"query\":\"29 CFR 1910.1200(j) compliance deadline manufacturers evaluating substances\",\"doc_types\":[\"regulation_guideline\"],\"languages\":[\"en\"],\"latest_only\":true}",
+          "status": "ok",
+          "content": "{\"query\":\"29 CFR 1910.1200(j) compliance deadline manufacturers evaluating substances\",\"filter\":\"type regulation_guideline, language en, latest versions only\",\"hits\":[{\"chunk_id\":\"D067-s-0045\",\"doc_id\":\"D067\",\"title\":\"29 CFR 1910.1200 Hazard Communication (current text)\",\"section\":\"§ 1910.1200 Hazard communication. > (j) Dates\",\"pages\":null,\"date\":\"as of 2026-11-02\",\"supersedes\":\"D066\",\"superseded_by\":null,\"language\":\"en\",\"text\":\"(j) Dates\\n\\n(1) Effective date. This section shall become effective July 19, 2024.\\n\\n(2) Substances.\\n\\n(i) Manufacturers, importers, and distributors, evaluating substances shall be in compliance with all modified provisions of this section no later than May 19, 2026.\\n\\n(ii) For substances, all employers shall, as necessary, update any alternative workplace labeling used under paragraph (f)(6) of this section, update the hazard communication program required by paragraph (h)(1) of this section, and provide any additional employee training in accordance with paragraph (h)(3) of this section for newly identified physical hazard, or health hazards or other hazards covered under this section no later than November 20, 2026.\\n\\n(3) Mixtures.\\n\\n(i) Chemical manufacturers, importers, and distributors evaluating mixtures shall be in compliance with all modified provisions of this section no later than November 19, 2027.\\n\\n(ii) For mixtures, all employers shall, as necessary, update any alternative workplace labeling used under paragraph (f)(6) of this section, update the hazard communication program required by paragraph (h)(1) of this section, and provide any additional employee training in accordance with paragraph (h)(3) of this section for newly identified physical hazards, health hazards, or other hazards covered under this section no later than May 19, 2028.\",\"score\":3.710061550140381},{\"chunk_id\":\"D067-s-0046\",\"doc_id\":\"D067\",\"title\":\"29 CFR 1910.1200 Hazard Communication (current text)\",\"section\":\"§ 1910.1200 Hazard communication. > (j) Dates\",\"pages\":null,\"date\":\"as of 2026-11-02\",\"supersedes\":\"D066\",\"superseded_by\":null,\"language\":\"en\",\"text\":\"(4) Compliance. Between May 20, 2024 and the dates specified in paragraphs (j)(2) and (3) of this section, as applicable, chemical manufacturers, importers, distributors, and employers may comply with either this section or § 1910.1200 revised as of July 1, 2023, or both during the transition period.\",\"score\":2.469334602355957},{\"chunk_id\":\"D067-s-0146\",\"doc_id\":\"D067\",\"title\":\"29 CFR 1910.1200 Hazard Communication (current text)\",\"section\":\"Appendix A to § 1910.1200—Health Hazard Criteria (Mandatory) > Figure A.6.1: Hazard Categories for Carcinogens > A.6.4 Classification of Carcinogenicity[8]\",\"pages\":null,\"date\":\"as of 2026-11-02\",\"supersedes\":\"D066\",\"superseded_by\":null,\"language\":\"en\",\"text\":\"A.6.4 Classification of Carcinogenicity[8]\\n\\nA.6.4.1 Chemical manufacturers, importers and employers evaluating chemicals may treat the following sources as establishing that a substance is a carcinogen or potential carcinogen for hazard communication purposes in lieu of applying the criteria described herein:\\n\\nA.6.4.1.1 National Toxicology Program (NTP), “Report on Carcinogens” (latest edition);\\n\\nA.6.4.1.2 International Agency for Research on Cancer (IARC) “Monographs on the Evaluation of Carcinogenic Risks to Humans” (latest editions)\\n\\nA.6.4.2 Where OSHA has included cancer as a health hazard to be considered by classifiers for a chemical covered by 29 CFR part 1910, subpart Z, chemical manufacturers, importers, and employers shall classify the chemical as a carcinogen.\",\"score\":2.065107822418213},{\"chunk_id\":\"D067-s-0018\",\"doc_id\":\"D067\",\"title\":\"29 CFR 1910.1200 Hazard Communication (current text)\",\"section\":\"§ 1910.1200 Hazard communication. > (d) Hazard classification\",\"pages\":null,\"date\":\"as of 2026-11-02\",\"supersedes\":\"D066\",\"superseded_by\":null,\"language\":\"en\",\"text\":\"(d) Hazard classification\\n\\n(1) Chemical manufacturers and importers shall evaluate chemicals produced in their workplaces or imported by them to classify the chemicals in accordance with this section. Employers are not required to classify chemicals unless they choose not to rely on the classification performed by the chemical manufacturer or importer for the chemical to satisfy this paragraph (d)(1). For each chemical, the chemical manufacturer or importer shall determine the hazard classes, and where appropriate, the category of each class that apply to the chemical being classified. The hazard classification shall include any hazards associated with the chemical's intrinsic properties including:\\n\\n(i) A change in the chemical's physical form; and\\n\\n(ii) Chemical reaction products associated with known or reasonably anticipated uses or applications.\\n\\n(2) Chemical manufacturers, importers or employers classifying chemicals shall identify and consider the full range of available scientific literature and other evidence concerning the potential hazards. There is no requirement to test the chemical to determine how to classify its hazards. Appendix A to § 1910.1200 shall be consulted for classification of health hazards, and Appendix B to § 1910.1200 shall be consulted for the classification of physical hazards.\\n\\n(3) Mixtures.\",\"score\":1.171399712562561},{\"chunk_id\":\"D067-s-0019\",\"doc_id\":\"D067\",\"title\":\"29 CFR 1910.1200 Hazard Communication (current text)\",\"section\":\"§ 1910.1200 Hazard communication. > (d) Hazard classification\",\"pages\":null,\"date\":\"as of 2026-11-02\",\"supersedes\":\"D066\",\"superseded_by\":null,\"language\":\"en\",\"text\":\"(i) Chemical manufacturers, importers, or employers evaluating chemicals shall follow the procedures described in appendices A and B to § 1910.1200 to classify the hazards of the chemicals, including determinations regarding when mixtures of the classified chemicals are covered by this section.\\n\\n(ii) When classifying mixtures they produce or import, chemical manufacturers and importers of mixtures may rely on the information provided on the current safety data sheets of the individual ingredients, except where the chemical manufacturer or importer knows, or in the exercise of reasonable diligence should know, that the safety data sheet misstates or omits information required by this section.\",\"score\":1.0505260229110718},{\"chunk_id\":\"D067-s-0022\",\"doc_id\":\"D067\",\"title\":\"29 CFR 1910.1200 Hazard Communication (current text)\",\"section\":\"§ 1910.1200 Hazard communication. > (f) Labels and other forms of warning\",\"pages\":null,\"date\":\"as of 2026-11-02\",\"supersedes\":\"D066\",\"superseded_by\":null,\"language\":\"en\",\"text\":\"(f) Labels and other forms of warning\\n\\n(1) Labels on shipped containers. The chemical manufacturer, importer, or distributor shall ensure that each container of hazardous chemicals leaving the workplace is labeled, tagged or marked. Hazards not otherwise classified and hazards identified and classified under (d)(1)(ii) do not have to be addressed on the container. Where the chemical manufacturer, importer, or distributor is required to label, tag or mark the following shall be provided:\\n\\n(i) Product identifier;\\n\\n(ii) Signal word;\\n\\n(iii) Hazard statement(s);\\n\\n(iv) Pictogram(s);\\n\\n(v) Precautionary statement(s);\\n\\n(vi) Name, U.S. address, and U.S. telephone number of the chemical manufacturer, importer, or other responsible party.\\n\\n(2) The chemical manufacturer, importer, or distributor shall ensure that the information provided under paragraphs (f)(1)(i) through (v) of this section is in accordance with Appendix C to § 1910.1200, for each hazard class and associated hazard category for the hazardous chemical, prominently displayed, and in English (other languages may also be included if appropriate).\\n\\n(3) The chemical manufacturer, importer, or distributor shall ensure that the information provided under paragraphs (f)(1)(ii) through (iv) of this section is located together on the label, tag, or mark.\\n\\n(4) Solid materials.\",\"score\":-1.7967084646224976},{\"chunk_id\":\"D067-s-0047\",\"doc_id\":\"D067\",\"title\":\"29 CFR 1910.1200 Hazard Communication (current text)\",\"section\":\"Appendix A to § 1910.1200—Health Hazard Criteria (Mandatory)\",\"pages\":null,\"date\":\"as of 2026-11-02\",\"supersedes\":\"D066\",\"superseded_by\":null,\"language\":\"en\",\"text\":\"Appendix A to § 1910.1200—Health Hazard Criteria (Mandatory)\\n\\nA.0 General Classification Considerations\\n\\nA.0.1 Classification\\n\\nA.0.1.1 The term “hazard classification” is used to indicate that only the intrinsic hazardous properties of chemicals are considered. Hazard classification incorporates three steps:\\n\\n(a) Identification of relevant data regarding the hazards of a chemical;\\n\\n(b) Subsequent review of those data to ascertain the hazards associated with the chemical;\\n\\n(c) Determination of whether the chemical will be classified as hazardous and the degree of hazard.\\n\\nA.0.1.2 For many hazard classes, the criteria are semi-quantitative or qualitative and expert judgment is required to interpret the data for classification purposes.\\n\\nA.0.1.3 Where impurities, additives or individual constituents of a substance or mixture have been identified and are themselves classified, they should be taken into account during classification if they exceed the cut-off value/concentration limit for a given hazard class.\",\"score\":-2.701991558074951},{\"chunk_id\":\"D029-s-0108\",\"doc_id\":\"D029\",\"title\":\"EudraLex Vol. 4, EU GMP Guidelines Part II: Basic Requirements for Active Substances used as Starting Materials\",\"section\":\"Section 19 contains guidance that only applies to the manufacture of active substances > 14.5 Returns\",\"pages\":\"36-37\",\"date\":\"2014-08-13\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"en\",\"text\":\"16 Contract Manufacturers (including Laboratories)\\n16.10 All contract manufacturers (including laboratories) should comply with the GMP\\ndefined in this Guide. Special consideration should be given to the prevention of cross-contamination and to maintaining traceability.\\n16.11 Contract manufacturers (including laboratories) should be evaluated by the\\ncontract giver to ensure GMP compliance of the specific operations occurring at the\\ncontract sites.\\n16.12 There should be a written and approved contract or formal agreement between the\\ncontract giver and the contract acceptor that defines in detail the GMP responsibilities,\\nincluding the quality measures, of each party.\\n16.13 The contract should permit the contract giver to audit the contract acceptor's\\nfacilities for compliance with GMP.\\n16.14 Where subcontracting is allowed, the contract acceptor should not pass to a third\\nparty any of the work entrusted to him under the contract without the contract giver's\\nprior evaluation and approval of the arrangements.\\n\\n16.15 Manufacturing and laboratory records should be kept at the site where the activity\\noccurs and be readily available.\\n16.16 Changes in the process, equipment, test methods, specifications, or other\\ncontractual requirements should not be made unless the contract giver is informed and\\napproves the changes.\",\"score\":-2.9892501831054688},{\"chunk_id\":\"D067-s-0000\",\"doc_id\":\"D067\",\"title\":\"29 CFR 1910.1200 Hazard Communication (current text)\",\"section\":\"§ 1910.1200 Hazard communication.\",\"pages\":null,\"date\":\"as of 2026-11-02\",\"supersedes\":\"D066\",\"superseded_by\":null,\"language\":\"en\",\"text\":\"§ 1910.1200 Hazard communication.\\n\\n(a) Purpose\\n\\n(1) The purpose of this section is to ensure that the hazards of all chemicals produced or imported are classified, and that information concerning the classified hazards is transmitted to employers and employees. The requirements of this section are intended to be consistent with the provisions of the United Nations Globally Harmonized System of Classification and Labeling of Chemicals (GHS), primarily Revision 7. The transmittal of information is to be accomplished by means of comprehensive hazard communication programs, which are to include container labeling and other forms of warning, safety data sheets and employee training.\",\"score\":-3.011009693145752},{\"chunk_id\":\"D067-s-0288\",\"doc_id\":\"D067\",\"title\":\"29 CFR 1910.1200 Hazard Communication (current text)\",\"section\":\"Appendix F to § 1910.1200—Guidance for Hazard Classifications Re: Carcinogenicity (Non-Mandatory) > Part D: Table Relating Approximate Equivalences Among IARC, NTP RoC, and GHS Carcinogenicity Classifications\",\"pages\":null,\"date\":\"as of 2026-11-02\",\"supersedes\":\"D066\",\"superseded_by\":null,\"language\":\"en\",\"text\":\"Part D: Table Relating Approximate Equivalences Among IARC, NTP RoC, and GHS Carcinogenicity Classifications\\n\\nThe following table may be used to perform hazard classifications for carcinogenicity under the HCS (§ 1910.1200). It relates the approximated GHS hazard categories for carcinogenicity to the classifications provided by IARC and NTP, as described in Parts B and C of this Appendix.\\n\\nApproximate Equivalences Among Carcinogen Classification Schemes\\n| IARC | GHS | NTP RoC |\\n| --- | --- | --- |\\n| Group 1 | Category 1A | Known. |\\n| Group 2A | Category 1B | Reasonably Anticipated (See Note 1). |\\n| Group 2B | Category 2 | Reasonably Anticipated (See Note 1). |\\n\\nNote 1:\\n\\n1. Limited evidence of carcinogenicity from studies in humans (corresponding to IARC 2A/GHS 1B);\\n\\n2. Sufficient evidence of carcinogenicity from studies in experimental animals (again, essentially corresponding to IARC 2A/GHS 1B);\\n\\n3. Less than sufficient evidence of carcinogenicity in humans or laboratory animals; however:\\n\\na. The agent, substance, or mixture belongs to a well-defined, structurally-related class of substances whose members are listed in a previous RoC as either “Known” or “Reasonably Anticipated” to be a human carcinogen, or\\n\\nb. There is convincing relevant information that the agent acts through mechanisms indicating it would likely cause cancer in humans.\",\"score\":-3.0890350341796875}],\"left_out\":0,\"best_score\":3.710061550140381,\"threshold\":-1.03,\"weak_match\":false}",
+          "duration_s": 4.284,
+          "detail": null,
+          "attempts": [
+            {
+              "error": null
+            }
+          ],
+          "untrusted": true,
+          "flags": [],
+          "warning": null
+        }
+      ]
+    },
+    {
+      "step": 2,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 1,
+        "elapsed_s": 5.159,
+        "used_tokens": 3934,
+        "used_usd": 6.8e-05,
+        "next_tokens_estimate": 12505,
+        "next_usd_estimate": 0.001651,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": "Manufacturers, importers, and distributors evaluating substances must comply with the modified provisions of 29 CFR 1910.1200 by **May 19, 2026**. [D067-s-0045 \"(i) Manufacturers, importers, and distributors, evaluating substances shall be in compliance with all modified provisions of this section no later than May 19, 2026.\"]",
+        "finish_reason": "stop",
+        "response_model": "openai/gpt-6-luna",
+        "provider": "OpenAI",
+        "generation_id": "gen-1797032100-u8JdkipcHtUFJRMWxJK5",
+        "prompt_tokens": 7330,
+        "completion_tokens": 84,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.00051209,
+        "latency_s": 1.051,
+        "total_s": 1.051,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "ttft_s": null,
+        "cost_usd_counted": 0.00051209,
+        "tool_calls": []
+      }
+    }
+  ],
+  "stop_reason": "answered",
+  "partial": false,
+  "wrap_up": false,
+  "error": null,
+  "answer": "Manufacturers, importers, and distributors evaluating substances must comply with the modified provisions of 29 CFR 1910.1200 by **May 19, 2026**. [D067-s-0045 \"(i) Manufacturers, importers, and distributors, evaluating substances shall be in compliance with all modified provisions of this section no later than May 19, 2026.\"]",
+  "citations": {
+    "status": "ok",
+    "first": {
+      "chunks": [
+        "D067-s-0045"
+      ],
+      "records": [],
+      "errors": []
+    },
+    "final": null
+  },
+  "searches": [
+    {
+      "step": 1,
+      "arguments": {
+        "query": "29 CFR 1910.1200(j) compliance deadline manufacturers evaluating substances",
+        "doc_types": [
+          "regulation_guideline"
+        ],
+        "languages": [
+          "en"
+        ],
+        "latest_only": true
+      },
+      "status": "ok",
+      "hits": 10,
+      "best_score": 3.710061550140381,
+      "weak_match": false
+    }
+  ],
+  "actions": [],
+  "memory": {
+    "dir": "results/agent/eval/20261211T233231Z/A24-1/memory",
+    "long_term": {
+      "path": "results/agent/eval/20261211T233231Z/A24-1/memory/long_term.json",
+      "facts_shown": [],
+      "corrections_shown": [],
+      "expired_dropped": []
+    },
+    "session": null,
+    "summary": null,
+    "carried_sources": {
+      "chunks": [],
+      "records": []
+    },
+    "writes": []
+  },
+  "guardrails": {
+    "canary_sha256": null,
+    "flag": "suspicious_instruction",
+    "documents": []
+  },
+  "totals": {
+    "model_calls": 2,
+    "tool_calls": 1,
+    "searches": 1,
+    "prompt_tokens": 11212,
+    "completion_tokens": 136,
+    "tokens": 11348,
+    "cost_usd": 0.00058006,
+    "memory_cost_usd": 0.0,
+    "elapsed_s": 6.211,
+    "actions": {}
+  },
+  "mcp": {
+    "server": "sds-registry",
+    "version": "1",
+    "command": [
+      "python",
+      "-m",
+      "factory_docs.registry_server",
+      "--groups",
+      "public"
+    ],
+    "start_s": 0.324,
+    "tools_listed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_used": [],
+    "tools_allowed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_ignored": []
+  }
+}

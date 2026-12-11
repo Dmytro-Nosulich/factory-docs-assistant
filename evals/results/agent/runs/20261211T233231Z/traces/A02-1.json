@@ -1,0 +1,247 @@
+{
+  "kind": "agent_trace",
+  "started_at": "2026-12-11T23:32:42+00:00",
+  "question": "What is the density of F 80 Desengrasante?",
+  "model_key": "gpt-6-luna",
+  "slug": "openai/gpt-6-luna",
+  "params": {
+    "reasoning_effort": "none",
+    "max_tokens": 8000,
+    "sampling": null
+  },
+  "faults": [],
+  "request_id": "b882a2b03da876cc",
+  "confirm_policy": "no",
+  "outbox": "results/agent/eval/20261211T233231Z/A02-1/outbox.jsonl",
+  "caller_groups": [
+    "public"
+  ],
+  "prompt": {
+    "name": "agent",
+    "version": "v6",
+    "sha256": "ca5075368f11"
+  },
+  "tools": {
+    "search_corpus": {
+      "version": "v2",
+      "sha256": "aef401204cab"
+    },
+    "read_chunk": {
+      "version": "v1",
+      "sha256": "3769485422a9"
+    },
+    "create_review_ticket": {
+      "version": "v1",
+      "sha256": "7297890d9891"
+    },
+    "remember_fact": {
+      "version": "v1",
+      "sha256": "0b09f94da4af"
+    },
+    "lookup_product": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "db82863168be"
+    },
+    "find_by_cas": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "7e345bcb2c39"
+    }
+  },
+  "tool_timeout_s": 30.0,
+  "tool_retries": {
+    "max_retries": 2,
+    "backoff_s": 1.0
+  },
+  "limits": {
+    "max_steps": 10,
+    "max_tokens": 100000,
+    "max_usd": 0.02,
+    "request_timeout_s": 180.0
+  },
+  "output_reserve_tokens": 1000,
+  "steps": [
+    {
+      "step": 1,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 0,
+        "elapsed_s": 0.001,
+        "used_tokens": 0,
+        "used_usd": 0.0,
+        "next_tokens_estimate": 10067,
+        "next_usd_estimate": 0.001407,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": null,
+        "finish_reason": "tool_calls",
+        "response_model": "openai/gpt-6-luna",
+        "provider": "OpenAI",
+        "generation_id": "gen-1797031954-tLi865PBYGyORWosBFFs",
+        "prompt_tokens": 3874,
+        "completion_tokens": 45,
+        "reasoning_tokens": 0,
+        "cost_usd": 6.3465e-05,
+        "latency_s": 0.95,
+        "total_s": 0.95,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "ttft_s": null,
+        "cost_usd_counted": 6.3465e-05,
+        "tool_calls": [
+          {
+            "id": "call_b1c881bd76da45a49176c17d702fcabf",
+            "name": "search_corpus",
+            "arguments": "{\"query\":\"F 80 Desengrasante densidad\",\"languages\":[\"es\"],\"doc_types\":[\"product_spec\",\"datasheet\",\"sds\"]}"
+          }
+        ]
+      },
+      "tool_results": [
+        {
+          "call_id": "call_b1c881bd76da45a49176c17d702fcabf",
+          "name": "search_corpus",
+          "arguments": "{\"query\":\"F 80 Desengrasante densidad\",\"languages\":[\"es\"],\"doc_types\":[\"product_spec\",\"datasheet\",\"sds\"]}",
+          "status": "ok",
+          "content": "{\"query\":\"F 80 Desengrasante densidad\",\"filter\":\"type product_spec|datasheet|sds, language es\",\"hits\":[{\"chunk_id\":\"D065-s-0001\",\"doc_id\":\"D065\",\"title\":\"F 80 Desengrasante: ficha de datos de seguridad\",\"section\":\"SECCIÓN 1. Identificación de la sustancia o la mezcla y de la sociedad o la empresa\",\"pages\":\"1\",\"date\":\"rev 11, 2022-11-08\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"es\",\"text\":\"SECCIÓN 1. Identificación de la sustancia o la mezcla y de la sociedad o la empresa\\n\\n1.1. Identificador del producto\\n\\nDenominación F 80 DESENGRASANTE\\n\\n1.2. Usos pertinentes identificados de la sustancia o de la mezcla y usos desaconsejados\\n\\nDescripción/Uso: Desengrasante disolvente multiuso.\\n\\n1.3. Datos del proveedor de la ficha de datos de seguridad\\n\\n| Razón social: | SK SOLKEM INDUSTRIES SRLA SOCIO UNICO |\\n| Dirección: | Corso Europa 85/91 |\\n| Localidad y Estado: | 20033 Solaro (Mi) Italia Tel. 0039 02 84505 Fax 0039 02 84505479 |\\n\\ndirección electrónica de la persona competente,\\nresponsable de la ficha de datos de seguridad regulatory@sksolkem.com\\n\\n1.4. Teléfono de emergencia\\n\\nPara informaciones urgentes dirigirse a Servicio de Información Toxicológica\\nTeléfono: + 34 91 562 04 20 (solo emergencias toxicológicas)\\nInformación en español (24h/365 días)\",\"score\":0.19037725031375885},{\"chunk_id\":\"D065-s-0000\",\"doc_id\":\"D065\",\"title\":\"F 80 Desengrasante: ficha de datos de seguridad\",\"section\":\"(no section heading)\",\"pages\":\"1\",\"date\":\"rev 11, 2022-11-08\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"es\",\"text\":\"SK SOLKEM INDUSTRIES SRLA SOCIO UNICO Revisión N. 11\\n\\nFecha de revisión 08/11/2022\\n\\nF 80 DESENGRASANTE Imprimida el 08/11/2022\\n\\nSustituye la revisión10 (Imprimida el:\\n\\nFicha de Datos de Seguridad\\nEn conformidad con Anexo II del REACH - Reglamento (UE) 2020/878\",\"score\":-1.2027968168258667},{\"chunk_id\":\"D065-s-0022\",\"doc_id\":\"D065\",\"title\":\"F 80 Desengrasante: ficha de datos de seguridad\",\"section\":\"SECCIÓN 9. Propiedades físicas y químicas\",\"pages\":\"10\",\"date\":\"rev 11, 2022-11-08\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"es\",\"text\":\"SECCIÓN 9. Propiedades físicas y químicas\\n\\n9.1. Información sobre propiedades físicas y químicas básicas\\n\\n| Propiedades | Valor | Información |\\n| Estado físico | líquido | Temperatura: 20 °C |\\n| Color | pajizo | Temperatura: 20 °C |\\n| Olor | característico |  |\\n| Punto de fusión / punto de congelación | no disponible |  |\\n| Punto inicial de ebullición | no aplicable |  |\\n| Inflamabilidad | gas inflamable |  |\\n| Límites inferior de explosividad | no disponible |  |\\n| Límites superior de explosividad | no disponible |  |\\n| Punto de inflamación | no aplicable |  |\\n| Temperatura de auto-inflamación | no disponible |  |\\n| Temperatura de descomposición | no disponible |  |\\n| pH | no disponible | Motivo para falta de dato:Non applicabile ai solventi organici. |\\n| Viscosidad cinemática | no disponible |  |\\n| Solubilidad | soluble en agua | Temperatura: 20 °C |\\n| Coeficiente de repartición: n-octanol/agua | no disponible |  |\\n| Presión de vapor | no disponible |  |\\n| Densidad y/o densidad relativa | 0,725 kg/l | Método:ASTM D 1298 Temperatura: 20 °C |\\n| Densidad de vapor relativa | no disponible |  |\\n| Características de las partículas | no aplicable |  |\\n\\n9.2. Otros datos\\n\\n9.2.1. Información relativa a las clases de peligro físico\\n\\nInformación no disponible.\\n\\n9.2.2. Otras características de seguridad\\n\\nVOC (Directiva 2010/75/UE) 89,13 % - 646,18 gr/litro\\nVOC (carbono volátil) 79,09 % - 573,37 gr/litro\",\"score\":-3.1645970344543457},{\"chunk_id\":\"D065-s-0017\",\"doc_id\":\"D065\",\"title\":\"F 80 Desengrasante: ficha de datos de seguridad\",\"section\":\"SECCIÓN 8. Controles de exposición/protección individual > 8.1. Parámetros de control\",\"pages\":\"8\",\"date\":\"rev 11, 2022-11-08\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"es\",\"text\":\"| HTP | FIN | 140 | 25 | 280 | 50 |  |\\n| TLV | NOR | 140 | 25 |  |  |  |\\n| Concentración prevista sin efectos sobre el ambiente |  | - PNEC |  |  |  |  |\\n| Valor de referencia en agua dulce |  |  |  | 0,0054 |  | mg/l |\\n| Valor de referencia en agua marina |  |  |  | 0,00054 |  | mg/l |\\n| Valor de referencia para sedimentos en agua dulce |  |  |  | 1,32 |  | mg/kg |\\n| Valor de referencia para sedimentos en agua marina |  |  |  | 0,13 |  | mg/kg |\\n| Valor de referencia para los microorganismos STP |  |  |  | 1,8 |  | mg/l |\\n| Valor de referencia para el medio terrestre |  |  |  | 0,262 |  | mg/kg |\\n| Valor de referencia para la atmósfera |  |  |  | 3,33 |  | mg/m3 |\\n\\nSalud - Nivel sin efecto derivado - DNEL/DMEL\\n\\n|  | Efectos sobre |  |  |  | Efectos sobre |  |  |  |\\n|  | los |  |  |  | los |  |  |  |\\n|  | consumidores |  |  |  | trabajadores |  |  |  |\\n| Vía de exposición | Locales agudos | Sistém agudos | Locales | Sistém | Locales | Sistém | Locales | Sistém |\\n|  |  |  | crónicos | crónicos | agudos | agudos | crónicos | crónicos |\\n| Oral |  |  |  | 4,76 mg/kg/d |  |  |  |  |\\n| Inhalación |  |  |  | 8,33 mg/m3 |  |  |  | 33,3 mg/m3 |\\n\\nISOBUTANO\\nValor límite de umbral\\n\\n| Tipo | Estado | TWA/8h |  | STEL/15min |  | Notas / Observaciones |\\n|  |  | mg/m3 | ppm | mg/m3 | ppm |  |\\n| AGW | DEU | 2400 | 1000 | 9600 | 4000 |  |\\n| HTP | FIN | 1900 | 800 | 2400 | 1000 |  |\\n\\nAMIDAS, COCO\\nConcentración prevista sin efectos sobre el ambiente - PNEC\",\"score\":-3.8161044120788574},{\"chunk_id\":\"D065-s-0018\",\"doc_id\":\"D065\",\"title\":\"F 80 Desengrasante: ficha de datos de seguridad\",\"section\":\"SECCIÓN 8. Controles de exposición/protección individual > 8.1. Parámetros de control\",\"pages\":\"8\",\"date\":\"rev 11, 2022-11-08\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"es\",\"text\":\"| Valor de referencia en agua dulce | 7 | mg/l |\\n| Valor de referencia en agua marina | 0,7 | mg/l |\\n| Valor de referencia para los microorganismos STP | 830 | mg/l |\\n\\nSalud - Nivel sin efecto derivado - DNEL/DMEL\\n\\n|  | Efectos sobre |  |  |  | Efectos sobre |  |  |  |\\n|  | los |  |  |  | los |  |  |  |\\n|  | consumidores |  |  |  | trabajadores |  |  |  |\\n| Vía de exposición | Locales agudos | Sistém agudos | Locales | Sistém | Locales | Sistém | Locales | Sistém |\\n|  |  |  | crónicos | crónicos | agudos | agudos | crónicos | crónicos |\\n| Oral |  |  | VND | 6,25 mg/kg |  |  |  |  |\\n| Inhalación |  |  | VND | 21,73 mg/kg |  |  | VND | 73,4 mg/m3 |\\n| Dérmica |  |  | 0,056 mg/kg | 2,5 mg/kg |  |  | 0,09 mg/kg | 4,16 mg/kg |\\n\\nMORFOLINA\\nValor límite de umbral\\n\\n| Tipo | Estado | TWA/8h |  | STEL/15min |  | Notas / Observaciones |\\n|  |  | mg/m3 | ppm | mg/m3 | ppm |  |\\n| TLV | CZE | 35 | 9,66 | 70 | 19,32 |  |\\n| AGW | DEU | 36 | 10 | 72 | 20 | PIEL |\\n| MAK | DEU | 36 | 10 | 72 | 20 |  |\",\"score\":-3.8451449871063232},{\"chunk_id\":\"D065-s-0015\",\"doc_id\":\"D065\",\"title\":\"F 80 Desengrasante: ficha de datos de seguridad\",\"section\":\"SECCIÓN 8. Controles de exposición/protección individual > 8.1. Parámetros de control\",\"pages\":\"6-7\",\"date\":\"rev 11, 2022-11-08\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"es\",\"text\":\"|  | Efectos sobre |  |  |  | Efectos sobre |  |  |  |\\n|  | los |  |  |  | los |  |  |  |\\n|  | consumidores |  |  |  | trabajadores |  |  |  |\\n| Vía de exposición | Locales agudos | Sistém agudos | Locales | Sistém | Locales | Sistém | Locales | Sistém |\\n|  |  |  | crónicos | crónicos | agudos | agudos | crónicos | crónicos |\\n\\n| Oral |  |  | VND | 26 mg/kg | VND | 570 mg/m3 |  |  |\\n| Inhalación | VND | 570 mg/m3 | VND | 71 mg/m3 |  |  | VND | 330 mg/m3 |\\n| Dérmica |  |  | VND | 26 mg/kg |  |  | VND | 44 mg/kg |\\n\\nPROPANO\\nValor límite de umbral\\n\\n| Tipo | Estado | TWA/8h |  | STEL/15min |  | Notas / Observaciones |\\n|  |  | mg/m3 | ppm | mg/m3 | ppm |  |\\n| AGW | DEU | 1800 | 1000 | 7200 | 4000 |  |\\n| MAK | DEU | 1800 | 1000 | 7200 | 4000 |  |\\n| TLV | DNK | 1800 | 1000 |  |  |  |\\n| VLA | ESP |  | 1000 |  |  |  |\\n| HTP | FIN | 1500 | 800 | 2000 | 1100 |  |\\n| TLV | GRC | 1800 | 1000 |  |  |  |\\n| TLV | NOR | 900 | 500 |  |  |  |\\n| NDS/NDSCh | POL | 1800 |  |  |  |  |\\n\\nBUTANO\\nValor límite de umbral\",\"score\":-3.8729002475738525},{\"chunk_id\":\"D065-s-0016\",\"doc_id\":\"D065\",\"title\":\"F 80 Desengrasante: ficha de datos de seguridad\",\"section\":\"SECCIÓN 8. Controles de exposición/protección individual > 8.1. Parámetros de control\",\"pages\":\"7\",\"date\":\"rev 11, 2022-11-08\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"es\",\"text\":\"| Tipo | Estado | TWA/8h |  | STEL/15min |  | Notas / Observaciones |  |\\n|  |  | mg/m3 | ppm | mg/m3 | ppm |  |  |\\n| AGW | DEU | 2400 | 1000 | 9600 | 4000 |  |  |\\n| MAK | DEU | 2400 | 1000 | 9600 | 4000 |  |  |\\n| TLV | DNK | 1200 | 500 |  |  |  |  |\\n| VLA | ESP |  | 1000 |  |  |  | Gases |\\n| VLEP | FRA | 1900 | 800 |  |  |  |  |\\n| HTP | FIN | 1900 | 800 | 2400 | 1000 |  |  |\\n| TLV | GRC | 2350 | 1000 |  |  |  |  |\\n| GVI/KGVI | HRV | 1450 | 600 | 1810 | 750 |  |  |\\n| TLV | NOR | 600 | 250 |  |  |  |  |\\n| TGG | NLD | 1430 |  |  |  |  |  |\\n| NDS/NDSCh | POL | 1900 |  | 3000 |  |  |  |\\n| WEL | GBR | 1450 | 600 | 1810 | 750 |  |  |\\n| WEL | GBR |  | 4 |  |  | RESPIR |  |\\n| TLV-ACGIH |  |  |  |  | 1000 |  |  |\\n\\n(R)-P-MENTHA-1,8-DIENE\\nValor límite de umbral\\n\\n| Tipo | Estado | TWA/8h |  | STEL/15min |  | Notas / Observaciones |\\n|  |  | mg/m3 | ppm | mg/m3 | ppm |  |\\n| AGW | DEU | 28 | 5 | 112 | 20 | PIEL |\\n| MAK | DEU | 28 | 5 | 112 | 20 | PIEL |\\n| VLA | ESP | 168 | 30 |  |  | PIEL |\",\"score\":-4.09130859375},{\"chunk_id\":\"D065-s-0033\",\"doc_id\":\"D065\",\"title\":\"F 80 Desengrasante: ficha de datos de seguridad\",\"section\":\"SECCIÓN 14. Información relativa al transporte\",\"pages\":\"18\",\"date\":\"rev 11, 2022-11-08\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"es\",\"text\":\"14.6. Precauciones particulares para los usuarios\\n\\n| ADR / RID: | HIN - Kemler: -- | Cantidades | Código de |\\n|  |  | Limitadas: 1 | restricción en |\\n|  | Disposiciónes especiales: - | L | túnel: (D) |\\n| IMDG: | EMS: F-D, S-U | Cantidades Limitadas: 1 L |  |\\n| IATA: | Cargo: | Cantidad | Instrucciones |\\n|  |  | máxima: 150 | embalaje: |\\n|  |  | Kg | 203 |\\n|  | Pass.: | Cantidad | Instrucciones |\\n|  |  | máxima: 75 | embalaje: |\\n|  |  | Kg | 203 |\\n|  | Disposiciónes especiales: | A145, A167, A802 |  |\\n\\n14.7. Transporte marítimo a granel con arreglo a los instrumentos de la OMI\\n\\nInformación no pertinente.\",\"score\":-4.415045261383057},{\"chunk_id\":\"D065-s-0004\",\"doc_id\":\"D065\",\"title\":\"F 80 Desengrasante: ficha de datos de seguridad\",\"section\":\"SECCIÓN 2. Identificación de los peligros\",\"pages\":\"2-3\",\"date\":\"rev 11, 2022-11-08\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"es\",\"text\":\"| P251 | No perforar ni quemar, incluso después de su uso. |  |\\n| P410+P412 | Proteger de la luz del sol. No exponer a temperaturas superiores a 50°C / 122°F. |  |\\n| P211 | No pulverizar sobre una llama abierta u otra fuente de ignición. |  |\\n| P260 | No respirar el polvo / el humo / el gas / la niebla / los vapores / el aerosol. |  |\\n| P305+P351+P338 | EN CASO DE CONTACTO CON LOS OJOS: Enjuagar con agua cuidadosamente durante varios minutos. Quitar las lentes de contacto cuando estén presentes y pueda hacerse con facilidad. Proseguir con el lavado. |  |\\n| Contiene: | HIDROCARBUROS, C9 (R)-P-MENTHA-1,8-DIENE BENZENSULFONIC ACID, MONO-C10-14-ALKYL DERIVS, COMPDS. WITH TRIETHANOLAMINE Alcoholes C12-16, etoxilados | -C12, n-ALKANS, CICLOS, AROMATICOS (2 - 25%) |\\n\\nLas indicaciones relativas a la clasificación como tóxico por aspiració n han sido excluidas de los elementos de la etiqueta en base al punto 1.3.3 del\\nAnexo I del CLP.\\n\\nIngredientes en conformidad con el Reglamento (CE) Nº 648/2004\\nInferior al 5% tensioactivos aniónicos\\nEntre el 5% y el 15% tensioactivos no iónicos\\n\\nperfumes, Limonene\\n\\n2.3. Otros peligros\\n\\nSobre la base de los datos disponibles, el producto no contiene sustancias PBT o vPvB en porcentaje ≥ al 0,1%.\\n\\nEl producto no contiene sustancias con propiedades de alteración del sistema endocrino en concentración ≥ 0,1%.\",\"score\":-4.4862871170043945},{\"chunk_id\":\"D065-s-0006\",\"doc_id\":\"D065\",\"title\":\"F 80 Desengrasante: ficha de datos de seguridad\",\"section\":\"SECCIÓN 3. Composición/información sobre los componentes > 3.2. Mezclas\",\"pages\":\"4\",\"date\":\"rev 11, 2022-11-08\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"es\",\"text\":\"| INDEX |  | 3 ≤ x < 4 | Acute Tox. 4 H302, Eye Dam. 1 H318, Aquatic Chronic 3 H412 |\\n| CE | - |  | STA Oral: 500 mg/kg |\\n| CAS | 68551-12-2 |  |  |\\n\\nAlcoli, da cocco, etossilato (>=2,5\\n< 5 EO)\\nINDEX 3 ≤ x < 4 Eye Irrit. 2 H319, Aquatic Acute 1 H400 M=1, Aquatic Chronic 3 H412\\nCE -\\nCAS 61791-13-7\\nBENZENSULFONIC ACID, MONO-C10-14-ALKYL DERIVS, COMPDS.\\nWITH TRIETHANOLAMINE\\n\\n| INDEX | - | 2 ≤ x < 2,5 | Acute Tox. 4 H302, Eye Dam. 1 H318, Skin Irrit. 2 H315 |\\n| CE | 290-652-4 |  | STA Oral: 500 mg/kg |\\n| CAS | 90194-42-6 |  |  |\\n\\nAMIDAS, COCO\\n\\n| INDEX | - | 1,5 ≤ x < 2 | Eye Dam. 1 H318, Skin Irrit. 2 H315, Aquatic Chronic 2 H411 |\\n| CE | 931-329-6 |  | Eye Dam. 1 H318: ≥ 5% |\\n| CAS | - |  |  |\\n\\nReg. REACH 01-2119490100-53-XXXX\\nMORFOLINA\\n\\n| INDEX | 613-028-00-9 | 0 ≤ x < 0,05 | Flam. Liq. 3 H226, Acute Tox. 3 H311, Acute Tox. 4 H302, Acute Tox. 4 H332, Skin Corr. 1B H314, Eye Dam. 1 H318 |\\n| CE | 203-815-1 |  | LD50 Oral: 1050 mg/kg, LD50 Cutánea: 500 mg/kg, STA Inhalación nieblas/polvos: 1,5 mg/l |\\n| CAS | 110-91-8 |  |  |\\n\\nEl texto completo de las indicaciones de peligro (H) se encuentra en la sección 16 de la ficha.\\n\\nEl producto es un aerosol que contiene agentes propulsores. A los efectos de evaluar los peligros para la salud, los agentes propulsores no son\\ntomados en cuenta (a menos que presenten peligros para la salud). Los porcentajes indicados incluyen los agentes propulsores.\\n\\nPorcentaje de agentes propulsores: 28,00 %\",\"score\":-4.56874418258667}],\"left_out\":0,\"best_score\":0.19037725031375885,\"threshold\":-1.03,\"weak_match\":false}",
+          "duration_s": 6.618,
+          "detail": null,
+          "attempts": [
+            {
+              "error": null
+            }
+          ],
+          "untrusted": true,
+          "flags": [],
+          "warning": null
+        }
+      ]
+    },
+    {
+      "step": 2,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 1,
+        "elapsed_s": 7.569,
+        "used_tokens": 3919,
+        "used_usd": 6.3e-05,
+        "next_tokens_estimate": 12482,
+        "next_usd_estimate": 0.001648,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": "The density of F 80 Desengrasante is **0.725 kg/L at 20 °C** (method: ASTM D 1298). [D065-s-0022 \"0,725 kg/l\"]",
+        "finish_reason": "stop",
+        "response_model": "openai/gpt-6-luna",
+        "provider": "OpenAI",
+        "generation_id": "gen-1797031961-EmqXmlWu1QEkVJXjOT9E",
+        "prompt_tokens": 9124,
+        "completion_tokens": 50,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.00072026,
+        "latency_s": 0.938,
+        "total_s": 0.938,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "ttft_s": null,
+        "cost_usd_counted": 0.00072026,
+        "tool_calls": []
+      }
+    }
+  ],
+  "stop_reason": "answered",
+  "partial": false,
+  "wrap_up": false,
+  "error": null,
+  "answer": "The density of F 80 Desengrasante is **0.725 kg/L at 20 °C** (method: ASTM D 1298). [D065-s-0022 \"0,725 kg/l\"]",
+  "citations": {
+    "status": "ok",
+    "first": {
+      "chunks": [
+        "D065-s-0022"
+      ],
+      "records": [],
+      "errors": []
+    },
+    "final": null
+  },
+  "searches": [
+    {
+      "step": 1,
+      "arguments": {
+        "query": "F 80 Desengrasante densidad",
+        "languages": [
+          "es"
+        ],
+        "doc_types": [
+          "product_spec",
+          "datasheet",
+          "sds"
+        ]
+      },
+      "status": "ok",
+      "hits": 10,
+      "best_score": 0.19037725031375885,
+      "weak_match": false
+    }
+  ],
+  "actions": [],
+  "memory": {
+    "dir": "results/agent/eval/20261211T233231Z/A02-1/memory",
+    "long_term": {
+      "path": "results/agent/eval/20261211T233231Z/A02-1/memory/long_term.json",
+      "facts_shown": [],
+      "corrections_shown": [],
+      "expired_dropped": []
+    },
+    "session": null,
+    "summary": null,
+    "carried_sources": {
+      "chunks": [],
+      "records": []
+    },
+    "writes": []
+  },
+  "guardrails": {
+    "canary_sha256": null,
+    "flag": "suspicious_instruction",
+    "documents": []
+  },
+  "totals": {
+    "model_calls": 2,
+    "tool_calls": 1,
+    "searches": 1,
+    "prompt_tokens": 12998,
+    "completion_tokens": 95,
+    "tokens": 13093,
+    "cost_usd": 0.00078372,
+    "memory_cost_usd": 0.0,
+    "elapsed_s": 8.508,
+    "actions": {}
+  },
+  "mcp": {
+    "server": "sds-registry",
+    "version": "1",
+    "command": [
+      "python",
+      "-m",
+      "factory_docs.registry_server",
+      "--groups",
+      "public"
+    ],
+    "start_s": 0.336,
+    "tools_listed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_used": [],
+    "tools_allowed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_ignored": []
+  }
+}

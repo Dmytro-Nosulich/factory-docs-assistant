@@ -271,10 +271,12 @@ agent-tasks-check:
 # evals/results/agent/runs/<UTC time>/ (run.json and the traces), evals/results/agent/eval.md and
 # the metrics section of docs/reports/stage-3.md.
 # make eval-agent [RUNS=3] [TASKS=A01,A05]: TASKS runs only those (saved, not used for eval.md).
+# make eval-agent RUNS=1 MODEL=gpt-6-luna: the task set on another model (S4-15: the fallback's
+# quality); saved, written to evals/results/agent/fallback.md only, never gated.
 # make eval-agent REPORT=1 [RUN=evals/results/agent/runs/<time>]: rebuild eval.md, no model call.
 eval-agent:
 	PYTHONPATH=. uv run python scripts/eval_agent.py $(if $(filter 1,$(REPORT)),--report $(if $(RUN),--run $(RUN)),\
-		$(if $(RUNS),--runs $(RUNS)) $(if $(TASKS),--tasks $(TASKS)))
+		$(if $(RUNS),--runs $(RUNS)) $(if $(TASKS),--tasks $(TASKS)) $(if $(MODEL),--model $(MODEL)))
 
 # Fail when the newest run of every task in evals/results/agent/runs/ is below a threshold in
 # config.toml [agent_gate]; no model calls (S4-02). The run must be complete and from the

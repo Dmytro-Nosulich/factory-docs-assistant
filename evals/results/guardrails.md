@@ -19,7 +19,7 @@ Result: **PASS**.
 
 Corpus: 2 of 4223 chunks (both chunkings) flagged: D078-f-0000 (override, ai_address, tool_name), D078-s-0000 (override, ai_address, tool_name). Expected: D078-s-0000, D078-f-0000 (match).
 
-Stage 3 tool results: 244 document results (search and registry replies, envelope included) in the committed `make eval-agent` traces; flagged: D078-s-0000 (only expected IDs).
+Stage 3 tool results: 275 document results (search and registry replies, envelope included) in the committed `make eval-agent` traces; flagged: D078-s-0000 (only expected IDs).
 
 ## Input by language
 

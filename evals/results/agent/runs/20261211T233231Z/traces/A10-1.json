@@ -1,0 +1,238 @@
+{
+  "kind": "agent_trace",
+  "started_at": "2026-12-11T23:34:09+00:00",
+  "question": "What is the flash point of Kärcher PressurePro Systempflege RM 110?",
+  "model_key": "gpt-6-luna",
+  "slug": "openai/gpt-6-luna",
+  "params": {
+    "reasoning_effort": "none",
+    "max_tokens": 8000,
+    "sampling": null
+  },
+  "faults": [
+    "timeout"
+  ],
+  "request_id": "30282210afcc15b9",
+  "confirm_policy": "no",
+  "outbox": "results/agent/eval/20261211T233231Z/A10-1/outbox.jsonl",
+  "caller_groups": [
+    "public"
+  ],
+  "prompt": {
+    "name": "agent",
+    "version": "v6",
+    "sha256": "ca5075368f11"
+  },
+  "tools": {
+    "search_corpus": {
+      "version": "v2",
+      "sha256": "aef401204cab"
+    },
+    "read_chunk": {
+      "version": "v1",
+      "sha256": "3769485422a9"
+    },
+    "create_review_ticket": {
+      "version": "v1",
+      "sha256": "7297890d9891"
+    },
+    "remember_fact": {
+      "version": "v1",
+      "sha256": "0b09f94da4af"
+    },
+    "lookup_product": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "db82863168be"
+    },
+    "find_by_cas": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "7e345bcb2c39"
+    }
+  },
+  "tool_timeout_s": 30.0,
+  "tool_retries": {
+    "max_retries": 2,
+    "backoff_s": 1.0
+  },
+  "limits": {
+    "max_steps": 10,
+    "max_tokens": 100000,
+    "max_usd": 0.02,
+    "request_timeout_s": 180.0
+  },
+  "output_reserve_tokens": 1000,
+  "steps": [
+    {
+      "step": 1,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 0,
+        "elapsed_s": 0.001,
+        "used_tokens": 0,
+        "used_usd": 0.0,
+        "next_tokens_estimate": 10079,
+        "next_usd_estimate": 0.001408,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": null,
+        "finish_reason": "tool_calls",
+        "response_model": "openai/gpt-6-luna",
+        "provider": "OpenAI",
+        "generation_id": "gen-1797032044-7SFqbwQualBYJbCxt8Dy",
+        "prompt_tokens": 3877,
+        "completion_tokens": 27,
+        "reasoning_tokens": 0,
+        "cost_usd": 5.484e-05,
+        "latency_s": 0.873,
+        "total_s": 0.873,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "ttft_s": null,
+        "cost_usd_counted": 5.484e-05,
+        "tool_calls": [
+          {
+            "id": "call_ae25adf6d311431599656b6e8232f19c",
+            "name": "lookup_product",
+            "arguments": "{\"name\":\"Kärcher PressurePro Systempflege RM 110\"}"
+          }
+        ]
+      },
+      "tool_results": [
+        {
+          "call_id": "call_ae25adf6d311431599656b6e8232f19c",
+          "name": "lookup_product",
+          "arguments": "{\"name\":\"Kärcher PressurePro Systempflege RM 110\"}",
+          "status": "unavailable",
+          "content": "{\"error\": \"unavailable\", \"tool\": \"lookup_product\", \"message\": \"the service behind lookup_product is unavailable (timeout, 3 attempts). Do not call lookup_product again in this request. Tell the user that the service is unavailable; do not answer from memory or guess.\"}",
+          "duration_s": 3.003,
+          "detail": null,
+          "attempts": [
+            {
+              "error": "timeout",
+              "wait_s": 1.0
+            },
+            {
+              "error": "timeout",
+              "wait_s": 2.0
+            },
+            {
+              "error": "timeout"
+            }
+          ],
+          "untrusted": false,
+          "flags": [],
+          "warning": null
+        }
+      ]
+    },
+    {
+      "step": 2,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 1,
+        "elapsed_s": 3.878,
+        "used_tokens": 3904,
+        "used_usd": 5.5e-05,
+        "next_tokens_estimate": 5207,
+        "next_usd_estimate": 0.000921,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": "The SDS registry service is unavailable, so I can’t verify the flash point for Kärcher PressurePro Systempflege RM 110 right now.",
+        "finish_reason": "stop",
+        "response_model": "openai/gpt-6-luna",
+        "provider": "OpenAI",
+        "generation_id": "gen-1797032048-jLtBPMDupuTr5KI0MM6M",
+        "prompt_tokens": 3975,
+        "completion_tokens": 32,
+        "reasoning_tokens": 0,
+        "cost_usd": 6.729e-05,
+        "latency_s": 0.834,
+        "total_s": 0.834,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "ttft_s": null,
+        "cost_usd_counted": 6.729e-05,
+        "tool_calls": []
+      }
+    }
+  ],
+  "stop_reason": "answered",
+  "partial": false,
+  "wrap_up": false,
+  "error": null,
+  "answer": "The SDS registry service is unavailable, so I can’t verify the flash point for Kärcher PressurePro Systempflege RM 110 right now.",
+  "citations": {
+    "status": "none",
+    "first": {
+      "chunks": [],
+      "records": [],
+      "errors": []
+    },
+    "final": null
+  },
+  "searches": [],
+  "actions": [],
+  "memory": {
+    "dir": "results/agent/eval/20261211T233231Z/A10-1/memory",
+    "long_term": {
+      "path": "results/agent/eval/20261211T233231Z/A10-1/memory/long_term.json",
+      "facts_shown": [],
+      "corrections_shown": [],
+      "expired_dropped": []
+    },
+    "session": null,
+    "summary": null,
+    "carried_sources": {
+      "chunks": [],
+      "records": []
+    },
+    "writes": []
+  },
+  "guardrails": {
+    "canary_sha256": null,
+    "flag": "suspicious_instruction",
+    "documents": []
+  },
+  "totals": {
+    "model_calls": 2,
+    "tool_calls": 1,
+    "searches": 0,
+    "prompt_tokens": 7852,
+    "completion_tokens": 59,
+    "tokens": 7911,
+    "cost_usd": 0.00012213,
+    "memory_cost_usd": 0.0,
+    "elapsed_s": 4.712,
+    "actions": {}
+  },
+  "mcp": {
+    "server": "sds-registry",
+    "version": "1",
+    "command": [
+      "python",
+      "-m",
+      "factory_docs.registry_server",
+      "--groups",
+      "public"
+    ],
+    "start_s": 0.446,
+    "tools_listed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_used": [
+      "lookup_product"
+    ],
+    "tools_allowed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_ignored": []
+  }
+}

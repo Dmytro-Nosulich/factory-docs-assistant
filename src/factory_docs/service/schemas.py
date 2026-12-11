@@ -91,8 +91,10 @@ class AskResponse(BaseModel):
     (a partial result built by code). guardrails: the checks (S4-06, S4-13). S4-07: session_id
     and turn (the turn's number in the session; null without a session), and the actions that
     wait for the user's confirmation. stop_reason input_blocked (S4-13): the input check refused
-    the question, and no model was called. The same body is the data of the stream's `done`
-    event."""
+    the question, and no model was called. S4-15 (decision 40): fallback, the primary model
+    failed and the fallback model wrote the answer (or its later part); degraded, both models
+    failed and this is an earlier stored answer to the same question, with `notice` saying so
+    and when it was stored. The same body is the data of the stream's `done` event."""
 
     trace_id: str
     answer: str
@@ -107,6 +109,9 @@ class AskResponse(BaseModel):
     session_id: str | None = None
     turn: int | None = None
     pending_actions: list[PendingAction] = Field(default_factory=list)
+    fallback: bool = False
+    degraded: bool = False
+    notice: str | None = None
 
 
 class FeedbackRequest(BaseModel):

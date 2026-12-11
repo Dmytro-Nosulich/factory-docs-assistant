@@ -24,14 +24,16 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--run", type=Path, help="run folder (default: the newest complete run)")
     args = parser.parse_args()
-    path = (args.run / RUN_FILE) if args.run else latest_complete()
+    config = load_config()
+    model = config.agent.model  # S4-15: a fallback model's run is not listed
+    path = (args.run / RUN_FILE) if args.run else latest_complete(model_key=model)
     if not path.exists():
         raise SystemExit(f"no {RUN_FILE} in {args.run}")
-    tasks = load_agent_tasks(load_config())
+    tasks = load_agent_tasks(config)
     run = rescore(json.loads(path.read_text(encoding="utf-8")), tasks)
     history = [
         RunPasses(p.parent.name, task_passes(rescore(json.loads(p.read_text("utf-8")), tasks)))
-        for p in complete_runs()
+        for p in complete_runs(model_key=model)
     ]
     traces = load_traces(run, lambda trace: (ROOT / trace).read_text(encoding="utf-8"))
     questions = {t.id: t.question for t in tasks}

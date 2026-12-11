@@ -239,6 +239,14 @@ Each stage builds on the previous one. Do not design later stages in detail unti
     - The fallback model is picked in S4-15 with `make model-info` and a live tool-call check, preferring another vendor.
     - If the fallback fails too: a cached answer marked degraded, otherwise 503 with `Retry-After`. Never a bare 500.
     - `MODEL_FAULTS=timeout|503|429[:n]` injects model faults, as `FAULTS` already does for tools.
+    - **Built in S4-15 (2026-12-12, user's choices: `openai/gpt-6-luna`, a stale cache entry, a breaker per process):**
+      - Fallback model `gpt-6-luna` (`[fallback] model`), $0.10 / $0.50 like Haiku 5.5, with `reasoning_effort = "none"`. Checked with `make model-info` and live `make tool-smoke` calls, with and without a stream.
+      - `ModelCallError.transient` marks the failures that switch: a timeout, a network error, 408, 429 or 5xx after the retries, or a Retry-After over the limit. A 400, a 402, a malformed reply and a stream cut after tokens do not switch.
+      - `FallbackClient` (`factory_docs/fallback.py`) is built per request and covers the agent calls and the summary call. After a switch the rest of the request stays on the fallback. The trace gets a `fallback` block, the reply `fallback: true`, and the answer is never cached.
+      - `Breaker`: after a primary failure the process skips the primary for `[fallback] cooldown_s` (30 s, untuned).
+      - Degraded answers: every cached answer is also stored for `[fallback] stale_ttl_s` (7 days) under a key of the question, the groups and the memory only. When both models fail (or the primary with no fallback), a request without a session gets it with `degraded: true`, `X-Cache: stale` and a notice; otherwise 503 `model_unavailable` with `Retry-After`.
+      - `MODEL_FAULTS` and `FALLBACK_FAULTS` (`factory_docs/model_faults.py`) fail chat requests in the HTTP transport, so the real retries run. The service and the worker read them; the CLI and the evals are unchanged.
+      - `make eval-agent MODEL=<key>` runs the task set on another model. Its run is saved with the others, but the gate, eval.md and the stage 3 report read runs of `[agent] model` only, and the table goes to `evals/results/agent/fallback.md`.
   - **Stage 3 gate (decision 41):**
     - `[agent_gate]` thresholds (pass rate, required tools, 0 actions without permission) are set in S4-02 from the committed stage 3 runs, before any stage 4 change, a small margin below the results.
     - With the stage 2 `[eval_gate]`, they are the "same thresholds" the S4-21 optimization must keep.

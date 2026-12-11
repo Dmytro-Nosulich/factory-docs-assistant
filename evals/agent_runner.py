@@ -44,6 +44,9 @@ from factory_docs.review_tickets import AlwaysNo, Outbox, confirm_policy
 WORK = AGENT / "eval"  # gitignored work dirs: memory and outbox of each task run
 EVAL_DIR = EVAL_RUNS.parent
 MD_OUT = EVAL_DIR / "eval.md"
+# A run on another model than [agent] model (S4-15: the fallback model's quality, reported, not
+# gated) writes here and never into eval.md or the stage 3 report.
+OTHER_MODEL_MD = EVAL_DIR / "fallback.md"
 RUN_FILE = "run.json"
 
 Ask = Callable[[str, RequestOptions], Awaitable[RequestResult]]
@@ -238,19 +241,29 @@ def rescore(run: dict, tasks: Sequence[AgentTask], tasks_file: Path = AGENT_TASK
     return run
 
 
-def complete_runs(runs_dir: Path = EVAL_RUNS) -> list[Path]:
-    """Every run that finished and ran every task (no TASKS filter), oldest first (S3-16)."""
+def run_model(run: dict) -> str | None:
+    """The model key a run was made with."""
+    return (run.get("model") or {}).get("key")
+
+
+def complete_runs(runs_dir: Path = EVAL_RUNS, model_key: str | None = None) -> list[Path]:
+    """Every run that finished and ran every task (no TASKS filter), oldest first (S3-16).
+    model_key: only runs of this model (S4-15: the stage 3 report and errors pass `[agent]
+    model`, so a fallback model's run stays out); None: every model."""
     paths = []
     for path in sorted(runs_dir.glob(f"*/{RUN_FILE}")):
         run = json.loads(path.read_text(encoding="utf-8"))
+        if model_key is not None and run_model(run) != model_key:
+            continue
         if run.get("complete") and not run.get("task_filter"):
             paths.append(path)
     return paths
 
 
-def latest_complete(runs_dir: Path = EVAL_RUNS) -> Path:
-    """The newest run that finished and ran every task (no TASKS filter)."""
-    paths = complete_runs(runs_dir)
+def latest_complete(runs_dir: Path = EVAL_RUNS, model_key: str | None = None) -> Path:
+    """The newest run that finished and ran every task (no TASKS filter), of model_key if
+    given."""
+    paths = complete_runs(runs_dir, model_key)
     if not paths:
         raise SystemExit(f"no complete run of every task in {rel(runs_dir)}; run `make eval-agent`")
     return paths[-1]

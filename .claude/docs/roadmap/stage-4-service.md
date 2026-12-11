@@ -562,7 +562,50 @@ Decisions 31-43 are in `docs/PROJECT.md`. The user chose 32, 34, 35, 36 and 37 o
   - Done when: the README section exists and each claim links to a test.
 
 ## Phase E: Course step 5 (second half), failover
-- [ ] **S4-15 Model fallback and honest degradation** (Claude).
+- [x] **S4-15 Model fallback and honest degradation** (Claude). DONE 2026-12-12.
+  - User's choices (2026-12-12):
+    - fallback model `openai/gpt-6-luna` (OpenAI; $0.10 / $0.50, the same as Haiku 5.5);
+    - a stale cache entry for the degraded answer;
+    - a circuit breaker per process.
+  - Live check of the model:
+    - `make model-info MODEL=gpt-6-luna`: 1.05M context; tools, tool_choice and reasoning_effort listed; the price matches (higher over 272k prompt tokens);
+    - `make tool-smoke MODEL=gpt-6-luna` with `reasoning_effort = "none"`: a tool call, then a text answer ($0.000042). With `STREAM=1`, the first token came at 0.47 s ($0.000048).
+  - Code:
+    - `ModelCallError.transient` (`models.py`): set for a timeout, a network error, 408, 429 or 5xx after the retries, or a Retry-After over the limit. A 400, a 402, a malformed reply and a stream cut after tokens are not transient;
+    - `factory_docs/model_faults.py`: `MODEL_FAULTS` / `FALLBACK_FAULTS` (`timeout|429|503[:n]`) as a `FaultTransport` under the real async client, counted per request body;
+    - `factory_docs/fallback.py`:
+      - `FallbackClient` is built per request around the two shared clients. It covers `chat_with_tools` and `complete` (the summary call), and once switched the request stays on the fallback;
+      - `prices` follow the model that answers;
+      - the trace gets a `fallback` block;
+    - `Breaker`: `[fallback] cooldown_s` = 30;
+    - `RequestOptions.fallback`, the service's only. The CLI and the evals are unchanged;
+    - service:
+      - the lifespan and the worker share `open_model_clients`;
+      - `AskResponse` gets `fallback`, `degraded` and `notice`;
+      - `not_cacheable` refuses fallback answers;
+      - `cache_store` also writes `fd:_stale:<question, groups, memory>` for `stale_ttl_s` (7 days);
+      - `degraded_answer` serves it after a transient failure of both models (200, `X-Cache: stale`, the trace annotated). A session turn never gets one; otherwise the reply is 503 `model_unavailable` with `Retry-After`. On `/v1/ask`, the stream (`done`) and jobs alike;
+    - `make eval-agent MODEL=<key>`: other models' runs are left out of the gate, eval.md, the stage 3 report and `make agent-errors`. Their table goes to `evals/results/agent/fallback.md`.
+  - Tests:
+    - new: `test_model_faults.py` (27), `test_fallback.py` (17) and `test_service_fallback.py` (76, including a 60-case matrix of real clients over fault transports that never gives a 500), plus run-filter tests;
+    - deliberate breaks: with the switch removed, 23 tests failed; with the stale write removed, 9 failed;
+    - `make test` (2588) and `make lint` pass, and the stage 1-3 snapshot tests are unchanged;
+    - `make agent-gate RUN=…20261130T104629Z` passes (78/90, 21/24, 0), and plain `make agent-gate` still picks the Haiku run;
+    - `make eval-guardrails` re-run: 275 real tool results (the fallback run adds 31), still only D078-s-0000 flagged.
+  - First live runs (`make redis`, uvicorn with a throwaway key in the environment, `.env` unchanged; $0.0058 of service requests). All went as planned:
+    - `MODEL_FAULTS=503`: the Borvida flash point gave 200 in 16.1 s from gpt-6-luna, −17 °C [D003], citations `ok`, $0.00061, nothing cached. 14 s of it were the primary's 4 attempts;
+    - the next two requests skipped the primary (`breaker_open`): the UN number in 2.1 s, and the F 80 density in 16.0 s (two searches of about 6 s each);
+    - `MODEL_FAULTS=503:1`: Haiku 5.5 answered with each call on its second attempt (6.7 s), with no switch, stored under both keys;
+    - both faulted, with the exact cache entry deleted: the flash point gave 200 `degraded`, `X-Cache: stale`, with the notice, in 28.5 s (both models' retries). A new question gave 503 `model_unavailable` with `Retry-After: 30` in 14.4 s. The stream gave the degraded `done`;
+    - `MODEL_FAULTS=503` on the stream: 36 tokens from gpt-6-luna, then `done` with `fallback: true`, the CAS number cited from D003;
+    - no traceback in any server log.
+  - Fallback quality (`make eval-agent RUNS=1 MODEL=gpt-6-luna`, run `20261211T233231Z`, 3 min, $0.0122, stage 3 guard):
+    - 22/30 passed, required tools 8/8, 0 actions without permission, $0.36 per 1000 requests;
+    - it fails A07 and A26 as Haiku 5.5 does, plus A03, A13, A24, A29, A09 and A28;
+    - in REPORT.md, reported, not gated.
+  - Noticed:
+    - a degraded answer waits through both models' retries (about 28 s);
+    - OpenRouter is the one gateway for both models (README).
   - Work:
     - decision 40;
     - `MODEL_FAULTS=timeout|503|429[:n]` for model calls;

@@ -66,8 +66,17 @@ Prompt injection (S4-13, factory_docs.guardrails, service.output_checks):
 
 Every response carries `X-Trace-Id` (decision 36); a failure is the envelope of
 factory_docs.service.errors. A model failure is not raised by the agent loop: the run ends with
-`stop_reason = "model_error"`, and the route turns that into 503 `model_unavailable` with
-`Retry-After` (decision 40 adds a fallback model before that point, S4-15).
+`stop_reason = "model_error"`.
+
+Model fallback (S4-15, decision 40; factory_docs.fallback): the lifespan opens a second client
+for `[fallback] model`, and each request's client switches to it when the primary fails with a
+timeout, a network error, 408, 429 or 5xx after its retries (the reply then has `fallback:
+true`, and such an answer is never cached). A breaker per process skips the primary for
+`[fallback] cooldown_s` after a failure. When the fallback fails too, a request without a
+session gets the stale entry of the same question if there is one (service.cache: 200 with
+`degraded: true`, a `notice` and `X-Cache: stale`); otherwise the reply is 503
+`model_unavailable` with `Retry-After`. `MODEL_FAULTS` and `FALLBACK_FAULTS` inject model faults
+into the two clients (factory_docs.model_faults).
 
 The model client, the retriever, Redis and the MCP server start are FastAPI dependencies, so
 tests replace them with `app.dependency_overrides` (a scripted model, fakeredis, no network).
@@ -83,7 +92,7 @@ import os
 import time
 from collections.abc import AsyncIterator, Callable, Sequence
 from contextlib import AbstractAsyncContextManager, AsyncExitStack, asynccontextmanager, nullcontext
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated
@@ -96,10 +105,11 @@ from redis.exceptions import RedisError
 from starlette.datastructures import MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from factory_docs.agent import AgentRun, Limits, save_trace
+from factory_docs.agent import AgentRun, Limits, Prices, save_trace
 from factory_docs.agent_request import RequestOptions, RequestResult, ask_agent, mcp_connection
 from factory_docs.clients import make_async_client
 from factory_docs.config import ROOT, Config, load_config, load_env
+from factory_docs.fallback import Breaker, FallbackSetup, fallback_used, transient_failure
 from factory_docs.feedback import (
     FeedbackError,
     TargetNotFound,
@@ -116,6 +126,7 @@ from factory_docs.guardrails import (
 )
 from factory_docs.mcp_client import McpStartError
 from factory_docs.memory import memory_block
+from factory_docs.model_faults import FALLBACK_ENV, PRIMARY_ENV, fault_transport_from_env
 from factory_docs.pii import Masked, mask
 from factory_docs.retriever import IndexNotReady, Retriever, index_url, open_retriever
 from factory_docs.review_tickets import Outbox
@@ -128,6 +139,7 @@ from factory_docs.service.cache import (
     cache_key,
     index_build_id,
     not_cacheable,
+    stale_key,
 )
 from factory_docs.service.errors import (
     INTERNAL_MESSAGE,
@@ -174,11 +186,13 @@ class Services:
     """What every request shares: config and keys from `create_app`, the rest from the lifespan.
     index_build: the hash of the opened index's build record (S4-08; None: no cache). clock:
     the time the rate limit and the daily budget go by (S4-09; tests move it). What the service
-    has spent is in Redis (service.quota), shared with the worker."""
+    has spent is in Redis (service.quota), shared with the worker. fallback: the fallback
+    client, its breaker and the injected model faults (S4-15); None: no fallback (tests)."""
 
     config: Config
     keys: KeyRing
     client: object | None = None
+    fallback: FallbackSetup | None = None
     retriever: Retriever | None = None
     redis: Redis | None = None
     index_error: str | None = None
@@ -220,9 +234,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     services: Services = app.state.services
     config = services.config
     async with AsyncExitStack() as stack:
-        services.client = await stack.enter_async_context(
-            make_async_client(config.agent.model, config)
-        )
+        services.client, services.fallback = await open_model_clients(stack, config)
         try:
             services.retriever = await asyncio.to_thread(
                 stack.enter_context, open_retriever(config, url=index_url(config))
@@ -240,9 +252,53 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         finally:
             services.ready = False
     services.client = None
+    services.fallback = None
     services.retriever = None
     services.index_build = None
     services.redis = None
+
+
+async def open_model_clients(stack: AsyncExitStack, config: Config) -> tuple[object, FallbackSetup]:
+    """The primary and the fallback client (S4-15), each with its injected model faults when
+    MODEL_FAULTS / FALLBACK_FAULTS are set, closed with the stack. Shared by the lifespan and the
+    worker. A bad fault value raises ValueError, so the process does not start with a typo."""
+    primary_faults = fault_transport_from_env(PRIMARY_ENV)
+    fallback_faults = fault_transport_from_env(FALLBACK_ENV)
+    primary = await stack.enter_async_context(
+        make_async_client(config.agent.model, config, transport=primary_faults)
+    )
+    described = tuple(primary_faults.describe()) if primary_faults else ()
+    if described:
+        log.warning(
+            "%s=%s: model faults injected into %s",
+            PRIMARY_ENV,
+            ",".join(described),
+            config.agent.model,
+        )
+    key = config.fallback.model
+    if not key:
+        if fallback_faults:
+            log.warning("%s is set, but [fallback] model is empty: ignored", FALLBACK_ENV)
+        return primary, FallbackSetup(client=None, primary_faults=described)
+    fallback = await stack.enter_async_context(
+        make_async_client(key, config, transport=fallback_faults)
+    )
+    fb_described = tuple(fallback_faults.describe()) if fallback_faults else ()
+    if fb_described:
+        log.warning(
+            "%s=%s: model faults injected into %s", FALLBACK_ENV, ",".join(fb_described), key
+        )
+    model = config.models[key]
+    setup = FallbackSetup(
+        client=fallback,
+        model_key=key,
+        slug=model.slug,
+        prices=Prices.of(model),
+        breaker=Breaker(config.fallback.cooldown_s),
+        primary_faults=described,
+        fallback_faults=fb_described,
+    )
+    return primary, setup
 
 
 def get_services(request: Request) -> Services:
@@ -447,6 +503,13 @@ def add_routes(app: FastAPI) -> None:
                 return "error", error_event(api_error, trace_id)
             run_ = result.run  # its cost was charged in run()
             if (api_error := run_error(run_, config, trace_id)) is not None:
+                # S4-15: both models failed; an earlier answer if there is one. The X-Cache
+                # header went out with the 200, so only the body says `degraded`.
+                degraded = await degraded_answer(
+                    services, redis, lookup, result, trace_id, started, pii
+                )
+                if degraded is not None:
+                    return "done", degraded.model_dump()
                 return "error", error_event(api_error, trace_id)
             return "done", answer_of(result, trace_id, body.session_id).model_dump()
 
@@ -835,7 +898,8 @@ async def answer_question(
     """One checked and admitted question, as `/v1/ask` answers it and the S4-10 worker answers
     each question of a job: the answer cache, else the agent under the session lock; the real
     cost is charged, and a qualifying answer is cached. Returns the answer and the cache status
-    (hit, miss or bypass). The question is already masked (S4-12); pii: the route's mask
+    (hit, miss, bypass, or stale for a degraded answer, S4-15). The question is already masked
+    (S4-12); pii: the route's mask
     counts, for the trace and the reply (a job question was masked when the job was submitted,
     so the worker passes none). S4-13: a question the input check refuses is answered with a
     refusal and no model call. Raises ApiError (a model or tool failure, a busy session) and
@@ -856,6 +920,9 @@ async def answer_question(
     run = result.run
     await charge(quota, run.cost_usd, trace_id)
     if (error := run_error(run, config, trace_id)) is not None:
+        degraded = await degraded_answer(services, redis, lookup, result, trace_id, started, pii)
+        if degraded is not None:  # S4-15: both models failed, an earlier answer instead
+            return degraded, STALE
         raise error
     await cache_store(services, redis, lookup, result, trace_id)
     return answer_of(result, trace_id, body.session_id), lookup.status
@@ -893,9 +960,11 @@ class CacheLookup:
     basis: dict | None = None
     answer: dict | None = None
     entry: dict | None = None
+    stale_key: str | None = None  # S4-15: the looser key, for a degraded answer
 
 
 BYPASS = CacheLookup("bypass")
+STALE = "stale"  # X-Cache of a degraded answer (S4-15)
 
 
 async def cache_lookup(
@@ -912,11 +981,12 @@ async def cache_lookup(
     store = await memory_for(services, redis, caller).load_store()
     block = memory_block(store.entries, None, config.memory.max_corrections_shown)
     key = cache_key(basis, question, caller.groups, block)
+    stale = stale_key(question, caller.groups, block)
     entry = await AnswerCache(redis, ttl).get(key)
     answer = hit_fields(entry) if entry is not None else None
     if answer is None:
-        return CacheLookup("miss", key, basis)
-    return CacheLookup("hit", key, basis, answer, entry)
+        return CacheLookup("miss", key, basis, stale_key=stale)
+    return CacheLookup("hit", key, basis, answer, entry, stale)
 
 
 def hit_fields(entry: dict) -> dict | None:
@@ -946,10 +1016,85 @@ async def cache_store(
         log.info("answer not cached, trace_id=%s: %s", trace_id, reason)
         return
     entry = cache_entry(result.run, trace_id, lookup.basis or {})
+    cache = AnswerCache(redis, config.api.cache_ttl_s)
     try:
-        await AnswerCache(redis, config.api.cache_ttl_s).put(lookup.key, entry)
+        await cache.put_both(lookup.key, lookup.stale_key, config.fallback.stale_ttl_s, entry)
     except RedisError as e:
         log.warning("answer not cached, Redis failed, trace_id=%s: %r", trace_id, e)
+
+
+DEGRADED_NOTICE = (
+    "The model service is unavailable, so this is an earlier answer to the same question, "
+    "stored at {stored_at}. It may not reflect changes made since then."
+)
+OLDER_SETUP_NOTE = " It was made with an earlier setup (model, prompt, tools or index)."
+
+
+async def degraded_answer(
+    services: Services,
+    redis: Redis,
+    lookup: CacheLookup,
+    result: RequestResult,
+    trace_id: str,
+    started: float,
+    pii: dict[str, int] | None = None,
+) -> AskResponse | None:
+    """The honest degradation of S4-15 (decision 40): when the run ended with a transient model
+    failure (both models down, or the primary down with no fallback) and the question has a
+    stale entry (service.cache), that earlier answer with `degraded: true` and a notice that
+    says when it was stored. None otherwise, so the caller answers 503. A session turn has no
+    stale key, so it never gets one. The request's saved trace gets a `degraded` block. A Redis
+    failure here is logged, and the caller answers 503."""
+    run = result.run
+    if lookup.stale_key is None or not transient_failure(run.trace):
+        return None
+    try:
+        entry = await AnswerCache(redis, 0).get(lookup.stale_key)
+    except RedisError as e:
+        log.warning("stale lookup failed, Redis failed, trace_id=%s: %r", trace_id, e)
+        return None
+    fields = hit_fields(entry) if entry is not None else None
+    if fields is None:
+        return None
+    stored_at = entry.get("stored_at") or "an earlier time"
+    older = entry.get("basis") != lookup.basis
+    notice = DEGRADED_NOTICE.format(stored_at=stored_at) + (OLDER_SETUP_NOTE if older else "")
+    fields["guardrails"] = fields["guardrails"].model_copy(update={"pii_masked": pii or {}})
+    block = {
+        "source_trace_id": entry.get("source_trace_id"),
+        "stored_at": entry.get("stored_at"),
+        "stale_key": lookup.stale_key,
+        "older_setup": older,
+        "answer": fields["answer"],
+    }
+    try:
+        annotate_trace(result.trace_path, {"degraded": block})
+    except (OSError, json.JSONDecodeError) as e:
+        log.warning("degraded answer not written to the trace, trace_id=%s: %r", trace_id, e)
+    log.warning(
+        "degraded answer: both models failed, stale entry from %s, trace_id=%s",
+        stored_at,
+        trace_id,
+    )
+    return AskResponse(
+        trace_id=trace_id,
+        model_calls=run.model_calls,
+        tokens=run.tokens,
+        cost_usd=round(run.cost_usd, 8),
+        elapsed_s=round(time.perf_counter() - started, 3),
+        fallback=fallback_used(run.trace),
+        degraded=True,
+        notice=notice,
+        **fields,
+    )
+
+
+def annotate_trace(path: Path, extra: dict) -> None:
+    """Add keys to a saved trace in place (S4-15: a degraded answer belongs to the trace of the
+    request that failed, so one request still has one trace)."""
+    trace = json.loads(path.read_text(encoding="utf-8"))
+    trace.update(extra)
+    path.write_text(json.dumps(trace, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
 def cached_answer(
@@ -1012,7 +1157,8 @@ def request_options(
     """One API request as `ask_agent` runs it: the key's groups, its limits, memory and session
     in Redis, a deferred ticket handler (decision 39), the trace named after the trace ID, with
     the PII mask counts and without chunk text (S4-12, decision 43), and the S4-13 guardrails:
-    a fresh canary, the document warning line and the output checks."""
+    a fresh canary, the document warning line and the output checks. S4-15: the fallback model
+    and the breaker (a setup with no fallback client still records the model errors)."""
     config = services.config
     store = actions_for(services, redis, caller)
     tickets = DeferredTickets(
@@ -1038,6 +1184,7 @@ def request_options(
         canary=(canary := new_canary()),
         warn_documents=True,
         check_output=output_hook(canary),
+        fallback=replace(services.fallback or FallbackSetup(client=None), label=trace_id),
     )
 
 
@@ -1086,8 +1233,8 @@ def mcp_error(error: McpStartError, config: Config, trace_id: str) -> ApiError:
 
 
 def run_error(run: AgentRun, config: Config, trace_id: str) -> ApiError | None:
-    """The error a finished run is reported as, or None: a model failure is 503 (decision 40
-    adds a fallback model before this point, S4-15)."""
+    """The error a finished run is reported as, or None: a model failure (the fallback's too,
+    S4-15) is 503 with Retry-After, unless the caller finds a degraded answer first."""
     if run.stop_reason != "model_error":
         return None
     log.warning("model error, trace_id=%s: %s", trace_id, run.trace.get("error"))
@@ -1113,6 +1260,7 @@ def answer_of(result: RequestResult, trace_id: str, session_id: str | None) -> A
         elapsed_s=run.elapsed_s,
         session_id=session_id,
         turn=session.get("turn") if session_id else None,
+        fallback=fallback_used(run.trace),
         pending_actions=[
             PendingAction(
                 **{k: a[k] for k in PendingAction.model_fields if k != "warnings"},

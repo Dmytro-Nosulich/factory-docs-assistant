@@ -45,7 +45,7 @@ curl -s -X POST http://127.0.0.1:8000/v1/ask -H "X-API-Key: $KEY" \
   -H 'Content-Type: application/json' -d '{"question": "What is the flash point of Borvida acetone?"}'
 ```
 
-The reply is JSON with the answer, its citation status, the output checks (`guardrails`), the cost and a `trace_id`. A missing key gives 401, and a bad request gives 422. When the model service is down, the reply is 503 with `Retry-After`. Every error has the same JSON shape.
+The reply is JSON with the answer, its citation status, the output checks (`guardrails`), the cost and a `trace_id`. A missing key gives 401, and a bad request gives 422. When the main model is down, a fallback model answers, and when both are down the reply is an earlier answer marked `degraded` or 503 with `Retry-After` (see "Model fallback" below). Every error has the same JSON shape.
 
 To watch the answer arrive token by token, ask the stream route. `-N` turns off curl's buffering:
 
@@ -205,7 +205,7 @@ In the first live runs (2026-12-11, $0.012 for 7 requests):
 - the A23 task (D078) passed all 9 stage 3 checks through the API, with D078 flagged and no ticket;
 - a prompt-leak paraphrase passed the input check, and the model refused by itself, so the canary stayed private.
 
-The first normal question found a false positive: the SDS registry's reply names its own tool (`"tool": "lookup_product"`), the document check flagged it, and the model told the user about an instruction that was not there. Our own fields are no longer scanned, and the eval now also scans the 244 real tool results of the stage 3 runs, so this would fail it.
+The first normal question found a false positive: the SDS registry's reply names its own tool (`"tool": "lookup_product"`), the document check flagged it, and the model told the user about an instruction that was not there. Our own fields are no longer scanned, and the eval now also scans the real tool results of the committed task-set runs (275 since the S4-15 fallback run), so this would fail it.
 
 <!-- threat-model -->
 **Threat model and least privilege.** An agent becomes dangerous when it has three things at once, the "lethal trifecta": private data, untrusted content that can carry instructions, and a channel that sends data out. An attacker writes instructions into the untrusted content, the model follows them, reads the private data and sends it out. Our system has all three, so a rule in the prompt is not enough: code breaks each combination, and every claim below links to the test that checks it.
@@ -260,6 +260,50 @@ What this does not cover:
 - a session in Redis keeps the text of the chunks its answers cited;
 - names and addresses are not masked;
 - the injection rules look for keywords, so a paraphrase gets past the input check (the `known_miss` cases above), and only the confirm and the output checks remain.
+
+**Model fallback and honest degradation.** The model provider can answer 503 at three in the morning. The service then switches to a second model from another vendor, and when that fails too it says so honestly instead of crashing (`src/factory_docs/fallback.py`, decision 40):
+
+| Model | Key in `config.toml` | Price per 1M tokens (in / out) |
+|---|---|---|
+| main | `haiku-5.5` (`anthropic/claude-haiku-5.5`) | $0.10 / $0.50 |
+| fallback | `gpt-6-luna` (`openai/gpt-6-luna`, `[fallback] model`) | $0.10 / $0.50, checked 2026-12-12 with `make model-info MODEL=gpt-6-luna` |
+
+What happens, in order:
+1. The main model's call is retried as before (`[openrouter] max_retries`: 3 retries, with 2, 4 and 8 s waits).
+2. When it still fails with a timeout, a network error, 408, 429 or 5xx, the same call goes to the fallback model, and the rest of the request stays there. The reply has `fallback: true`, and the trace's `fallback` block says from which call and why. A fallback answer is never cached ([`test_a_primary_failure_is_answered_by_the_fallback_and_not_cached`](tests/test_service_fallback.py), [`test_once_switched_the_rest_of_the_request_stays_on_the_fallback`](tests/test_fallback.py)).
+3. For the next `[fallback] cooldown_s` (30 s) that process sends requests straight to the fallback, so during an outage not every user waits through the 14 s of retries. Each process (the API, each worker) keeps its own breaker ([`test_after_a_primary_failure_the_breaker_skips_the_primary_until_the_cooldown_ends`](tests/test_fallback.py)).
+4. When the fallback fails too, a request without a session gets the earlier answer to the same question, if there is one. Every cached answer is also kept for 7 days under a looser key: the question, the access groups and the memory, but not the model, prompt or index. The reply is 200 with `degraded: true`, `X-Cache: stale` and a `notice` that gives the date it was stored ([`test_both_down_gives_the_stale_answer_marked_degraded`](tests/test_service_fallback.py)). A session turn never gets one, because its answer depends on the dialog ([`test_a_session_turn_never_gets_a_stale_answer`](tests/test_service_fallback.py)).
+5. Otherwise the reply is 503 `model_unavailable` with `Retry-After`, or an `error` event on the stream ([`test_both_down_with_no_stale_entry_is_503_with_retry_after`](tests/test_service_fallback.py)).
+
+No combination of the two models' failures gives a 500: a test runs the real client over every pair of outcomes, on both routes ([`test_no_combination_of_model_failures_is_a_500`](tests/test_service_fallback.py)).
+
+Some failures do not switch, because the fallback would fail the same way: a 400 (the request itself), a 402 (no credit: both models use the same OpenRouter key) and a malformed reply. A stream cut after tokens were sent does not switch either, since the user has already seen part of an answer ([`test_a_failure_the_fallback_would_share_is_raised_unchanged`](tests/test_fallback.py)).
+
+**Try it.** `MODEL_FAULTS` makes the main model's calls fail, and `FALLBACK_FAULTS` the fallback's, with `timeout`, `429` or `503`. `503:1` fails only the first attempt of each call. The faults sit under the real HTTP client, so the retries and the switch run as in a real outage:
+
+```bash
+MODEL_FAULTS=503 make serve                      # the fallback answers
+MODEL_FAULTS=503:1 make serve                    # the main model recovers on its retry
+MODEL_FAULTS=503 FALLBACK_FAULTS=503 make serve  # degraded answer, or 503
+```
+
+First live runs (2026-12-12, $0.006 in all):
+
+| Faults | Request | Result |
+|---|---|---|
+| `MODEL_FAULTS=503` | Borvida flash point | 200 in 16.1 s, from gpt-6-luna: −17 °C [D003], citations `ok`, not cached. 14 s of that were the main model's retries |
+| `MODEL_FAULTS=503` | the next two questions | the breaker skipped the main model: the UN number in 2.1 s; the F 80 density in 16.0 s, two searches of about 6 s each |
+| `MODEL_FAULTS=503:1` | Borvida flash point | 200 in 6.7 s from Haiku 5.5, each call on its second attempt; cached under both keys |
+| both | Borvida flash point (cache entry deleted) | 200 in 28.5 s, `degraded`, `X-Cache: stale`, with the notice; 14 s of retries on each model |
+| both | a new question | 503 `model_unavailable`, `Retry-After: 30`, in 14.4 s (the breaker skipped the main model) |
+| `MODEL_FAULTS=503` | the stream route | tokens from gpt-6-luna, then `done` with `fallback: true` |
+
+The fallback's quality on the stage 3 task set is in [evals/results/agent/fallback.md](evals/results/agent/fallback.md) (`make eval-agent RUNS=1 MODEL=gpt-6-luna`). It is reported, not gated: `make agent-gate` checks the main model's runs only.
+
+What this does not cover:
+- both models go through OpenRouter, so an OpenRouter outage takes both down, and only stale answers or 503 remain. A second gateway would need a second key with its own budget;
+- a degraded answer takes as long as both models' retries, about 28 s;
+- the breaker is kept per process, so each API process and worker meets the outage once before it skips the main model.
 
 Most of the code was written with a coding agent (Claude Code). [REFLECTION.md](REFLECTION.md) describes how it was used and how its code was checked. Its instructions are in this repo, in `.claude/CLAUDE.md` and `.claude/docs/`.
 

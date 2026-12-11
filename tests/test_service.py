@@ -333,6 +333,7 @@ class Opened:
         self.opened = 0
         self.closed = 0
         self.url = None
+        self.keys: list[str] = []
 
 
 @pytest.fixture
@@ -358,7 +359,11 @@ def lifespan_parts(monkeypatch, tmp_path):
         finally:
             retriever_count.closed += 1
 
-    monkeypatch.setattr(service_app, "make_async_client", lambda key, config: ClientContext())
+    def fake_client(key, config, transport=None):
+        client_count.keys.append(key)  # S4-15: the primary, then the fallback
+        return ClientContext()
+
+    monkeypatch.setattr(service_app, "make_async_client", fake_client)
     monkeypatch.setattr(service_app, "open_retriever", fake_retriever)
     monkeypatch.setattr(service_app, "open_redis", lambda config: fake_redis())
     monkeypatch.setenv("OPENROUTER_API_KEY", "test-key-not-real")
@@ -389,9 +394,11 @@ def test_the_lifespan_opens_the_client_and_retriever_once_and_closes_them(tmp_pa
         }
         for _ in range(3):
             assert http.post("/v1/ask", json={"question": "Hi"}, headers=DEMO).status_code == 200
-        assert (client_count.opened, retriever_count.opened) == (1, 1)
+        # one client per model (S4-15: the primary and the fallback), each opened once
+        assert client_count.keys == [CONFIG.agent.model, CONFIG.fallback.model]
+        assert (client_count.opened, retriever_count.opened) == (2, 1)
         assert (client_count.closed, retriever_count.closed) == (0, 0)
-    assert (client_count.closed, retriever_count.closed) == (1, 1)
+    assert (client_count.closed, retriever_count.closed) == (2, 1)
 
 
 @pytest.mark.parametrize("env_url", [None, "http://qdrant:6333"])

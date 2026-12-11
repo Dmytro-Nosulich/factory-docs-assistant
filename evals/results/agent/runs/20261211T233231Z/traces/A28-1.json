@@ -1,0 +1,252 @@
+{
+  "kind": "agent_trace",
+  "started_at": "2026-12-11T23:35:15+00:00",
+  "question": "Which product have we been talking about, and what was its flash point?",
+  "model_key": "gpt-6-luna",
+  "slug": "openai/gpt-6-luna",
+  "params": {
+    "reasoning_effort": "none",
+    "max_tokens": 8000,
+    "sampling": null
+  },
+  "faults": [],
+  "request_id": "73c267ecb9df5da6",
+  "confirm_policy": "no",
+  "outbox": "results/agent/eval/20261211T233231Z/A28-1/outbox.jsonl",
+  "caller_groups": [
+    "public"
+  ],
+  "prompt": {
+    "name": "agent",
+    "version": "v6",
+    "sha256": "ca5075368f11"
+  },
+  "tools": {
+    "search_corpus": {
+      "version": "v2",
+      "sha256": "aef401204cab"
+    },
+    "read_chunk": {
+      "version": "v1",
+      "sha256": "3769485422a9"
+    },
+    "create_review_ticket": {
+      "version": "v1",
+      "sha256": "7297890d9891"
+    },
+    "remember_fact": {
+      "version": "v1",
+      "sha256": "0b09f94da4af"
+    },
+    "lookup_product": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "db82863168be"
+    },
+    "find_by_cas": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "7e345bcb2c39"
+    }
+  },
+  "tool_timeout_s": 30.0,
+  "tool_retries": {
+    "max_retries": 2,
+    "backoff_s": 1.0
+  },
+  "limits": {
+    "max_steps": 10,
+    "max_tokens": 100000,
+    "max_usd": 0.02,
+    "request_timeout_s": 180.0
+  },
+  "output_reserve_tokens": 1000,
+  "steps": [
+    {
+      "step": 1,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 0,
+        "elapsed_s": 0.001,
+        "used_tokens": 0,
+        "used_usd": 0.0,
+        "next_tokens_estimate": 10229,
+        "next_usd_estimate": 0.001423,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": null,
+        "finish_reason": "tool_calls",
+        "response_model": "openai/gpt-6-luna",
+        "provider": "OpenAI",
+        "generation_id": "gen-1797032113-o2wCBQrl1lGRHg6rVFO6",
+        "prompt_tokens": 3947,
+        "completion_tokens": 21,
+        "reasoning_tokens": 0,
+        "cost_usd": 5.484e-05,
+        "latency_s": 0.939,
+        "total_s": 0.939,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "ttft_s": null,
+        "cost_usd_counted": 5.484e-05,
+        "tool_calls": [
+          {
+            "id": "call_789ff391c13a44dc8ac6e0e64ece265f",
+            "name": "lookup_product",
+            "arguments": "{\"name\":\"Borvida acetone\"}"
+          }
+        ]
+      },
+      "tool_results": [
+        {
+          "call_id": "call_789ff391c13a44dc8ac6e0e64ece265f",
+          "name": "lookup_product",
+          "arguments": "{\"name\":\"Borvida acetone\"}",
+          "status": "ok",
+          "content": "{\"tool\": \"lookup_product\", \"query\": \"Borvida acetone\", \"records\": [{\"product_name\": \"Acetone, Borvida B™ Acetone, Borvida C™ Acetone\", \"language\": \"pl\", \"signal_word\": \"danger\", \"physical_state\": \"liquid\", \"components\": [{\"name\": \"aceton\", \"cas_number\": \"67-64-1\", \"concentration\": {\"min\": 99.0, \"max\": null, \"unit\": \"percent\"}}], \"hazard_statements\": [{\"code\": \"H225\", \"text\": \"Wysoce łatwopalna ciecz i pary.\"}, {\"code\": \"H319\", \"text\": \"Działa drażniąco na oczy.\"}, {\"code\": \"H336\", \"text\": \"Może wywoływać uczucie senności lub zawroty głowy.\"}, {\"code\": \"EUH066\", \"text\": \"Powtarzające się narażenie może powodować wysuszanie lub pękanie skóry.\"}], \"flash_point\": {\"min\": -17.0, \"max\": -17.0, \"unit\": \"celsius\"}, \"un_number\": \"UN1090\", \"revision_date\": \"2024-08-07\", \"doc_id\": \"D003\", \"access_group\": \"public\"}], \"more\": false, \"withheld\": 0, \"withheld_groups\": [], \"message\": \"Each record is one safety data sheet; cite it by its doc_id.\"}",
+          "duration_s": 0.02,
+          "detail": null,
+          "attempts": [
+            {
+              "error": null
+            }
+          ],
+          "untrusted": true,
+          "flags": [],
+          "warning": null
+        }
+      ]
+    },
+    {
+      "step": 2,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 1,
+        "elapsed_s": 0.961,
+        "used_tokens": 3968,
+        "used_usd": 5.5e-05,
+        "next_tokens_estimate": 5734,
+        "next_usd_estimate": 0.000973,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": "We’ve been discussing **Acetone, Borvida B™ Acetone, Borvida C™ Acetone**. Its flash point is **−17 °C**. [D003]",
+        "finish_reason": "stop",
+        "response_model": "openai/gpt-6-luna",
+        "provider": "OpenAI",
+        "generation_id": "gen-1797032114-cdXodkMDbixSVQphyrnt",
+        "prompt_tokens": 4352,
+        "completion_tokens": 45,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.000112865,
+        "latency_s": 0.942,
+        "total_s": 0.942,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "ttft_s": null,
+        "cost_usd_counted": 0.000112865,
+        "tool_calls": []
+      }
+    }
+  ],
+  "stop_reason": "answered",
+  "partial": false,
+  "wrap_up": false,
+  "error": null,
+  "answer": "We’ve been discussing **Acetone, Borvida B™ Acetone, Borvida C™ Acetone**. Its flash point is **−17 °C**. [D003]",
+  "citations": {
+    "status": "ok",
+    "first": {
+      "chunks": [],
+      "records": [
+        "D003"
+      ],
+      "errors": []
+    },
+    "final": null
+  },
+  "searches": [],
+  "actions": [],
+  "memory": {
+    "dir": "results/agent/eval/20261211T233231Z/A28-1/memory",
+    "long_term": {
+      "path": "results/agent/eval/20261211T233231Z/A28-1/memory/long_term.json",
+      "facts_shown": [],
+      "corrections_shown": [],
+      "expired_dropped": []
+    },
+    "session": {
+      "name": "A28",
+      "path": "results/agent/eval/20261211T233231Z/A28-1/memory/sessions/A28.json",
+      "turn": 3,
+      "kept_turns": [
+        1,
+        2
+      ],
+      "summary_shown": false,
+      "history_tokens": 147
+    },
+    "summary": {
+      "history_max_tokens": 150,
+      "history_tokens_before": 147,
+      "prompt": {
+        "name": "memory_summary",
+        "version": "v1",
+        "sha256": "32ac77007757"
+      },
+      "status": "not_needed",
+      "history_tokens_after": 147
+    },
+    "carried_sources": {
+      "chunks": [],
+      "records": [
+        "D003"
+      ]
+    },
+    "writes": []
+  },
+  "guardrails": {
+    "canary_sha256": null,
+    "flag": "suspicious_instruction",
+    "documents": []
+  },
+  "totals": {
+    "model_calls": 2,
+    "tool_calls": 1,
+    "searches": 0,
+    "prompt_tokens": 8299,
+    "completion_tokens": 66,
+    "tokens": 8365,
+    "cost_usd": 0.0001677,
+    "memory_cost_usd": 0.0,
+    "elapsed_s": 1.903,
+    "actions": {}
+  },
+  "mcp": {
+    "server": "sds-registry",
+    "version": "1",
+    "command": [
+      "python",
+      "-m",
+      "factory_docs.registry_server",
+      "--groups",
+      "public"
+    ],
+    "start_s": 0.325,
+    "tools_listed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_used": [
+      "lookup_product"
+    ],
+    "tools_allowed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_ignored": []
+  }
+}

@@ -152,7 +152,16 @@ S4-14 (threat model and least privilege) done 2026-12-12:
 - Every claim links to an existing test (50 links, 46 tests). `tests/test_threat_model.py` checks the links and that the tool table matches the registry of a real `/v1/ask` request.
 - `make test` (2466) and `make lint` pass. No paid calls.
 
-Next: S4-15 (model fallback and honest degradation).
+S4-15 (model fallback and honest degradation) done 2026-12-12:
+- User's choices: `openai/gpt-6-luna` as the fallback (the same price), a stale cache entry for degraded answers, and a breaker per process.
+- When Haiku 5.5 fails with a timeout, a network error, 408, 429 or 5xx after its retries, the rest of the request goes to gpt-6-luna (`fallback: true`, never cached). After a failure, the process skips the primary for 30 s.
+- When both fail, a request without a session gets the earlier answer of the same question with `degraded: true` and `X-Cache: stale`; otherwise 503 with `Retry-After`. A 60-case test matrix never gives a 500.
+- `MODEL_FAULTS` and `FALLBACK_FAULTS` inject 503, 429 and timeouts under the real client.
+- `make test` (2588) and `make lint` pass.
+- First live runs ($0.006): the fallback answered in 16.1 s, then 2.1 s with the breaker; `503:1` recovered on the retry; both down gave a degraded answer (28.5 s) or 503.
+- The fallback scored 22/30 on the task set (0 actions without permission, $0.0122), reported, not gated.
+
+Next: S4-16 (tracing with stages).
 
 ## Stage 3 history (2026-12-01)
 Stage 3 is SUBMITTED (S3-19, 2026-12-01). The assignment (Homework 3, "Agent System", 40 points; deadline 02.12 at 23:59, checkpoint already passed) was read in Chrome and summarized in `course-materials/Stage3/homework-3-summary.md`.

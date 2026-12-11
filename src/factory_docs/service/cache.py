@@ -18,6 +18,14 @@ The API key's name is not in it, so keys with the same groups and memory share a
 Only stateless requests are looked up (a session turn depends on the dialog, so it is bypassed),
 and `not_cacheable` keeps out every answer that a fresh run could answer differently or that had
 an effect a hit would skip. An entry expires after `[api] cache_ttl_s` (0 turns the cache off).
+
+Stale entries (S4-15, decision 40; user's choice): every stored answer is also kept under a looser
+key, `stale_key`, for `[fallback] stale_ttl_s` (7 days). It hashes only the question, the groups
+and the memory block, not the model, prompt, tools or index. It is read only when both models
+have failed, and the reply then says that the answer is an earlier one and when it was stored
+(service.app, a degraded answer). The groups and the memory stay in it, so an `ehs` answer never
+reaches a `public` key, and an answer shaped by one key's correction never reaches another key.
+An answer the fallback model wrote is not stored, under either key.
 """
 
 import hashlib
@@ -32,6 +40,7 @@ from redis.asyncio import Redis
 
 from factory_docs.agent import AgentRun
 from factory_docs.config import ROOT, Config
+from factory_docs.fallback import fallback_used
 from factory_docs.memory import TOOL as REMEMBER_FACT
 from factory_docs.prompts import load_prompt
 from factory_docs.registry_server import VERSION as REGISTRY_VERSION
@@ -43,6 +52,7 @@ from factory_docs.tools import load_tool_description
 # An API key name starts with a letter (auth.KEY_NAME), so no key's own `fd:<name>:` keys can
 # collide with these.
 KEY_PREFIX = f"{PREFIX}:_cache:"
+STALE_PREFIX = f"{PREFIX}:_stale:"  # S4-15
 INDEX_RECORD = "index_build.json"  # next to the Qdrant folder, written by `make index`
 CACHEABLE_CITATIONS = ("ok", "repaired", "none")
 # Tool outcomes that depend on the moment, not on the question: the answer would say "the
@@ -105,14 +115,23 @@ def cache_basis(config: Config, index_build: str) -> dict:
 
 
 def cache_key(basis: dict, question: str, groups: Sequence[str], memory_block: str) -> str:
-    parts = {
-        "basis": basis,
+    return KEY_PREFIX + _digest({"basis": basis}, question, groups, memory_block)
+
+
+def stale_key(question: str, groups: Sequence[str], memory_block: str) -> str:
+    """The looser key of the same answer (S4-15): no basis, so a new prompt, model, tool
+    description or index build still finds it."""
+    return STALE_PREFIX + _digest({}, question, groups, memory_block)
+
+
+def _digest(extra: dict, question: str, groups: Sequence[str], memory_block: str) -> str:
+    parts = extra | {
         "question": normalize_question(question),
         "groups": sorted(set(groups)),
         "memory": hashlib.sha256(memory_block.encode("utf-8")).hexdigest(),
     }
     canonical = json.dumps(parts, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
-    return KEY_PREFIX + hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
 def not_cacheable(run: AgentRun, config: Config, pending: Sequence = ()) -> str | None:
@@ -128,8 +147,10 @@ def not_cacheable(run: AgentRun, config: Config, pending: Sequence = ()) -> str 
     if checks.documents_flagged:  # S4-13: an answer that read a suspicious document is not kept
         return f"suspicious_instruction in {', '.join(checks.documents_flagged)}"
     trace = run.trace
-    if trace.get("model_key") != config.agent.model:  # S4-15: a fallback answer is not stored
+    if trace.get("model_key") != config.agent.model:
         return f"answered by {trace.get('model_key')}, not the primary model"
+    if fallback_used(trace):  # S4-15: a fallback answer is not stored
+        return f"answered by the fallback model {trace['fallback'].get('model_key')}"
     results = [r for step in trace.get("steps", []) for r in step.get("tool_results", [])]
     for result in results:
         if result.get("status") in TRANSIENT:
@@ -174,3 +195,13 @@ class AnswerCache:
 
     async def put(self, key: str, entry: dict) -> None:
         await self.redis.set(key, json.dumps(entry, ensure_ascii=False), ex=self.ttl_s)
+
+    async def put_both(self, key: str, stale: str | None, stale_ttl_s: int, entry: dict) -> None:
+        """The entry under its key and, when stale_ttl_s is above 0, under the stale key, in one
+        transaction (S4-15)."""
+        data = json.dumps(entry, ensure_ascii=False)
+        async with self.redis.pipeline(transaction=True) as pipe:
+            pipe.set(key, data, ex=self.ttl_s)
+            if stale is not None and stale_ttl_s > 0:
+                pipe.set(stale, data, ex=stale_ttl_s)
+            await pipe.execute()

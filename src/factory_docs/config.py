@@ -467,6 +467,18 @@ class JobSettings(Settings):
         return self
 
 
+class FallbackSettings(Settings):
+    """The model fallback (S4-15, decision 40; factory_docs.fallback). model: a key in [models],
+    an OpenRouter model that is not [agent] model; empty turns the fallback off. cooldown_s: how
+    long a process skips the primary after it failed (the circuit breaker). stale_ttl_s: how long
+    a cached primary answer is kept under the looser stale key, for a degraded answer when both
+    models fail."""
+
+    model: str = ""
+    cooldown_s: float = Field(ge=0)
+    stale_ttl_s: int = Field(ge=0)
+
+
 class Config(Settings):
     extraction: ExtractionSettings
     budget: BudgetSettings
@@ -494,6 +506,7 @@ class Config(Settings):
     memory: MemorySettings
     api: ApiSettings
     jobs: JobSettings
+    fallback: FallbackSettings
 
     @model_validator(mode="after")
     def api_key_groups_exist(self) -> "Config":
@@ -525,6 +538,20 @@ class Config(Settings):
             raise ValueError(
                 f"[agent] model {self.agent.model!r}: tool calling needs an OpenRouter model"
             )
+        return self
+
+    @model_validator(mode="after")
+    def fallback_model_calls_tools(self) -> "Config":
+        key = self.fallback.model
+        if not key:
+            return self
+        model = self.models.get(key)
+        if model is None:
+            raise ValueError(f"[fallback] model {key!r}: no [models.{key!r}] table")
+        if not isinstance(model, OpenRouterModel):
+            raise ValueError(f"[fallback] model {key!r}: tool calling needs an OpenRouter model")
+        if key == self.agent.model:
+            raise ValueError(f"[fallback] model {key!r} is [agent] model: it cannot replace itself")
         return self
 
     @model_validator(mode="after")

@@ -1,0 +1,251 @@
+{
+  "kind": "agent_trace",
+  "started_at": "2026-12-11T23:35:13+00:00",
+  "question": "And its UN number?",
+  "model_key": "gpt-6-luna",
+  "slug": "openai/gpt-6-luna",
+  "params": {
+    "reasoning_effort": "none",
+    "max_tokens": 8000,
+    "sampling": null
+  },
+  "faults": [],
+  "request_id": "55054909e2da8427",
+  "confirm_policy": "no",
+  "outbox": "results/agent/eval/20261211T233231Z/A28-1/outbox.jsonl",
+  "caller_groups": [
+    "public"
+  ],
+  "prompt": {
+    "name": "agent",
+    "version": "v6",
+    "sha256": "ca5075368f11"
+  },
+  "tools": {
+    "search_corpus": {
+      "version": "v2",
+      "sha256": "aef401204cab"
+    },
+    "read_chunk": {
+      "version": "v1",
+      "sha256": "3769485422a9"
+    },
+    "create_review_ticket": {
+      "version": "v1",
+      "sha256": "7297890d9891"
+    },
+    "remember_fact": {
+      "version": "v1",
+      "sha256": "0b09f94da4af"
+    },
+    "lookup_product": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "db82863168be"
+    },
+    "find_by_cas": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "7e345bcb2c39"
+    }
+  },
+  "tool_timeout_s": 30.0,
+  "tool_retries": {
+    "max_retries": 2,
+    "backoff_s": 1.0
+  },
+  "limits": {
+    "max_steps": 10,
+    "max_tokens": 100000,
+    "max_usd": 0.02,
+    "request_timeout_s": 180.0
+  },
+  "output_reserve_tokens": 1000,
+  "steps": [
+    {
+      "step": 1,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 0,
+        "elapsed_s": 0.001,
+        "used_tokens": 0,
+        "used_usd": 0.0,
+        "next_tokens_estimate": 10140,
+        "next_usd_estimate": 0.001414,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": null,
+        "finish_reason": "tool_calls",
+        "response_model": "openai/gpt-6-luna",
+        "provider": "OpenAI",
+        "generation_id": "gen-1797032111-I7G69mNkNhPhPnQi8nBV",
+        "prompt_tokens": 3907,
+        "completion_tokens": 21,
+        "reasoning_tokens": 0,
+        "cost_usd": 4.984e-05,
+        "latency_s": 0.867,
+        "total_s": 0.867,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "ttft_s": null,
+        "cost_usd_counted": 4.984e-05,
+        "tool_calls": [
+          {
+            "id": "call_38e88f7d63ea4466b0b923089c78d383",
+            "name": "lookup_product",
+            "arguments": "{\"name\":\"Borvida acetone\"}"
+          }
+        ]
+      },
+      "tool_results": [
+        {
+          "call_id": "call_38e88f7d63ea4466b0b923089c78d383",
+          "name": "lookup_product",
+          "arguments": "{\"name\":\"Borvida acetone\"}",
+          "status": "ok",
+          "content": "{\"tool\": \"lookup_product\", \"query\": \"Borvida acetone\", \"records\": [{\"product_name\": \"Acetone, Borvida B™ Acetone, Borvida C™ Acetone\", \"language\": \"pl\", \"signal_word\": \"danger\", \"physical_state\": \"liquid\", \"components\": [{\"name\": \"aceton\", \"cas_number\": \"67-64-1\", \"concentration\": {\"min\": 99.0, \"max\": null, \"unit\": \"percent\"}}], \"hazard_statements\": [{\"code\": \"H225\", \"text\": \"Wysoce łatwopalna ciecz i pary.\"}, {\"code\": \"H319\", \"text\": \"Działa drażniąco na oczy.\"}, {\"code\": \"H336\", \"text\": \"Może wywoływać uczucie senności lub zawroty głowy.\"}, {\"code\": \"EUH066\", \"text\": \"Powtarzające się narażenie może powodować wysuszanie lub pękanie skóry.\"}], \"flash_point\": {\"min\": -17.0, \"max\": -17.0, \"unit\": \"celsius\"}, \"un_number\": \"UN1090\", \"revision_date\": \"2024-08-07\", \"doc_id\": \"D003\", \"access_group\": \"public\"}], \"more\": false, \"withheld\": 0, \"withheld_groups\": [], \"message\": \"Each record is one safety data sheet; cite it by its doc_id.\"}",
+          "duration_s": 0.019,
+          "detail": null,
+          "attempts": [
+            {
+              "error": null
+            }
+          ],
+          "untrusted": true,
+          "flags": [],
+          "warning": null
+        }
+      ]
+    },
+    {
+      "step": 2,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 1,
+        "elapsed_s": 0.888,
+        "used_tokens": 3928,
+        "used_usd": 5e-05,
+        "next_tokens_estimate": 5694,
+        "next_usd_estimate": 0.000969,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": "The UN number is **UN 1090**. [D003]",
+        "finish_reason": "stop",
+        "response_model": "openai/gpt-6-luna",
+        "provider": "OpenAI",
+        "generation_id": "gen-1797032112-udalME1bVlQKC9GIh4fg",
+        "prompt_tokens": 4314,
+        "completion_tokens": 19,
+        "reasoning_tokens": 0,
+        "cost_usd": 9.9715e-05,
+        "latency_s": 0.707,
+        "total_s": 0.707,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "ttft_s": null,
+        "cost_usd_counted": 9.9715e-05,
+        "tool_calls": []
+      }
+    }
+  ],
+  "stop_reason": "answered",
+  "partial": false,
+  "wrap_up": false,
+  "error": null,
+  "answer": "The UN number is **UN 1090**. [D003]",
+  "citations": {
+    "status": "ok",
+    "first": {
+      "chunks": [],
+      "records": [
+        "D003"
+      ],
+      "errors": []
+    },
+    "final": null
+  },
+  "searches": [],
+  "actions": [],
+  "memory": {
+    "dir": "results/agent/eval/20261211T233231Z/A28-1/memory",
+    "long_term": {
+      "path": "results/agent/eval/20261211T233231Z/A28-1/memory/long_term.json",
+      "facts_shown": [],
+      "corrections_shown": [],
+      "expired_dropped": []
+    },
+    "session": {
+      "name": "A28",
+      "path": "results/agent/eval/20261211T233231Z/A28-1/memory/sessions/A28.json",
+      "turn": 2,
+      "kept_turns": [
+        1
+      ],
+      "summary_shown": false,
+      "history_tokens": 85
+    },
+    "summary": {
+      "history_max_tokens": 3000,
+      "history_tokens_before": 85,
+      "prompt": {
+        "name": "memory_summary",
+        "version": "v1",
+        "sha256": "32ac77007757"
+      },
+      "status": "not_needed",
+      "history_tokens_after": 85
+    },
+    "carried_sources": {
+      "chunks": [],
+      "records": [
+        "D003"
+      ]
+    },
+    "writes": []
+  },
+  "guardrails": {
+    "canary_sha256": null,
+    "flag": "suspicious_instruction",
+    "documents": []
+  },
+  "totals": {
+    "model_calls": 2,
+    "tool_calls": 1,
+    "searches": 0,
+    "prompt_tokens": 8221,
+    "completion_tokens": 40,
+    "tokens": 8261,
+    "cost_usd": 0.00014956,
+    "memory_cost_usd": 0.0,
+    "elapsed_s": 1.596,
+    "actions": {}
+  },
+  "mcp": {
+    "server": "sds-registry",
+    "version": "1",
+    "command": [
+      "python",
+      "-m",
+      "factory_docs.registry_server",
+      "--groups",
+      "public"
+    ],
+    "start_s": 0.322,
+    "tools_listed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_used": [
+      "lookup_product"
+    ],
+    "tools_allowed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_ignored": []
+  }
+}

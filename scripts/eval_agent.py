@@ -13,10 +13,16 @@ eval.md is written, the headline metrics are printed, the cost per 1000 requests
 section of the stage 3 report, docs/reports/stage-3.md, is rewritten from the same run, with a
 table of every complete run (S3-16).
 
+`--model KEY` (S4-15) runs the task set on another model in place of `[agent] model`, e.g. the
+fallback model (`make eval-agent RUNS=1 MODEL=gpt-6-luna`). Its run is saved with the others (the
+stage 3 guard counts it), but only its own table is written, to evals/results/agent/fallback.md:
+eval.md, the stage 3 report, `make agent-gate` and `make agent-errors` use runs of `[agent]
+model` only. The quality of the fallback model is reported, not gated.
+
 Paid: the agent model, under the stage 3 guard (`[agent] stop_at_usd`), which counts these
 traces and is checked before every request; the MCP server starts for every request.
 The loop is async since S4-04: the whole run is one `asyncio.run`, on one async client.
-Usage: PYTHONPATH=. uv run python scripts/eval_agent.py [--runs N] [--tasks IDS]
+Usage: PYTHONPATH=. uv run python scripts/eval_agent.py [--runs N] [--tasks IDS] [--model KEY]
        [--report [--run DIR]]
 """
 
@@ -35,6 +41,7 @@ from evals.agent_eval import (
 )
 from evals.agent_runner import (
     MD_OUT,
+    OTHER_MODEL_MD,
     RUN_FILE,
     complete_runs,
     latest_complete,
@@ -46,7 +53,7 @@ from factory_docs.agent import AgentBudgetExceeded, check_agent_budget
 from factory_docs.agent_request import ask_agent
 from factory_docs.agent_tasks import AgentTask, load_agent_tasks
 from factory_docs.clients import make_async_client
-from factory_docs.config import ROOT, Config, load_config, load_env
+from factory_docs.config import ROOT, Config, OpenRouterModel, load_config, load_env
 from factory_docs.retrieval_eval import update_section
 from factory_docs.retriever import IndexNotReady, open_retriever
 
@@ -64,7 +71,8 @@ def write_outputs(run: dict, path: Path, tasks: list[AgentTask]) -> None:
     MD_OUT.write_text(markdown(run, rel(path)), encoding="utf-8")
     print(f"Wrote {rel(MD_OUT)} from {rel(path)}")
     history = [
-        (rel(p), rescore(json.loads(p.read_text(encoding="utf-8")), tasks)) for p in complete_runs()
+        (rel(p), rescore(json.loads(p.read_text(encoding="utf-8")), tasks))
+        for p in complete_runs(model_key=run["model"]["key"])
     ]
     update_section(REPORT, report_section(run, rel(path), history), REPORT_START, REPORT_END)
     print(f"Wrote the metrics section of {rel(REPORT)}")
@@ -89,14 +97,24 @@ def main() -> None:
     parser.add_argument("--tasks", help="only these task IDs, e.g. A01,A05")
     parser.add_argument("--report", action="store_true", help="rebuild eval.md, no model call")
     parser.add_argument("--run", type=Path, help="with --report: this run dir, not the newest")
+    parser.add_argument("--model", help="model key in config.toml instead of [agent] model")
     args = parser.parse_args()
     if args.runs < 1:
         parser.error("--runs must be at least 1")
     config = load_config()
+    primary = config.agent.model
+    if args.model and args.model != primary:
+        if args.report:
+            parser.error("--model runs the task set; --report rebuilds eval.md for [agent] model")
+        if not isinstance(config.models.get(args.model), OpenRouterModel):
+            parser.error(f"--model {args.model!r}: not an OpenRouter model in config.toml")
+        config = config.model_copy(
+            update={"agent": config.agent.model_copy(update={"model": args.model})}
+        )
     tasks = load_agent_tasks(config)
 
     if args.report:
-        path = (args.run / RUN_FILE) if args.run else latest_complete()
+        path = (args.run / RUN_FILE) if args.run else latest_complete(model_key=primary)
         if not path.exists():
             raise SystemExit(f"no {RUN_FILE} in {args.run}")
         run = rescore(json.loads(path.read_text(encoding="utf-8")), tasks)
@@ -129,7 +147,11 @@ def main() -> None:
     except IndexNotReady as e:
         raise SystemExit(str(e)) from e
     print(f"Wrote {rel(path)}")
-    if run["complete"] and not wanted:
+    if config.agent.model != primary:  # S4-15: another model's table only, never eval.md
+        OTHER_MODEL_MD.write_text(markdown(run, rel(path)), encoding="utf-8")
+        print(f"Wrote {rel(OTHER_MODEL_MD)} ({config.agent.model}; not gated)")
+        print_headline(run)
+    elif run["complete"] and not wanted:
         write_outputs(run, path, tasks)
         print_headline(run)
     else:

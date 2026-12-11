@@ -1,6 +1,7 @@
 """The background job worker (S4-10, decision 35): `python -m factory_docs.worker` (`make worker`).
 
-It opens what the API's lifespan opens (the async model client, the retriever, Redis) and then
+It opens what the API's lifespan opens (the async model client and, S4-15, the fallback client
+with its own breaker, the retriever, Redis) and then
 answers queued jobs one at a time, each question as `/v1/ask` answers it
 (service.app.answer_question: the answer cache, the agent with the key's groups, the cost
 charged to the key's day and the stage 4 guard). Before each question it checks the key's daily
@@ -40,13 +41,13 @@ from uuid import uuid4
 from redis.exceptions import RedisError
 
 from factory_docs.agent_request import mcp_connection
-from factory_docs.clients import make_async_client
 from factory_docs.config import Config, load_config, load_env
 from factory_docs.retriever import IndexNotReady, index_url, open_retriever
 from factory_docs.service.app import (
     ConnectMcp,
     Services,
     answer_question,
+    open_model_clients,
     quota_for,
     service_config,
 )
@@ -231,9 +232,7 @@ async def serve(config: Config, stop: asyncio.Event) -> None:
     """Open what the API's lifespan opens, then run one worker until stop is set."""
     services = Services(config, KeyRing({}))
     async with AsyncExitStack() as stack:
-        services.client = await stack.enter_async_context(
-            make_async_client(config.agent.model, config)
-        )
+        services.client, services.fallback = await open_model_clients(stack, config)
         services.retriever = await asyncio.to_thread(
             stack.enter_context, open_retriever(config, url=index_url(config))
         )

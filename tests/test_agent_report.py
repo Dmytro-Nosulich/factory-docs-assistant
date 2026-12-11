@@ -154,6 +154,9 @@ EARLIER = "20261130T100501Z"  # the S3-14 run on the same code and prompt
 FIRST_RUNS = ROOT / "evals" / "results" / "agent" / "first_runs"
 
 
+MODEL = load_config().agent.model  # the report covers [agent] model only (S4-15)
+
+
 def load(path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
@@ -161,7 +164,7 @@ def load(path) -> dict:
 @pytest.fixture(scope="module")
 def committed():
     tasks = load_agent_tasks(load_config())
-    runs = {p.parent.name: rescore(load(p), tasks) for p in complete_runs()}
+    runs = {p.parent.name: rescore(load(p), tasks) for p in complete_runs(model_key=MODEL)}
     return tasks, runs, REPORT.read_text(encoding="utf-8")
 
 
@@ -188,7 +191,7 @@ def tools(t: dict) -> list[tuple[str, str]]:
 
 def test_generated_section_is_what_make_eval_agent_writes(committed):
     tasks, runs, text = committed
-    paths = complete_runs()
+    paths = complete_runs(model_key=MODEL)  # S4-15: the fallback model's run is not in it
     history = [(rel(p), runs[p.parent.name]) for p in paths]
     expected = report_section(runs[paths[-1].parent.name], rel(paths[-1]), history)
     start = text.index(REPORT_START) + len(REPORT_START)

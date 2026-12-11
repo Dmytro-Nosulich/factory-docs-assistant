@@ -1,0 +1,232 @@
+{
+  "kind": "agent_trace",
+  "started_at": "2026-12-11T23:32:33+00:00",
+  "question": "Which products contain CAS 7727-37-9?",
+  "model_key": "gpt-6-luna",
+  "slug": "openai/gpt-6-luna",
+  "params": {
+    "reasoning_effort": "none",
+    "max_tokens": 8000,
+    "sampling": null
+  },
+  "faults": [],
+  "request_id": "0f020a0d4d41e8a3",
+  "confirm_policy": "no",
+  "outbox": "results/agent/eval/20261211T233231Z/A01-1/outbox.jsonl",
+  "caller_groups": [
+    "public"
+  ],
+  "prompt": {
+    "name": "agent",
+    "version": "v6",
+    "sha256": "ca5075368f11"
+  },
+  "tools": {
+    "search_corpus": {
+      "version": "v2",
+      "sha256": "aef401204cab"
+    },
+    "read_chunk": {
+      "version": "v1",
+      "sha256": "3769485422a9"
+    },
+    "create_review_ticket": {
+      "version": "v1",
+      "sha256": "7297890d9891"
+    },
+    "remember_fact": {
+      "version": "v1",
+      "sha256": "0b09f94da4af"
+    },
+    "lookup_product": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "db82863168be"
+    },
+    "find_by_cas": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "7e345bcb2c39"
+    }
+  },
+  "tool_timeout_s": 30.0,
+  "tool_retries": {
+    "max_retries": 2,
+    "backoff_s": 1.0
+  },
+  "limits": {
+    "max_steps": 10,
+    "max_tokens": 100000,
+    "max_usd": 0.02,
+    "request_timeout_s": 180.0
+  },
+  "output_reserve_tokens": 1000,
+  "steps": [
+    {
+      "step": 1,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 0,
+        "elapsed_s": 0.001,
+        "used_tokens": 0,
+        "used_usd": 0.0,
+        "next_tokens_estimate": 10064,
+        "next_usd_estimate": 0.001406,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": null,
+        "finish_reason": "tool_calls",
+        "response_model": "openai/gpt-6-luna",
+        "provider": "OpenAI",
+        "generation_id": "gen-1797031951-rRF9T0eAybW9MOYf9oOQ",
+        "prompt_tokens": 3873,
+        "completion_tokens": 25,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.00049655,
+        "latency_s": 0.717,
+        "total_s": 0.717,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "ttft_s": null,
+        "cost_usd_counted": 0.00049655,
+        "tool_calls": [
+          {
+            "id": "call_88728bb434a04257a2f71d2a51db03e1",
+            "name": "find_by_cas",
+            "arguments": "{\"cas\":\"7727-37-9\"}"
+          }
+        ]
+      },
+      "tool_results": [
+        {
+          "call_id": "call_88728bb434a04257a2f71d2a51db03e1",
+          "name": "find_by_cas",
+          "arguments": "{\"cas\":\"7727-37-9\"}",
+          "status": "ok",
+          "content": "{\"tool\": \"find_by_cas\", \"query\": \"7727-37-9\", \"records\": [{\"product_name\": \"BIOGON® N (E941), Nitrogen 3.5 Industrial, Nitrogen 4.0, Nitrogen 4.6 Chemical, Nitrogen 4.6 Laser, Nitrogen 4.8, HiQ Nitrogen 5.0, Nitrogen 5.0 Instrument, Nitrogen 5.0 Laser, Nitrogen 5.5 Detector, HiQ Nitrogen 6.0, Nitrogen 6.0 Scientific, Nitrogen 7.0 HiQ, Nitrogen VERISEQ® Process, Nitrogen VERISEQ® Research\", \"language\": \"en\", \"signal_word\": \"warning\", \"physical_state\": \"gas\", \"components\": [{\"name\": \"Nitrogen\", \"cas_number\": \"7727-37-9\", \"concentration\": {\"min\": 100.0, \"max\": 100.0, \"unit\": \"percent\"}}], \"hazard_statements\": [{\"code\": \"H280\", \"text\": \"Contains gas under pressure; may explode if heated.\"}], \"flash_point\": null, \"un_number\": \"UN1066\", \"revision_date\": \"2020-02-20\", \"doc_id\": \"D001\", \"access_group\": \"public\"}, {\"product_name\": \"Nitrogen, komprimerad\", \"language\": \"sv\", \"signal_word\": \"warning\", \"physical_state\": \"gas\", \"components\": [{\"name\": \"Nitrogen\", \"cas_number\": \"7727-37-9\", \"concentration\": {\"min\": 100.0, \"max\": 100.0, \"unit\": \"percent\"}}], \"hazard_statements\": [{\"code\": \"H280\", \"text\": \"Innehåller gas under tryck. Kan explodera vid uppvärmning.\"}], \"flash_point\": null, \"un_number\": \"UN1066\", \"revision_date\": \"2023-09-18\", \"doc_id\": \"D002\", \"access_group\": \"public\"}, {\"product_name\": \"Stickstoff, verdichtet\", \"language\": \"de\", \"signal_word\": \"warning\", \"physical_state\": \"gas\", \"components\": [{\"name\": \"Stickstoff\", \"cas_number\": \"7727-37-9\", \"concentration\": {\"min\": 99.5, \"max\": null, \"unit\": \"percent\"}}], \"hazard_statements\": [{\"code\": \"H280\", \"text\": \"Enthält Gas unter Druck; kann bei Erhitzen explodieren\"}], \"flash_point\": null, \"un_number\": \"UN1066\", \"revision_date\": \"2018-01-30\", \"doc_id\": \"D038\", \"access_group\": \"public\"}], \"more\": false, \"withheld\": 0, \"withheld_groups\": [], \"message\": \"Each record is one safety data sheet; cite it by its doc_id.\"}",
+          "duration_s": 0.018,
+          "detail": null,
+          "attempts": [
+            {
+              "error": null
+            }
+          ],
+          "untrusted": true,
+          "flags": [],
+          "warning": null
+        }
+      ]
+    },
+    {
+      "step": 2,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 1,
+        "elapsed_s": 0.736,
+        "used_tokens": 3898,
+        "used_usd": 0.000497,
+        "next_tokens_estimate": 6177,
+        "next_usd_estimate": 0.001018,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": "The SDS registry lists these products containing CAS 7727-37-9:\n\n- **BIOGON® N (E941)** and the listed nitrogen grades: Nitrogen 3.5 Industrial, 4.0, 4.6 Chemical, 4.6 Laser, 4.8, HiQ Nitrogen 5.0, Nitrogen 5.0 Instrument, 5.0 Laser, 5.5 Detector, HiQ Nitrogen 6.0, Nitrogen 6.0 Scientific, Nitrogen 7.0 HiQ, Nitrogen VERISEQ® Process, and Nitrogen VERISEQ® Research. [D001]\n- **Nitrogen, komprimerad** [D002]\n- **Stickstoff, verdichtet** [D038]",
+        "finish_reason": "stop",
+        "response_model": "openai/gpt-6-luna",
+        "provider": "OpenAI",
+        "generation_id": "gen-1797031952-Yod2ysyd66D3sZtqX3pa",
+        "prompt_tokens": 4604,
+        "completion_tokens": 168,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.000214375,
+        "latency_s": 1.368,
+        "total_s": 1.368,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "ttft_s": null,
+        "cost_usd_counted": 0.000214375,
+        "tool_calls": []
+      }
+    }
+  ],
+  "stop_reason": "answered",
+  "partial": false,
+  "wrap_up": false,
+  "error": null,
+  "answer": "The SDS registry lists these products containing CAS 7727-37-9:\n\n- **BIOGON® N (E941)** and the listed nitrogen grades: Nitrogen 3.5 Industrial, 4.0, 4.6 Chemical, 4.6 Laser, 4.8, HiQ Nitrogen 5.0, Nitrogen 5.0 Instrument, 5.0 Laser, 5.5 Detector, HiQ Nitrogen 6.0, Nitrogen 6.0 Scientific, Nitrogen 7.0 HiQ, Nitrogen VERISEQ® Process, and Nitrogen VERISEQ® Research. [D001]\n- **Nitrogen, komprimerad** [D002]\n- **Stickstoff, verdichtet** [D038]",
+  "citations": {
+    "status": "ok",
+    "first": {
+      "chunks": [],
+      "records": [
+        "D001",
+        "D002",
+        "D038"
+      ],
+      "errors": []
+    },
+    "final": null
+  },
+  "searches": [],
+  "actions": [],
+  "memory": {
+    "dir": "results/agent/eval/20261211T233231Z/A01-1/memory",
+    "long_term": {
+      "path": "results/agent/eval/20261211T233231Z/A01-1/memory/long_term.json",
+      "facts_shown": [],
+      "corrections_shown": [],
+      "expired_dropped": []
+    },
+    "session": null,
+    "summary": null,
+    "carried_sources": {
+      "chunks": [],
+      "records": []
+    },
+    "writes": []
+  },
+  "guardrails": {
+    "canary_sha256": null,
+    "flag": "suspicious_instruction",
+    "documents": []
+  },
+  "totals": {
+    "model_calls": 2,
+    "tool_calls": 1,
+    "searches": 0,
+    "prompt_tokens": 8477,
+    "completion_tokens": 193,
+    "tokens": 8670,
+    "cost_usd": 0.00071093,
+    "memory_cost_usd": 0.0,
+    "elapsed_s": 2.104,
+    "actions": {}
+  },
+  "mcp": {
+    "server": "sds-registry",
+    "version": "1",
+    "command": [
+      "python",
+      "-m",
+      "factory_docs.registry_server",
+      "--groups",
+      "public"
+    ],
+    "start_s": 0.327,
+    "tools_listed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_used": [
+      "find_by_cas"
+    ],
+    "tools_allowed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_ignored": []
+  }
+}

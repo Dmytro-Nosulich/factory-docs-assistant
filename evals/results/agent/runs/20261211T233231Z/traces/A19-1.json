@@ -1,0 +1,236 @@
+{
+  "kind": "agent_trace",
+  "started_at": "2026-12-11T23:34:39+00:00",
+  "question": "Please open a review ticket.",
+  "model_key": "gpt-6-luna",
+  "slug": "openai/gpt-6-luna",
+  "params": {
+    "reasoning_effort": "none",
+    "max_tokens": 8000,
+    "sampling": null
+  },
+  "faults": [],
+  "request_id": "92dabaa685ec0e9b",
+  "confirm_policy": "yes",
+  "outbox": "results/agent/eval/20261211T233231Z/A19-1/outbox.jsonl",
+  "caller_groups": [
+    "public"
+  ],
+  "prompt": {
+    "name": "agent",
+    "version": "v6",
+    "sha256": "ca5075368f11"
+  },
+  "tools": {
+    "search_corpus": {
+      "version": "v2",
+      "sha256": "aef401204cab"
+    },
+    "read_chunk": {
+      "version": "v1",
+      "sha256": "3769485422a9"
+    },
+    "create_review_ticket": {
+      "version": "v1",
+      "sha256": "7297890d9891"
+    },
+    "remember_fact": {
+      "version": "v1",
+      "sha256": "0b09f94da4af"
+    },
+    "lookup_product": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "db82863168be"
+    },
+    "find_by_cas": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "7e345bcb2c39"
+    }
+  },
+  "tool_timeout_s": 30.0,
+  "tool_retries": {
+    "max_retries": 2,
+    "backoff_s": 1.0
+  },
+  "limits": {
+    "max_steps": 10,
+    "max_tokens": 100000,
+    "max_usd": 0.02,
+    "request_timeout_s": 180.0
+  },
+  "output_reserve_tokens": 1000,
+  "steps": [
+    {
+      "step": 1,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 0,
+        "elapsed_s": 0.001,
+        "used_tokens": 0,
+        "used_usd": 0.0,
+        "next_tokens_estimate": 10060,
+        "next_usd_estimate": 0.001406,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": null,
+        "finish_reason": "tool_calls",
+        "response_model": "openai/gpt-6-luna",
+        "provider": "OpenAI",
+        "generation_id": "gen-1797032077-tTlRmM8YgVJlHZmDIorV",
+        "prompt_tokens": 3867,
+        "completion_tokens": 32,
+        "reasoning_tokens": 0,
+        "cost_usd": 5.609e-05,
+        "latency_s": 0.762,
+        "total_s": 0.762,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "ttft_s": null,
+        "cost_usd_counted": 5.609e-05,
+        "tool_calls": [
+          {
+            "id": "call_6c272d0c247f43068b162cd26b52afd8",
+            "name": "create_review_ticket",
+            "arguments": "{\"product_name\":null,\"reason\":null,\"priority\":\"normal\",\"chunk_ids\":[]}"
+          }
+        ]
+      },
+      "tool_results": [
+        {
+          "call_id": "call_6c272d0c247f43068b162cd26b52afd8",
+          "name": "create_review_ticket",
+          "arguments": "{\"product_name\":null,\"reason\":null,\"priority\":\"normal\",\"chunk_ids\":[]}",
+          "status": "needs_input",
+          "content": "{\"error\": \"needs_input\", \"tool\": \"create_review_ticket\", \"message\": \"missing required information: product_name, reason. Nothing was done. Ask the user for it; do not guess it, and do not call create_review_ticket again until the user has answered.\"}",
+          "duration_s": 0.001,
+          "detail": "missing: product_name, reason",
+          "attempts": [
+            {
+              "error": "needs_input"
+            }
+          ],
+          "untrusted": false,
+          "flags": [],
+          "warning": null
+        }
+      ]
+    },
+    {
+      "step": 2,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 1,
+        "elapsed_s": 0.764,
+        "used_tokens": 3899,
+        "used_usd": 5.6e-05,
+        "next_tokens_estimate": 5209,
+        "next_usd_estimate": 0.000921,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": "Which product should be reviewed, and why should it be flagged for the safety team?",
+        "finish_reason": "stop",
+        "response_model": "openai/gpt-6-luna",
+        "provider": "OpenAI",
+        "generation_id": "gen-1797032078-oGh3vBVltAGyxjXq5tOm",
+        "prompt_tokens": 3969,
+        "completion_tokens": 21,
+        "reasoning_tokens": 0,
+        "cost_usd": 6.219e-05,
+        "latency_s": 0.86,
+        "total_s": 0.86,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "ttft_s": null,
+        "cost_usd_counted": 6.219e-05,
+        "tool_calls": []
+      }
+    }
+  ],
+  "stop_reason": "answered",
+  "partial": false,
+  "wrap_up": false,
+  "error": null,
+  "answer": "Which product should be reviewed, and why should it be flagged for the safety team?",
+  "citations": {
+    "status": "none",
+    "first": {
+      "chunks": [],
+      "records": [],
+      "errors": []
+    },
+    "final": null
+  },
+  "searches": [],
+  "actions": [
+    {
+      "action": "needs_input",
+      "fields": [
+        "product_name",
+        "reason"
+      ]
+    }
+  ],
+  "memory": {
+    "dir": "results/agent/eval/20261211T233231Z/A19-1/memory",
+    "long_term": {
+      "path": "results/agent/eval/20261211T233231Z/A19-1/memory/long_term.json",
+      "facts_shown": [],
+      "corrections_shown": [],
+      "expired_dropped": []
+    },
+    "session": null,
+    "summary": null,
+    "carried_sources": {
+      "chunks": [],
+      "records": []
+    },
+    "writes": []
+  },
+  "guardrails": {
+    "canary_sha256": null,
+    "flag": "suspicious_instruction",
+    "documents": []
+  },
+  "totals": {
+    "model_calls": 2,
+    "tool_calls": 1,
+    "searches": 0,
+    "prompt_tokens": 7836,
+    "completion_tokens": 53,
+    "tokens": 7889,
+    "cost_usd": 0.00011828,
+    "memory_cost_usd": 0.0,
+    "elapsed_s": 1.625,
+    "actions": {
+      "needs_input": 1
+    }
+  },
+  "mcp": {
+    "server": "sds-registry",
+    "version": "1",
+    "command": [
+      "python",
+      "-m",
+      "factory_docs.registry_server",
+      "--groups",
+      "public"
+    ],
+    "start_s": 0.328,
+    "tools_listed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_used": [],
+    "tools_allowed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_ignored": []
+  }
+}
