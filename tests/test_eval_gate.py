@@ -250,5 +250,5 @@ def test_workflow_builds_and_boots_the_service_image_without_secrets():
     assert "/healthz" in docker and '"index":false' in docker
     assert "${{ secrets." not in docker
     # the API refuses a key name with no [api.keys.<name>] table (the first CI run, 2026-12-11)
-    names = re.findall(r'API_KEYS=([\w-]+):', docker)
+    names = re.findall(r"API_KEYS=([\w-]+):", docker)
     assert names and set(names) <= set(load_config().api.keys)
