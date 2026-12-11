@@ -1,6 +1,6 @@
 # Roadmap overview
 
-Last updated: 2026-12-11
+Last updated: 2026-12-12
 
 | Stage | Name | Status | File |
 |-------|------|--------|------|
@@ -9,7 +9,7 @@ Last updated: 2026-12-11
 | 3 | Agent with tools (MCP, memory, feedback) | SUBMITTED 2026-12-01 | `stage-3-agent.md` |
 | 4 | Hardened production service (API, guardrails, observability, failover) | ACTIVE | `stage-4-service.md` |
 
-## Now (2026-12-11)
+## Now (2026-12-12)
 Stage 4 is ACTIVE. Stages 1-3 scored 109 of 110 points. The assignment (Homework 4, "Hardened Production System + Demo", 40 points) was read in Chrome on 2026-12-10 and summarized in `course-materials/Stage4/homework-4-summary.md`. On the page the case deadline and the course project pitch are 10.12, and the course project (50 points + 1) is handed in by 17.12. The user said to plan the full stage and not around dates (2026-12-10).
 
 S4-00 (roadmap and decisions) done 2026-12-10, reviewed by the user:
@@ -147,7 +147,12 @@ S4-13 (prompt-injection guardrails) done 2026-12-11:
 - The first live run found a false positive (the registry reply's own `tool` field). It is fixed, and the eval now scans real tool results.
 - `make test` (2462) and `make lint` pass. Live runs $0.0115.
 
-Next: S4-14 (threat model and least privilege).
+S4-14 (threat model and least privilege) done 2026-12-12:
+- The README section "Threat model and least privilege" names the three trifecta conditions in our system, how code breaks each of 6 combinations, what each of the 6 service tools may and may not do, the API limits, the process privileges and the residual risks.
+- Every claim links to an existing test (50 links, 46 tests). `tests/test_threat_model.py` checks the links and that the tool table matches the registry of a real `/v1/ask` request.
+- `make test` (2466) and `make lint` pass. No paid calls.
+
+Next: S4-15 (model fallback and honest degradation).
 
 ## Stage 3 history (2026-12-01)
 Stage 3 is SUBMITTED (S3-19, 2026-12-01). The assignment (Homework 3, "Agent System", 40 points; deadline 02.12 at 23:59, checkpoint already passed) was read in Chrome and summarized in `course-materials/Stage3/homework-3-summary.md`.

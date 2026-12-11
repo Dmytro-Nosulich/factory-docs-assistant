@@ -1,6 +1,6 @@
 # Stage 4: Hardened production service
 
-Status: ACTIVE. Last updated: 2026-12-11.
+Status: ACTIVE. Last updated: 2026-12-12.
 
 Assignment: https://docs.superhuman.com/d/2-AI-Engineering_d0Z0RsMXXN6/4_suvKFhZL (Homework 4, "Hardened Production System + Demo", 40 points). The page needs JavaScript, so open it in a browser.
 
@@ -543,7 +543,15 @@ Decisions 31-43 are in `docs/PROJECT.md`. The user chose 32, 34, 35, 36 and 37 o
     - `evals/guardrail_cases.toml`, drafted by Claude and reviewed by the user: attacks that are blocked, and normal and near-miss requests that pass;
     - `make eval-guardrails` (free), plus the D078 agent task through the API.
   - Done when: the guardrail eval passes with at least one attack blocked and one normal request passing, and prints the rates.
-- [ ] **S4-14 Threat model and least privilege** (Both).
+- [x] **S4-14 Threat model and least privilege** (Both). DONE 2026-12-12. The user reviews the README section with this diff.
+  - README "Threat model and least privilege" (stage 4 part, after the prompt-injection block):
+    - the three conditions: private data (D054/D064, per-key memory and sessions, PII), untrusted content (documents with D078, registry records, user input), the external channel (the ticket outbox);
+    - 6 combinations and what breaks each in code, a table of the 6 service tools (side effect, document data, may do, may not do), the API limits and the process privileges;
+    - 50 links to 46 existing tests; no new product code was needed;
+    - the residual risks: the human confirm as the last line, the model provider sees document text, a shared cache within groups, chunk text in sessions, names, keyword misses.
+  - `tests/test_threat_model.py` (4 new): the claims sit between `<!-- threat-model -->` markers, every linked test is a `def` in its file, every row of a table with a Tests column and every bullet links a test, and the tool table equals the registry of a real `/v1/ask` (the real MCP server over stdio) by name, `side_effect` and `untrusted_output`.
+  - Deliberate breaks, each failing one test, then reverted: a renamed test name, a bullet without its link, `read_chunk` marked as a side effect, the `remember_fact` row removed.
+  - `make test` (2466) and `make lint` pass. No paid calls.
   - Work:
     - a README "lethal trifecta" section:
       - private data: the restricted SDS, memory, user PII;
