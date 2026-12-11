@@ -180,6 +180,12 @@ Each stage builds on the previous one. Do not design later stages in detail unti
     - A Qdrant server in compose. `make index` builds locally as today, then `scripts/load_index.py` copies both collections (dense and BM25 vectors, payloads) into the server.
     - The retriever gets an `[index] url` setting (or `QDRANT_URL`). The CLI and the tests keep local and in-memory mode.
     - Rejected: a private copy of the index per process. It is a workaround for the folder lock of local mode, and a reviewer may question it.
+    - **Built in S4-11 (2026-12-11, user's choices: the committed chunks, a boot smoke in CI):**
+      - `docker compose up` starts `init`, `qdrant` (v1.20.3, the minor of qdrant-client 1.20.0), `redis` (appendonly), `api` and `worker` from one image. The image is Python 3.11 slim with uv 0.13.1 and a non-root user, and it has no `.env`.
+      - `init` builds the index from the committed `data/chunks` (no parse, clean or ingest, so the raw corpus is not in the image), then the registry, then `scripts/load_index.py`.
+      - `load_index.py` copies each collection into `<name>-<build id>` and moves the alias `<name>` to it in one step. A collection that already holds the build is skipped. It ends with one search, which downloads the reranker before the API and the worker start.
+      - `[index] url` / `QDRANT_URL` apply to the service and the worker only. The CLI and the evals keep the local store, so the gated numbers are unchanged. The server can order the tail of a ranking differently (`docs/ISSUES.md` I-013).
+      - CI has a `docker` job: it builds the image, checks `compose.yaml`, and boots the API alone, with no secrets. `tests/conftest.py` blocks every non-loopback connect and name lookup, and a blocked attempt fails the session even when the code under test swallows it.
   - **Background jobs (decision 35, user's choice):**
     - A Redis list queue and a `worker` container. The queue is reliable: `LMOVE` into a processing list, plus a heartbeat.
     - Job status lives in Redis, so an API restart loses nothing. A job whose worker died is requeued once, then marked failed.

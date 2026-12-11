@@ -1,0 +1,95 @@
+# The stage 4 service (S4-11): `docker compose up` from a fresh clone, after `cp .env.example .env`
+# and filling in OPENROUTER_API_KEY and API_KEYS (README "Run with Docker").
+#   init    one-shot: the index (when stale), the SDS registry, the index copied into Qdrant
+#   qdrant  the search index server the API and the worker share (decision 34)
+#   redis   sessions, memory, pending actions, cache, rate limits, budgets, the job queue
+#   api     the FastAPI service on http://127.0.0.1:8000
+#   worker  answers background jobs (decision 35)
+# Only the API port is published, on the loopback address.
+
+x-app: &app
+  build: .
+  image: factory-docs-assistant:local
+  environment:
+    QDRANT_URL: http://qdrant:6333
+    REDIS_URL: redis://redis:6379/0
+
+services:
+  init:
+    <<: *app
+    command: ["sh", "scripts/docker_init.sh"]
+    depends_on:
+      qdrant:
+        condition: service_started  # load_index.py waits until it answers
+    volumes:
+      - models:/app/.cache/fastembed
+      - index:/app/data/index
+      - registry:/app/data/registry
+
+  qdrant:
+    image: qdrant/qdrant:v1.20.3  # the minor of qdrant-client 1.20.0 in uv.lock
+    volumes:
+      - qdrant-data:/qdrant/storage
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]  # jobs and sessions survive a restart
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  api:
+    <<: *app
+    env_file:
+      - path: .env
+        required: true
+    init: true  # reaps the MCP server child processes
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on: &ready
+      init:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    volumes: &read
+      - models:/app/.cache/fastembed
+      - index:/app/data/index:ro  # only index_build.json, for the answer cache key
+      - registry:/app/data/registry:ro
+      - service-results:/app/results/service  # traces, outbox, feedback: the $5 guard's logs
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3)"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    restart: unless-stopped
+
+  worker:
+    <<: *app
+    command: ["python", "-m", "factory_docs.worker"]
+    env_file:
+      - path: .env
+        required: true
+    init: true
+    depends_on: *ready
+    volumes: *read
+    stop_grace_period: 120s  # SIGTERM finishes the current question first (S4-10)
+    restart: unless-stopped
+
+volumes:
+  models:
+  index:
+  registry:
+  service-results:
+  qdrant-data:
+  redis-data:

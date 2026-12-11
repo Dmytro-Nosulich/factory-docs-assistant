@@ -89,7 +89,7 @@ from factory_docs.feedback import (
 )
 from factory_docs.mcp_client import McpStartError
 from factory_docs.memory import memory_block
-from factory_docs.retriever import IndexNotReady, Retriever, open_retriever
+from factory_docs.retriever import IndexNotReady, Retriever, index_url, open_retriever
 from factory_docs.review_tickets import Outbox
 from factory_docs.service.actions import ActionStore, DeferredTickets, service_request_id, status_of
 from factory_docs.service.auth import ENV_NAME, Caller, KeyRing, parse_api_keys, require_key
@@ -196,7 +196,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         )
         try:
             services.retriever = await asyncio.to_thread(
-                stack.enter_context, open_retriever(config)
+                stack.enter_context, open_retriever(config, url=index_url(config))
             )
         except IndexNotReady as e:  # the service starts; /readyz and /v1/ask say why
             services.index_error = str(e)

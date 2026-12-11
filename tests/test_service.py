@@ -332,6 +332,7 @@ class Opened:
     def __init__(self):
         self.opened = 0
         self.closed = 0
+        self.url = None
 
 
 @pytest.fixture
@@ -349,8 +350,9 @@ def lifespan_parts(monkeypatch, tmp_path):
             client_count.closed += 1
 
     @contextmanager
-    def fake_retriever(config):
+    def fake_retriever(config, url=None):
         retriever_count.opened += 1
+        retriever_count.url = url
         try:
             yield object()
         finally:
@@ -392,11 +394,26 @@ def test_the_lifespan_opens_the_client_and_retriever_once_and_closes_them(tmp_pa
     assert (client_count.closed, retriever_count.closed) == (1, 1)
 
 
+@pytest.mark.parametrize("env_url", [None, "http://qdrant:6333"])
+def test_the_lifespan_searches_the_qdrant_server_named_in_qdrant_url(
+    tmp_path, lifespan_parts, monkeypatch, env_url
+):
+    """S4-11: compose sets QDRANT_URL; without it (and [index] url empty) the store is local."""
+    _, retriever_count, registry = lifespan_parts
+    if env_url:
+        monkeypatch.setenv("QDRANT_URL", env_url)
+    else:
+        monkeypatch.delenv("QDRANT_URL", raising=False)
+    with TestClient(lifespan_app(tmp_path, registry)):
+        pass
+    assert retriever_count.url == env_url
+
+
 def test_a_missing_index_does_not_stop_the_service(tmp_path, lifespan_parts, monkeypatch):
     _, _, registry = lifespan_parts
 
     @contextmanager
-    def no_index(config):
+    def no_index(config, url=None):
         raise IndexNotReady("No index at data/index/qdrant; run `make index` first")
         yield
 

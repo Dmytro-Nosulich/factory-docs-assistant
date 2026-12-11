@@ -136,6 +136,10 @@ query_prefix = "Instruct: Given a web search query, retrieve relevant passages t
 [index]
 path = "data/index/qdrant"
 collections = { structure = "data/chunks/chunks.jsonl", fixed = "data/chunks/chunks_fixed.jsonl" }
+# S4-11 (decision 34): a Qdrant server for the service and the worker, filled from the local
+# store by `make load-index`. QDRANT_URL in the environment wins (compose sets it). Empty: they
+# open the local store like the CLI, which always does.
+url = ""
 
 # Retrieval (S2-07): BM25 keyword search next to vector search, merged by reciprocal rank
 # fusion (RRF). k1 1.2 and b 0.75 are the usual BM25 defaults and rrf_k 60 the constant of the

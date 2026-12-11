@@ -4,6 +4,8 @@
 # below its threshold in config.toml [eval_gate] (rules in docs/METRICS.md).
 # Needs the repository secret OPENROUTER_API_KEY. About $0.07 per run; the local stage 2 budget
 # guard does not see CI spending, only the key's own OpenRouter limit does (docs/ISSUES.md I-012).
+# The `docker` job (S4-11) builds the service image next to it and boots the API from it; it
+# needs no secrets and makes no model call.
 name: evals
 
 on:
@@ -103,3 +105,49 @@ jobs:
             evals/results/
             docs/reports/stage-2.md
           if-no-files-found: ignore
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build the image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: factory-docs-assistant:local
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Image size
+        run: docker image ls factory-docs-assistant:local
+
+      - name: Check compose.yaml
+        run: |
+          cp .env.example .env
+          docker compose config --quiet
+
+      # The API alone, with no Redis and no index server: it must start, answer /healthz, and
+      # say in /readyz what is missing. The model key is a dummy; no model is called.
+      - name: Boot the API from the image
+        run: |
+          key=$(python3 -c "import secrets; print(secrets.token_urlsafe(24))")
+          docker run -d --name api -p 127.0.0.1:8000:8000 -e "API_KEYS=ci:$key" \
+            -e OPENROUTER_API_KEY=not-a-real-key -e QDRANT_URL=http://127.0.0.1:1 \
+            factory-docs-assistant:local
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8000/healthz; then
+              echo " /healthz after ${i}s"
+              ready=$(curl -sS http://127.0.0.1:8000/readyz)
+              echo "$ready"
+              echo "$ready" | grep -q '"index":false'
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs api
+          exit 1

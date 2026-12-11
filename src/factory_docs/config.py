@@ -152,6 +152,10 @@ class RerankingSettings(Settings):
 class IndexSettings(Settings):
     path: str  # Qdrant local storage, relative to the repo root (gitignored)
     collections: dict[str, str] = Field(min_length=1)  # collection name: chunks file
+    # S4-11 (decision 34): a Qdrant server the service and the worker search instead of `path`
+    # (QDRANT_URL in the environment wins; compose sets it). Empty: local mode. The CLI and the
+    # evals always search the local store.
+    url: str = Field(default="", pattern=r"^(https?://\S+)?$")
 
 
 SearchMode = Literal["vector", "bm25", "hybrid"]

@@ -15,10 +15,30 @@ The project is built in stages over an AI engineering course. Each stage is one 
 
 Each stage builds on the one before. The stage 3 agent uses the stage 2 search as a tool, and its MCP server serves the stage 1 extractions. Stage 4 (a production-style service) is in progress: plain `make run` and `REPORT.md` are reserved for it, and this README is rewritten when it is done. The parts below are separate: [Stage 3](#stage-3-an-agent-with-tools), [Stage 2](#stage-2-cited-question-answering-rag-and-evals-in-ci) and [Stage 1](#stage-1-structured-extraction). [All stages](#all-stages) covers configuration, data and the repository layout they share.
 
-**Stage 4 so far.** The agent can already run as an HTTP service. The full API documentation comes when stage 4 is done. To try it:
-1. Make a key with `make api-key NAME=demo`, and put the line it prints into `API_KEYS` in `.env`. `config.toml` `[api.keys.demo]` gives the key its access groups.
-2. Start Redis with `make redis` (it needs Docker running), then the service with `make serve`. Redis holds sessions, memory and pending tickets.
-3. Ask a question:
+**Stage 4 so far.** The agent can already run as an HTTP service. The full API documentation comes when stage 4 is done.
+
+**Run with Docker.** You need Docker and an OpenRouter key. No Python or uv is needed on your machine.
+1. `cp .env.example .env`, and put your key into `OPENROUTER_API_KEY`.
+2. Make an API key for the service: `docker compose run --rm --no-deps api python scripts/api_key.py --name demo`. Put the line it prints into `API_KEYS` in `.env`. `config.toml` `[api.keys.demo]` gives the key its access groups and limits.
+3. `docker compose up` (or `make up`). The API is on http://127.0.0.1:8000.
+
+`compose.yaml` starts five containers from one image:
+
+| Container | What it does |
+|---|---|
+| `init` | Runs once, then exits. It builds the search index from the committed chunks (only when stale), builds the SDS registry, and copies the index into Qdrant. It ends with one search, which also downloads the reranker. It gets no keys. |
+| `qdrant` | The search index server. The API and the worker both search it. |
+| `redis` | Sessions, memory, pending tickets, the cache, the limits, the budgets and the job queue. It saves to disk, so jobs survive a restart. |
+| `api` | The FastAPI service. It starts only after `init` succeeds and Redis answers. |
+| `worker` | Answers background jobs, next to the API. |
+
+The first start takes longer: `init` embeds every chunk on the CPU and downloads two models (about 1.8 GB) into a volume. On an M4 Pro Mac (Docker Desktop, 2026-12-11) the first `docker compose up` took 18 min, almost all of it embedding the 4223 chunks of the two collections (9 and 7.5 min). Later starts reuse the volumes and are ready in about 20 s. The image is 716 MB (170 MB compressed). It runs as a non-root user and holds no secrets: `.env` stays on your machine and goes only to `api` and `worker`, when they start. Only port 8000 is published, and only on 127.0.0.1.
+
+**Without Docker** (for development):
+1. Make a key with `make api-key NAME=demo`, and put the line it prints into `API_KEYS` in `.env`.
+2. Start Redis with `make redis` (it needs Docker running), then the service with `make serve`. On your machine the service searches the local index folder, which one process at a time can open. So `make serve` and `make worker` take turns there. In compose they run at the same time.
+
+Ask a question:
 
 ```bash
 curl -s -X POST http://127.0.0.1:8000/v1/ask -H "X-API-Key: $KEY" \
@@ -129,13 +149,13 @@ What happens when something restarts:
 | the worker stops (Ctrl-C or `docker stop`, SIGTERM) | it finishes the current question, puts the job back at the head of the queue without counting the attempt, and exits. A second signal stops at once; what the cut-off question had cost is then not counted |
 | the worker is killed (`kill -9`, a crash, a lost machine) | its heartbeat stops. About 30 s later (`[jobs] heartbeat_ttl_s`), the next worker to look puts the job back on the queue. The job resumes after the last saved answer, so those answers are not paid for again. The question that was running is asked again |
 | a second worker dies on the same job | the job is `failed` with `worker_lost` (`[jobs] max_attempts` = 2), so a question that crashes the worker cannot loop forever |
-| Redis restarts | the jobs are lost unless Redis saves its data to disk. `make redis` starts a throwaway Redis; the compose file in S4-11 turns persistence on |
+| Redis restarts | in compose, nothing: Redis saves to a volume (`--appendonly yes`). `make redis` on your machine starts a throwaway Redis, which loses the jobs |
 
 The queue is reliable because a job is never only in the worker's memory. `BLMOVE` moves the job from the queue into the worker's own list in one step, and it leaves that list only when it is finished or put back. A worker that was only slow and missed its heartbeat cannot write into a job that another worker took over.
 
 In the first live run (2026-12-10), a job queued while no worker ran waited as `queued` 0/3. A worker killed after a job's first answer had its job requeued 27 s later, and the next worker went on at 1/3. A job that lost two workers ended `failed` with `worker_lost` and its 2 answers. After a SIGTERM, a worker finished its question and put the job back at 1/2.
 
-Until S4-11 adds a shared Qdrant server, the search index can be open in only one process. So `make serve` and `make worker` run in turns: queue jobs with the API, stop it, run the worker, and then start the API again to read the results.
+In compose, the API and the worker run at the same time, because both search the Qdrant server. On your machine without Docker, `make serve` and `make worker` take turns, because only one process at a time can open the local index folder.
 
 Most of the code was written with a coding agent (Claude Code). [REFLECTION.md](REFLECTION.md) describes how it was used and how its code was checked. Its instructions are in this repo, in `.claude/CLAUDE.md` and `.claude/docs/`.
 

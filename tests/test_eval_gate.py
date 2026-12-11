@@ -238,3 +238,13 @@ def test_workflow_runs_make_run_with_the_key_on_push_and_pull_request():
     assert "run: make run-rag" in text
     assert text.index("run: make test") < text.index("run: make run-rag")
     assert "build_index.py --if-stale" in text
+
+
+def test_workflow_builds_and_boots_the_service_image_without_secrets():
+    """S4-11: a `docker` job next to `evals` builds the image and starts the API from it."""
+    text = WORKFLOW.read_text(encoding="utf-8")
+    docker = text[text.index("\n  docker:\n") :]
+    assert "docker/build-push-action" in docker and "tags: factory-docs-assistant:local" in docker
+    assert "docker compose config --quiet" in docker
+    assert "/healthz" in docker and '"index":false' in docker
+    assert "${{ secrets." not in docker

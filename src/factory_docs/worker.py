@@ -42,7 +42,7 @@ from redis.exceptions import RedisError
 from factory_docs.agent_request import mcp_connection
 from factory_docs.clients import make_async_client
 from factory_docs.config import Config, load_config, load_env
-from factory_docs.retriever import IndexNotReady, open_retriever
+from factory_docs.retriever import IndexNotReady, index_url, open_retriever
 from factory_docs.service.app import (
     ConnectMcp,
     Services,
@@ -234,7 +234,9 @@ async def serve(config: Config, stop: asyncio.Event) -> None:
         services.client = await stack.enter_async_context(
             make_async_client(config.agent.model, config)
         )
-        services.retriever = await asyncio.to_thread(stack.enter_context, open_retriever(config))
+        services.retriever = await asyncio.to_thread(
+            stack.enter_context, open_retriever(config, url=index_url(config))
+        )
         services.index_build = await asyncio.to_thread(index_build_id, config)
         # a socket timeout above the blocking wait on the queue
         services.redis = open_redis(config, socket_timeout=config.jobs.poll_s + 5)

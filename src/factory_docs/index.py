@@ -18,6 +18,11 @@ reranking: a cross-encoder rescores the first-stage hits (`rerank`, `factory_doc
 S2-15 adds `stale_reasons`: `make run-rag` rebuilds the index only when what a build depends on
 (chunk files, embedding model and prefixes, BM25 parameters, library versions) differs from
 data/index/index_build.json, or a collection is missing or has the wrong number of points.
+
+S4-11 (decision 34) adds `load_collection`: `scripts/load_index.py` copies each local
+collection into a Qdrant server that the service and the worker share. The copy goes into a new
+collection named after the build, and the collection's own name becomes an alias that moves to
+it in one step, so a running service never searches a half-filled collection.
 """
 
 import hashlib
@@ -465,3 +470,86 @@ def stale_reasons(
                 f"{before.get('points')} in the record"
             )
     return reasons
+
+
+# --- copy into a Qdrant server (S4-11, decision 34) -----------------------------------------
+
+
+def alias_target(client: QdrantClient, alias: str) -> str | None:
+    """The collection `alias` points to, or None when there is no such alias."""
+    for item in client.get_aliases().aliases:
+        if item.alias_name == alias:
+            return item.collection_name
+    return None
+
+
+def copy_collection(
+    source: QdrantClient, target: QdrantClient, name: str, target_name: str, batch: int
+) -> int:
+    """(Re)create `target_name` in `target` with the vector settings of `name` in `source`, and
+    copy every point (vectors and payload); returns the number of points in the copy."""
+    params = source.get_collection(name).config.params
+    if target.collection_exists(target_name):
+        target.delete_collection(target_name)
+    target.create_collection(
+        target_name, vectors_config=params.vectors, sparse_vectors_config=params.sparse_vectors
+    )
+    offset = None
+    while True:
+        points, offset = source.scroll(
+            name, limit=batch, offset=offset, with_payload=True, with_vectors=True
+        )
+        if points:
+            target.upsert(
+                target_name,
+                points=[
+                    models.PointStruct(id=p.id, vector=p.vector, payload=p.payload) for p in points
+                ],
+            )
+        if offset is None:
+            return target.count(target_name, exact=True).count
+
+
+def point_alias(client: QdrantClient, alias: str, collection: str) -> list[str]:
+    """Point `alias` at `collection` in one step, then drop the collections the alias used to
+    name (`<alias>-*`, or a plain collection called `alias`); returns the dropped names."""
+    if client.collection_exists(alias) and alias_target(client, alias) is None:
+        client.delete_collection(alias)  # a plain collection with the alias's name
+    operations: list = []
+    if alias_target(client, alias) is not None:
+        operations.append(
+            models.DeleteAliasOperation(delete_alias=models.DeleteAlias(alias_name=alias))
+        )
+    operations.append(
+        models.CreateAliasOperation(
+            create_alias=models.CreateAlias(collection_name=collection, alias_name=alias)
+        )
+    )
+    client.update_collection_aliases(change_aliases_operations=operations)
+    dropped = []
+    for item in client.get_collections().collections:
+        if item.name.startswith(f"{alias}-") and item.name != collection:
+            client.delete_collection(item.name)
+            dropped.append(item.name)
+    return sorted(dropped)
+
+
+def load_collection(
+    source: QdrantClient,
+    target: QdrantClient,
+    name: str,
+    build_id: str,
+    points: int,
+    batch: int = UPSERT_BATCH,
+) -> str:
+    """Make `name` in `target` serve the build `build_id` of `name` in `source`: "current" when
+    it already does with `points` points, else "copied". The copy is `<name>-<build_id>`, and
+    `name` becomes an alias of it once its count matches `points` (the build record's)."""
+    target_name = f"{name}-{build_id}"
+    if alias_target(target, name) == target_name and target.count(name, exact=True).count == points:
+        return "current"
+    copied = copy_collection(source, target, name, target_name, batch)
+    if copied != points:
+        raise ValueError(f"{name}: {copied} points copied, {points} in the build record")
+    point_alias(target, name, target_name)
+    return "copied"

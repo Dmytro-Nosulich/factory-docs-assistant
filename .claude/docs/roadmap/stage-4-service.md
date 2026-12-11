@@ -426,7 +426,40 @@ Decisions 31-43 are in `docs/PROJECT.md`. The user chose 32, 34, 35, 36 and 37 o
     - a worker process `python -m factory_docs.worker` with a reliable Redis queue: `LMOVE` into a processing list, plus a heartbeat (decision 35);
     - a README section on restart behaviour and why a queue with a worker.
   - Done when tests cover the happy path, a killed worker (requeued once, then failed), and 404 for an unknown job.
-- [ ] **S4-11 Docker, compose and CI** (Claude).
+- [~] **S4-11 Docker, compose and CI** (Claude). In progress 2026-12-11: everything is verified except the CI run, which needs the commit.
+  - User's choices (2026-12-11): `init` uses the committed chunks (no parse, clean or ingest, and no raw corpus in the image), and the CI `docker` job builds the image and boots the API alone (no secrets).
+  - `[index] url` / `QDRANT_URL`: only the service lifespan and the worker pass it to `open_retriever`. A server that is down or a missing collection is `IndexNotReady`, so the API starts and `/readyz` says why. The CLI and the evals keep the local store.
+  - `scripts/load_index.py` (`make load-index`):
+    - it refuses a stale local index, waits up to 60 s for the server, and copies each collection into `<name>-<build id>`;
+    - then it moves the alias `<name>` in one step and drops the old copies. A collection that already holds the build is `current` and skipped;
+    - it ends with one search through the server (`index.py`: `copy_collection`, `point_alias`, `load_collection`).
+  - `Dockerfile`:
+    - Python 3.11 slim, uv 0.13.1, two `uv sync --locked --no-dev` layers;
+    - an editable install, checked in the build (`ROOT == /app`);
+    - user `app` (uid 1000).
+  - `.dockerignore` keeps out `.env`, the raw corpus, the logs, the tests and the docs.
+  - `compose.yaml`:
+    - `init`, `qdrant` v1.20.3, `redis` (appendonly, healthcheck), `api` (127.0.0.1:8000, healthcheck, `init: true`) and `worker` (`stop_grace_period` 120 s);
+    - volumes for models, index, registry, service logs, Qdrant and Redis;
+    - api and worker mount the index and the registry read-only.
+  - `make up`, `make load-index`. The README has "Run with Docker" and the five containers, and the run-in-turns limit now applies only to running on the host.
+  - Tests:
+    - `tests/conftest.py` blocks every non-loopback connect and name lookup, records each attempt, and fails the session when there was one;
+    - deliberate break: a test that swallows an outbound `httpx.get` made the run exit 1;
+    - new: `test_load_index.py` (9), `test_docker.py` (8), `test_no_network.py` (5), retriever URL tests (4), a lifespan URL test (2) and a workflow test;
+    - `make test` (2357) and `make lint` pass.
+  - First live runs:
+    - `make load-index` into a host Qdrant v1.20.3 copied 2434 + 1789 points in 1.7 s, and a second run skipped both;
+    - local and server gave the same top 5 for 15/15 gold questions and the same top 10 for 14/15. Of 4 check queries, one differed in ranks 5-10: a cosine tie between two identical chunks, plus the INT8 reranker's batch-dependent scores (`docs/ISSUES.md` I-013, proposed: accept).
+  - Fresh clone (the working tree applied to a clone in the scratchpad, a throwaway API key):
+    - **build:** `docker compose build --no-cache` took 16 s (uv's download cache was warm), and the image is 716 MB (170 MB compressed). The cold build time comes from the first CI run;
+    - **first `docker compose up`:** 18 min 3 s. The `structure` embedding took 531 s and `fixed` 453 s on the CPU in Docker Desktop (7.7 GB VM). The model download took 39 s, the copy 1 s, and the smoke search with the reranker download 51 s;
+    - **`/v1/ask`:** `/readyz` all true, and the Borvida flash point gave 200 (miss, 3.8 s): −17 °C [D003] from the registry;
+    - **job:** a job of 2 corpus questions ran with the API and the worker up together and was `done 2/2` in about 38 s. Both answers had citations `repaired`, and one cites `D067-s-0045` from the Qdrant server. `docker compose restart api` still showed the job with its results;
+    - **second `up`:** ready in 17 s, both collections `current`;
+    - the README's `docker compose run --rm --no-deps api python scripts/api_key.py` printed a key;
+    - **cost:** $0.0097 (the Redis guard total of that clone: one `/v1/ask` plus the job at $0.0083).
+  - Left: commit and push to `develop` after the user's review; the CI `evals` and `docker` jobs pass; record the cold build time; tick.
   - Work:
     - a `Dockerfile` (Python slim, uv, non-root user) and `.dockerignore`;
     - `compose.yaml` with an `init` one-shot (corpus, index, registry, `scripts/load_index.py`), `qdrant`, `redis`, `api` and `worker`, with the FastEmbed models in a volume;

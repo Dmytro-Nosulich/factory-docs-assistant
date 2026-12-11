@@ -8,15 +8,22 @@ the same hits a user gets.
 `Retriever.lock` (S4-04): the async agent runs each request's tools on that request's own
 worker thread, so several requests could reach one retriever from several threads at once. The
 corpus tools hold this lock around every use of the local Qdrant store and the models, so one
-search runs at a time, as in stage 3 (the work is CPU-bound anyway).
+search runs at a time, as in stage 3 (the work is CPU-bound anyway). With a Qdrant server
+(S4-11) the lock still matters: it guards the embedding and reranker models.
+
+`index_url` (S4-11, decision 34): the service and the worker search a Qdrant server that
+`scripts/load_index.py` filled from the local store, so both can run at once (local mode locks
+its folder to one process). The CLI and the evals pass no URL and keep the local store.
 """
 
+import os
 import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 
 from qdrant_client import QdrantClient
+from qdrant_client.http.exceptions import ResponseHandlingException, UnexpectedResponse
 
 from factory_docs.config import ROOT, Config
 from factory_docs.embedding import Embedder
@@ -24,6 +31,7 @@ from factory_docs.index import BM25, NO_FILTER, Hit, SearchFilter, search
 from factory_docs.rerank import Reranker
 
 FILTER_FIELDS = "is_latest"  # a payload field every index built since S2-08 has
+ENV_NAME = "QDRANT_URL"
 
 
 class IndexNotReady(Exception):
@@ -74,21 +82,44 @@ def check_collection(client: QdrantClient, collection: str) -> None:
         raise IndexNotReady("The index has no filter fields (built before S2-08); run `make index`")
 
 
+def index_url(config: Config) -> str | None:
+    """The Qdrant server the service and the worker search, or None for the local store."""
+    return os.environ.get(ENV_NAME) or config.index.url or None
+
+
+def open_client(config: Config, url: str | None = None) -> QdrantClient:
+    """A client of the server at `url`, else of the local store (which must exist)."""
+    if url:
+        return QdrantClient(url=url)
+    store = ROOT / config.index.path
+    if not store.exists():
+        raise IndexNotReady(f"No index at {config.index.path}; run `make index` first")
+    return QdrantClient(path=str(store))
+
+
 @contextmanager
-def open_retriever(config: Config, collection: str | None = None) -> Iterator[Retriever]:
-    """A retriever over `collection` (default `[answer] collection`); models load once."""
+def open_retriever(
+    config: Config, collection: str | None = None, url: str | None = None
+) -> Iterator[Retriever]:
+    """A retriever over `collection` (default `[answer] collection`); models load once.
+
+    url: a Qdrant server (S4-11); a server that is down or lacks the collection is
+    IndexNotReady, like a missing local store, so the service starts and says why."""
     from factory_docs.embedding import FastEmbedder  # slow imports
     from factory_docs.rerank import FastReranker
 
     collection = collection or config.answer.collection
-    store = ROOT / config.index.path
-    if not store.exists():
-        raise IndexNotReady(f"No index at {config.index.path}; run `make index` first")
-    embedder = None if config.search.mode == "bm25" else FastEmbedder.from_config(config)
-    reranker = FastReranker.from_config(config) if config.search.rerank else None
-    client = QdrantClient(path=str(store))
+    client = open_client(config, url)
     try:
-        check_collection(client, collection)
+        try:
+            check_collection(client, collection)
+        except (ResponseHandlingException, UnexpectedResponse) as e:
+            raise IndexNotReady(
+                f"Qdrant at {url} has no usable collection {collection!r} ({type(e).__name__}); "
+                "run `make load-index`"
+            ) from e
+        embedder = None if config.search.mode == "bm25" else FastEmbedder.from_config(config)
+        reranker = FastReranker.from_config(config) if config.search.rerank else None
         yield Retriever(config, client, collection, embedder, reranker)
     finally:
         client.close()

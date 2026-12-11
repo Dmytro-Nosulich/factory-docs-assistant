@@ -1,0 +1,43 @@
+# What the image never gets (S4-11). Secrets first: .env stays on the host, compose passes it to
+# the api and worker containers at run time.
+.env
+.env.*
+!.env.example
+.envrc
+
+# Local tools, caches and history
+.git
+.github
+.venv
+.cache
+**/__pycache__
+.pytest_cache
+.ruff_cache
+.claude
+course-materials
+
+# The raw corpus and its intermediate files: the index is built from the committed chunks
+# (data/chunks/; user's choice, S4-11), so the PDFs are not needed in the image.
+data/raw
+data/texts
+data/parsed
+data/cleaned
+
+# Built at run time into compose volumes
+data/index/qdrant
+data/registry
+
+# Logs and local state; only results/runs (the SDS registry's source) goes in
+results/*
+!results/runs
+
+# Not needed to run the service
+tests
+evals
+docs
+README.md
+REPORT.md
+REFLECTION.md
+Makefile
+compose.yaml
+Dockerfile

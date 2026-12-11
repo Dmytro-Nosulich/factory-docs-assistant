@@ -3,6 +3,18 @@
 Problems met while building the project, what we considered, and what we chose. Newest first.
 Each entry: date, task, problem, options considered, current choice and why, status.
 
+## I-013: The Qdrant server can order the tail of a search differently from local mode
+- **Date / task:** 2026-12-11, S4-11 Docker, compose and CI
+- **Problem:** the service and the worker now search a Qdrant server (v1.20.3) that `make load-index` filled from the local store (decision 34). The CLI and the evals still search the local store. The copy itself is exact: the same points, vectors, payloads and settings. On the 15 retrieval gold questions (hybrid + rerank, k = 10, as the agent searches), both gave the same top 1 and top 5 for 15 of 15, and the same top 10 for 14 of 15. Of 4 extra check queries, one differed, "Erste-Hilfe-Maßnahmen nach Einatmen" (ranks 5-10), and it shows the cause, which has two steps:
+  - D001-s-0005 and D039-s-0005 have the same text, so they get the same cosine score. Local mode and the server break that tie in different orders, so the 30 reranker candidates come in a different order;
+  - the INT8 reranker (`bge-m3-int8`, S2-08) quantizes its activations per batch of 8. So a chunk's score depends on which chunks share its batch: D054-s-0006 scored -0.15 locally and -0.32 on the server.
+- **Options considered:**
+  - Accept it, and say that the service and the evals can differ in the tail of a ranking.
+  - Break ties by chunk ID after every retriever. That fixes the order in both modes, but it changes the local results too, so the stage 2 and 3 evals would have to run again (paid). A tie at the 50-candidate cut-off can still differ.
+  - Rerank with batch size 1, so a score no longer depends on its neighbours. Slower, and it changes the committed retrieval numbers.
+- **Current selection:** accept it (proposed in S4-11, for the user's review). The top 5, which decide most answers, matched on all 15 gold questions. The evals that gate the project run on the local store, as before.
+- **Revisit if:** an S4-20 benchmark or the S4-21 evals on the service show answers that differ from the CLI's.
+
 ## I-012: The stage 2 budget guard does not see CI spending
 - **Date / task:** 2026-11-24, S2-20 CI
 - **Problem:** the stage 2 guard (`[answer] stop_at_usd = 5.0`, decision 18) adds up the cost of the logs in `results/answers/` and `results/judgements/`. Both folders are gitignored, so every GitHub Actions run starts with them empty, and the guard counts only that run. CI runs `make run` on every push and pull request: about $0.07 per run, twice for a push to a branch with an open pull request.
