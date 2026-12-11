@@ -20,7 +20,7 @@ Not measured yet (S4-20).
 Not measured yet (S4-21).
 
 ## Guardrail checks
-Not measured yet (S4-12, S4-13).
+Prompt injection (S4-13): `make eval-guardrails` (free, no model call) gives the rates in [evals/results/guardrails.md](evals/results/guardrails.md). The cases in `evals/guardrail_cases.toml` were drafted by Claude at the user's request and reviewed by the user. The full write-up, with the S4-12 PII checks, comes in S4-23.
 
 ## Fallback and alert
 Not measured yet (S4-15, S4-18).

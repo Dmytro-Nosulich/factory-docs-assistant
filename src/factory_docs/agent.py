@@ -70,6 +70,12 @@ the reply streamed; without it the request is the stage 3 one (user's choice, 20
 are provisional: a tool step can stream text before its tool calls, and a failed citation check
 can replace the answer, so the checked answer is `AgentRun.answer`, not the joined tokens.
 
+Guardrails, S4-13 (factory_docs.guardrails): `canary` (the service passes one per request, the
+CLI none) adds one line to the system message, `CANARY_LINE`, so a reply that repeats the system
+prompt can be caught by code; the trace keeps only its hash. The trace's `guardrails` lists the
+chunks and records the document check flagged in this request (`documents`), in every run. What
+is done about a flag or a canary is the service's (service.output_checks).
+
 Every request writes a trace (results/agent/traces/<UTC time>.json, gitignored): the model,
 prompt and tool description versions, the limits, each model call (tokens, cost, timing, the
 limit check), each tool call (arguments, status, the text sent back, the traceback, duration),
@@ -77,6 +83,7 @@ the stop reason and the totals. The traces are under the stage 3 budget guard (d
 and so are the task-set traces of `make eval-agent` in evals/results/agent/runs/ (S3-14).
 """
 
+import hashlib
 import json
 import re
 import time
@@ -97,6 +104,7 @@ from factory_docs.agent_citations import (
 from factory_docs.config import ROOT, Config, OpenRouterModel, run_params
 from factory_docs.cost import tokens_usd
 from factory_docs.extract import prompt_info
+from factory_docs.guardrails import CANARY_LINE, SUSPICIOUS
 from factory_docs.models import AsyncToolChatClient, ModelCallError, ModelResponse, ToolTurn
 from factory_docs.prompts import Prompt
 from factory_docs.run import RESULTS
@@ -354,6 +362,32 @@ def agent_messages(prompt: Prompt, question: str, memory: MemoryContext | None) 
     return messages[:-1] + [dict(m) for m in memory.history] + messages[-1:]
 
 
+def with_canary(messages: list[dict], canary: str | None) -> list[dict]:
+    """The messages with the canary line at the end of the system message (S4-13); unchanged
+    without a canary. A prompt with no system message gets one."""
+    if not canary:
+        return messages
+    line = CANARY_LINE.format(canary=canary)
+    if messages and messages[0].get("role") == "system":
+        first = dict(messages[0])
+        first["content"] = f"{first['content']}\n\n{line}"
+        return [first, *messages[1:]]
+    return [{"role": "system", "content": line}, *messages]
+
+
+def guardrails_record(steps: Sequence[dict], canary: str | None) -> dict:
+    """The trace's `guardrails` (S4-13): the canary's hash (never the value) and every chunk or
+    record the document check flagged, with the tool and call it came from."""
+    documents = [
+        {"id": flag["id"], "rules": flag["rules"], "tool": r["name"], "call_id": r["call_id"]}
+        for step in steps
+        for r in step.get("tool_results", [])
+        for flag in r.get("flags") or []
+    ]
+    digest = hashlib.sha256(canary.encode("utf-8")).hexdigest()[:12] if canary else None
+    return {"canary_sha256": digest, "flag": SUSPICIOUS, "documents": documents}
+
+
 def with_carried(seen: Seen, carried: Seen) -> Seen:
     """The sources of this request plus those carried from earlier turns (S3-11)."""
     return Seen({**carried.chunks, **seen.chunks}, carried.records | seen.records)
@@ -371,16 +405,18 @@ async def run_agent(
     actions: Sequence[dict] = (),
     memory: MemoryContext | None = None,
     on_event: EventCallback | None = None,
+    canary: str | None = None,
 ) -> AgentRun:
     """Answer one question with tools, within the limits; never raises for a model or tool
     failure (the stop reason and the trace say what happened). actions: the side-effect tool's
     live list of what it did (S3-06), read when the trace is written. memory: long-term facts,
     earlier turns and their sources (S3-11); None for a request with no memory. on_event: gets
-    the request's events, and makes every model call a streamed one (S4-04)."""
+    the request's events, and makes every model call a streamed one (S4-04). canary: a secret
+    for the system message (S4-13; module docstring)."""
     start = clock()
     deadline = start + limits.request_timeout_s
     specs = registry.specs()
-    messages = agent_messages(prompt, question, memory)
+    messages = with_canary(agent_messages(prompt, question, memory), canary)
     steps: list[dict] = []
     used_tokens = memory.tokens if memory else 0  # the summary call counts against the limits
     used_usd = memory.cost_usd if memory else 0.0
@@ -607,6 +643,7 @@ async def run_agent(
         "searches": search_summary(steps),
         "actions": list(actions),
         "memory": ({**memory.record, "writes": list(memory.writes)} if memory else None),
+        "guardrails": guardrails_record(steps, canary),
         "totals": {
             "model_calls": len(calls),
             "tool_calls": sum(len(s.get("tool_results", [])) for s in steps),

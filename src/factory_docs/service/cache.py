@@ -122,8 +122,11 @@ def not_cacheable(run: AgentRun, config: Config, pending: Sequence = ()) -> str 
         return f"stop_reason {run.stop_reason}" + (" (partial)" if run.partial else "")
     if run.citations not in CACHEABLE_CITATIONS:
         return f"citations {run.citations}"
-    if output_checks(run).blocked:
+    checks = output_checks(run)
+    if checks.blocked:
         return "blocked by a guardrail"
+    if checks.documents_flagged:  # S4-13: an answer that read a suspicious document is not kept
+        return f"suspicious_instruction in {', '.join(checks.documents_flagged)}"
     trace = run.trace
     if trace.get("model_key") != config.agent.model:  # S4-15: a fallback answer is not stored
         return f"answered by {trace.get('model_key')}, not the primary model"

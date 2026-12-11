@@ -109,6 +109,9 @@ def test_steps_tools_and_tokens_arrive_before_done(tmp_path):
         "flag": None,
         "blocked": False,
         "pii_masked": {},
+        "input_rules": [],
+        "documents_flagged": [],
+        "output_reasons": [],
     }
     assert done["model_calls"] == 2 and done["cost_usd"] == pytest.approx(0.003)
     assert done["trace_id"] == response.headers["X-Trace-Id"]
@@ -141,6 +144,9 @@ def test_done_has_the_repaired_answer_and_the_tokens_show_both(tmp_path):
         "flag": None,
         "blocked": False,
         "pii_masked": {},
+        "input_rules": [],
+        "documents_flagged": [],
+        "output_reasons": [],
     }
 
 

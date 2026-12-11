@@ -138,7 +138,16 @@ S4-12 (PII masking) done 2026-12-11:
 - `make test` (2409, 52 new) and `make lint` pass. Masking leaves all 91 eval questions unchanged.
 - First live run ($0.0044): a phone, an ІПН and an email reached the model and the trace only as masks, and no original was in the traces, Redis or the server log. The model answered with `[EMAIL_1]` when asked to reply by email.
 
-Next: S4-13 (prompt-injection guardrails).
+S4-13 (prompt-injection guardrails) done 2026-12-11:
+- `factory_docs.guardrails`: keyword rules in 10 languages for the input (refused by code: 200 `input_blocked`, no model call) and stricter rules for documents (flagged `suspicious_instruction`, not removed).
+- Output checks in code: a per-request canary in the service system prompt, the data markers, and no ticket without a confirm. A failing answer is withheld before the session is written, and its pending tickets are rejected. The stream never sends the canary.
+- User's choices: the canary per request; the document warning line in the service only; the input check on questions, job questions and corrections; the eval fails on any miss except `known_miss`.
+- `make eval-guardrails` (free): 69 cases in 11 languages, attacks blocked 22/22 (22/26 with known misses), normal and near misses 21/21 passed; only D078 flagged of 4223 chunks and 244 real tool results.
+- `make api-task TASK=A23` passed 9/9 through the API.
+- The first live run found a false positive (the registry reply's own `tool` field). It is fixed, and the eval now scans real tool results.
+- `make test` (2462) and `make lint` pass. Live runs $0.0115.
+
+Next: S4-14 (threat model and least privilege).
 
 ## Stage 3 history (2026-12-01)
 Stage 3 is SUBMITTED (S3-19, 2026-12-01). The assignment (Homework 3, "Agent System", 40 points; deadline 02.12 at 23:59, checkpoint already passed) was read in Chrome and summarized in `course-materials/Stage3/homework-3-summary.md`.

@@ -1,4 +1,4 @@
-.PHONY: run up load-index serve worker redis api-key run-agent run-rag model-info tool-smoke tool agent memory feedback registry mcp-server mcp-call samples cost eval judge eval-gate answer-errors report-summary calibration-answers calibrate-judge run-extraction repair texts parse clean-corpus ingest compare-embeddings compare-rerankers index search ask retrieval-gold-check dev-questions-check test-set-check agent-tasks-check eval-agent agent-gate agent-errors agent-samples eval-retrieval eval-refusal section-labels golden-check extract-one metrics comparison errors test lint format
+.PHONY: run up load-index serve worker redis api-key eval-guardrails api-task run-agent run-rag model-info tool-smoke tool agent memory feedback registry mcp-server mcp-call samples cost eval judge eval-gate answer-errors report-summary calibration-answers calibrate-judge run-extraction repair texts parse clean-corpus ingest compare-embeddings compare-rerankers index search ask retrieval-gold-check dev-questions-check test-set-check agent-tasks-check eval-agent agent-gate agent-errors agent-samples eval-retrieval eval-refusal section-labels golden-check extract-one metrics comparison errors test lint format
 
 # Stage 4 one-command run: the service pipeline, added in S4-22. Until then it only points to the
 # earlier stages' runs (S4-01).
@@ -41,6 +41,17 @@ worker:
 # has its own Redis (S4-11).
 redis:
 	docker run -d --rm --name factory-redis -p 127.0.0.1:6379:6379 redis:7-alpine
+
+# Prompt-injection guardrail eval (S4-13): evals/guardrail_cases.toml through the rules in
+# factory_docs.guardrails, plus the document check over every corpus chunk. Free, no model call.
+# Prints the rates and writes evals/results/guardrails.md; exits 1 on a wrong result.
+eval-guardrails:
+	PYTHONPATH=. uv run python scripts/eval_guardrails.py
+
+# One stage 3 task through the running service, scored with the stage 3 scorers (S4-13); paid.
+# Needs `make serve` (and `make redis`) and API_KEY in the environment: make api-task TASK=A23
+api-task:
+	PYTHONPATH=. uv run python scripts/api_task.py $(or $(TASK),A23) $(if $(API_URL),--url $(API_URL))
 
 # Print a new API key entry for .env: make api-key NAME=demo (S4-05; free, writes nothing)
 api-key:

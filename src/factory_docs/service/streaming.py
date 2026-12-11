@@ -10,6 +10,11 @@ When the task ends, exactly one terminal event follows: `done` (the checked answ
 route returns it) or `error` (the error envelope plus retry_after_s). The caller's `finish`
 decides which.
 
+S4-13: with a `guardrails.TokenGuard`, token text passes through it, so the request's canary
+(and our data marker text) is never sent: a full match becomes `[withheld]`, and a tail that
+could be the start of one is held until the next piece, a `step` or `tool` event, or the end of
+the request. The output checks then decide on the whole answer (`done`).
+
 `usage` events (tokens and cost of each model call that returned) are not sent: a `Tally` keeps
 them, with the steps and tools, for a request that never finishes. When the client disconnects,
 Starlette cancels this generator (uvicorn reports ASGI spec 2.3, so Starlette listens for
@@ -31,6 +36,7 @@ from typing import Any
 import anyio
 
 from factory_docs.agent import AgentEvent, EventCallback
+from factory_docs.guardrails import TokenGuard
 
 log = logging.getLogger("factory_docs.service")
 
@@ -88,23 +94,40 @@ async def event_stream(
     run: Callable[[EventCallback], Awaitable[Any]],
     finish: Finish,
     stopped: Stopped,
+    guard: TokenGuard | None = None,
 ) -> AsyncIterator[str]:
     """The SSE text of one request. run(on_event): the agent request. finish(result, error,
     tally): the terminal event's name and data, from the request's result or its exception.
-    stopped(tally): the request did not finish (the client went away)."""
+    stopped(tally): the request did not finish (the client went away). guard: keeps secrets
+    out of the tokens (S4-13; module docstring)."""
     queue: asyncio.Queue[str | None] = asyncio.Queue()
     tally = Tally()
+    last_token: dict = {}  # step and kind of the last token, for text the guard gives back
+
+    def release() -> None:
+        """Send what the guard held back, as a token of the reply it came from."""
+        if guard is not None and last_token and (held := guard.flush()):
+            queue.put_nowait(sse("token", last_token | {"text": held}))
 
     async def on_event(event: AgentEvent) -> None:
         tally.add(event)
-        if event.kind in FORWARDED:
-            queue.put_nowait(sse(event.kind, {"step": event.step, **event.data}))
+        if event.kind not in FORWARDED:
+            return
+        if guard is not None and event.kind == "token":
+            last_token.update(step=event.step, kind=event.data["kind"])
+            if text := guard.feed(event.data["text"]):
+                queue.put_nowait(sse("token", {"step": event.step, **event.data, "text": text}))
+            return
+        release()
+        queue.put_nowait(sse(event.kind, {"step": event.step, **event.data}))
 
     task = asyncio.create_task(run(on_event))
     task.add_done_callback(lambda _: queue.put_nowait(None))  # after every event of the task
     try:
         while (item := await queue.get()) is not None:
             yield item
+        if guard is not None and last_token and (held := guard.flush()):
+            yield sse("token", last_token | {"text": held})
         error = task.exception()
         result = None if error is not None else task.result()
         kind, data = await finish(result, error, tally)

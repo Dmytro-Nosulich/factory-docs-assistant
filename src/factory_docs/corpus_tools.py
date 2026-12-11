@@ -270,14 +270,18 @@ def corpus_tools(
     ]
 
 
-def registry_for(config: Config, tools: Sequence[AgentTool]) -> ToolRegistry:
-    """A registry with the `[tools]` timeout, retries and backoff."""
+def registry_for(
+    config: Config, tools: Sequence[AgentTool], warn_documents: bool = False
+) -> ToolRegistry:
+    """A registry with the `[tools]` timeout, retries and backoff. warn_documents: the model
+    gets a warning line after a flagged document result (S4-13, the service only)."""
     settings = config.tools
     return ToolRegistry(
         tools,
         timeout_s=settings.timeout_s,
         max_retries=settings.max_retries,
         backoff_s=settings.backoff_s,
+        warn_documents=warn_documents,
     )
 
 
@@ -296,12 +300,13 @@ def agent_registry(
     mcp_tools: Sequence[AgentTool] = (),
     caller_groups: Sequence[str] | None = None,
     memory: MemoryWriter | None = None,
+    warn_documents: bool = False,
 ) -> ToolRegistry:
     """The agent's tools: both corpus tools, create_review_ticket (S3-06), remember_fact when
     a memory writer is given (S3-11) and the MCP registry tools (S3-08), with the given faults
     injected into every one of them. caller_groups (default `[registry] caller_groups`) decide
     which restricted documents the corpus tools leave out; the MCP server must have been started
-    with the same groups."""
+    with the same groups. warn_documents: see `registry_for` (S4-13)."""
     groups = config.registry.caller_groups if caller_groups is None else caller_groups
     hidden = config.registry.hidden_docs(groups)
     tools = [
@@ -310,4 +315,4 @@ def agent_registry(
         *([remember_fact_tool(config, memory)] if memory is not None else []),
         *mcp_tools,
     ]
-    return registry_for(config, with_faults(tools, faults))
+    return registry_for(config, with_faults(tools, faults), warn_documents)

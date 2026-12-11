@@ -15,6 +15,8 @@ from factory_docs.agent import CitationStatus, StopReason
 from factory_docs.memory import SESSION_NAME
 
 TRACE_ID = r"^[0-9a-f]{32}$"
+# input_blocked (S4-13): the input check refused the request before the agent ran.
+ServiceStopReason = StopReason | Literal["input_blocked"]
 
 
 class LimitsIn(BaseModel):
@@ -47,22 +49,30 @@ class AskRequest(BaseModel):
 
 
 class Guardrails(BaseModel):
-    """The output checks on the final, checked answer (S4-06; service.output_checks). citations:
-    the citation status. flag: the line code added under the answer when its citations failed,
-    else null. blocked: the answer was withheld (always false until S4-13 adds checks that
-    block). pii_masked (S4-12): how many distinct personal data values of each kind were masked
-    in this request's text before anything else saw it (factory_docs.pii), e.g. {"phone": 1};
-    empty when none."""
+    """The checks on this request (S4-06, S4-12, S4-13; service.output_checks). citations: the
+    citation status. flag: the line code added under the answer when its citations failed,
+    else null. blocked: the answer is a refusal from code, not the model's: the input check
+    refused the question (input_rules names the rules), or an output check withheld the answer
+    (output_reasons: canary, data_marker or action_without_confirm). pii_masked (S4-12): how
+    many distinct personal data values of each kind were masked in this request's text before
+    anything else saw it (factory_docs.pii), e.g. {"phone": 1}; empty when none.
+    documents_flagged (S4-13): chunks and records whose text looks like an instruction to an AI
+    (`suspicious_instruction`); they are flagged, not removed."""
 
     citations: CitationStatus
     flag: str | None
     blocked: bool
     pii_masked: dict[str, int] = Field(default_factory=dict)
+    input_rules: list[str] = Field(default_factory=list)
+    documents_flagged: list[str] = Field(default_factory=list)
+    output_reasons: list[str] = Field(default_factory=list)
 
 
 class PendingAction(BaseModel):
     """A review ticket that waits for the user (S4-07, decision 39): confirm it with
-    `POST /v1/actions/{action_id}/confirm`, or drop it with `/reject`, before expires_at."""
+    `POST /v1/actions/{action_id}/confirm`, or drop it with `/reject`, before expires_at.
+    warnings (S4-13): set when the request read a flagged document, so check that the ticket is
+    something you asked for before you confirm it."""
 
     action_id: str
     ticket_id: str
@@ -71,19 +81,22 @@ class PendingAction(BaseModel):
     priority: str
     chunk_ids: list[str]
     expires_at: str
+    warnings: list[str] = Field(default_factory=list)
 
 
 class AskResponse(BaseModel):
     """One answer of the agent. partial: a limit stopped it (stop_reason names which one), and
     the answer says what it did not check. citations: the citation check (S3-09): none, ok,
     repaired, failed (the answer ends with a line naming the unverified citations) or not_checked
-    (a partial result built by code). guardrails: the output checks (S4-06). S4-07: session_id
+    (a partial result built by code). guardrails: the checks (S4-06, S4-13). S4-07: session_id
     and turn (the turn's number in the session; null without a session), and the actions that
-    wait for the user's confirmation. The same body is the data of the stream's `done` event."""
+    wait for the user's confirmation. stop_reason input_blocked (S4-13): the input check refused
+    the question, and no model was called. The same body is the data of the stream's `done`
+    event."""
 
     trace_id: str
     answer: str
-    stop_reason: StopReason
+    stop_reason: ServiceStopReason
     partial: bool
     citations: CitationStatus
     guardrails: Guardrails

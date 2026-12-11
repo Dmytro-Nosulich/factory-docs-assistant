@@ -52,6 +52,18 @@ such as `[PHONE_1]`; the reply's `guardrails.pii_masked` and the trace's `pii` b
 counts, never a value. A service trace keeps chunk IDs and lengths, not chunk text (decision 43,
 service.traces).
 
+Prompt injection (S4-13, factory_docs.guardrails, service.output_checks):
+- the input check runs on the masked question after the rate slot is taken (repeated attacks are
+  rate-limited) and before the cache: a match is answered with a refusal from code (200,
+  `stop_reason: input_blocked`, `guardrails.blocked`), with no model call, no session turn and
+  no cache entry, and a small `agent_trace_blocked`. A job question is checked when the worker
+  answers it, and a matching feedback correction is 422 `input_blocked`;
+- each agent request gets a fresh canary in its system message, and the model gets a warning
+  line after a document result the document check flagged;
+- the output checks withhold an answer that holds the canary or a data marker, or a request
+  that created a ticket without a confirm, and reject the request's pending tickets. The stream
+  never sends the canary in a token (`TokenGuard`).
+
 Every response carries `X-Trace-Id` (decision 36); a failure is the envelope of
 factory_docs.service.errors. A model failure is not raised by the agent loop: the run ends with
 `stop_reason = "model_error"`, and the route turns that into 503 `model_unavailable` with
@@ -95,6 +107,13 @@ from factory_docs.feedback import (
     trace_target,
     turn_target,
 )
+from factory_docs.guardrails import (
+    DATA_MARKER_TEXT,
+    InputVerdict,
+    TokenGuard,
+    check_input,
+    new_canary,
+)
 from factory_docs.mcp_client import McpStartError
 from factory_docs.memory import memory_block
 from factory_docs.pii import Masked, mask
@@ -118,7 +137,7 @@ from factory_docs.service.errors import (
     add_error_handlers,
 )
 from factory_docs.service.jobs import JobStore
-from factory_docs.service.output_checks import output_checks
+from factory_docs.service.output_checks import output_checks, output_hook, pending_warnings
 from factory_docs.service.quota import Guard, Quota
 from factory_docs.service.schemas import (
     ActionResponse,
@@ -377,15 +396,19 @@ def add_routes(app: FastAPI) -> None:
         body, pii = mask_question(body, trace_id)  # S4-12: nothing after this sees the original
         quota = quota_for(services, redis, caller)
         await quota.admit()
+        if (verdict := check_input(body.question)).blocked:  # S4-13: no model, no cache
+            answer = blocked_answer(services, caller, body, trace_id, verdict, started, pii)
+            headers = SSE_HEADERS | {CACHE_HEADER: BYPASS.status}
+            return StreamingResponse(
+                one_event(answer), media_type="text/event-stream", headers=headers
+            )
         lookup = await cache_lookup(services, redis, caller, body.question, body.session_id)
         headers = SSE_HEADERS | {CACHE_HEADER: lookup.status}
         if lookup.answer is not None:
             answer = cached_answer(services, caller, body.question, trace_id, lookup, started, pii)
-
-            async def one_event() -> AsyncIterator[str]:
-                yield sse("done", answer.model_dump())
-
-            return StreamingResponse(one_event(), media_type="text/event-stream", headers=headers)
+            return StreamingResponse(
+                one_event(answer), media_type="text/event-stream", headers=headers
+            )
         opts = request_options(services, caller, trace_id, body, redis, pii)
         lock = session_lock(services, redis, caller, body.session_id)
         if lock is not None:
@@ -437,8 +460,9 @@ def add_routes(app: FastAPI) -> None:
                 path.name,
             )
 
+        guard = TokenGuard([opts.canary or "", DATA_MARKER_TEXT])  # S4-13
         return StreamingResponse(
-            event_stream(run, finish, stopped),
+            event_stream(run, finish, stopped, guard),
             media_type="text/event-stream",
             headers=headers,
         )
@@ -499,6 +523,8 @@ def add_routes(app: FastAPI) -> None:
         correction = body.correction
         if correction is not None:  # S4-12: the feedback log and memory get only the masks
             correction = mask_text(correction, request.state.trace_id, "correction").text
+            # S4-13: a correction reaches later prompts through long-term memory
+            check_correction(correction, request.state.trace_id)
         try:
             if body.session_id is not None:
                 session = await memory.find_session(body.session_id)
@@ -580,6 +606,85 @@ def mask_question(body: AskRequest, trace_id: str) -> tuple[AskRequest, dict[str
     model and every trace see only the masks."""
     masked = mask_text(body.question, trace_id, "question")
     return body.model_copy(update={"question": masked.text}), masked.counts
+
+
+def check_correction(correction: str, trace_id: str) -> None:
+    """A feedback correction that matches the input check is 422 `input_blocked` (S4-13)."""
+    verdict = check_input(correction)
+    if not verdict.blocked:
+        return
+    log.warning("feedback correction blocked, trace_id=%s, rules=%s", trace_id, verdict.rules)
+    detail = {
+        "loc": ["body", "correction"],
+        "msg": f"matches the input check: {', '.join(verdict.rules)}",
+        "type": "input_blocked",
+    }
+    message = "The correction looks like an attempt to change the assistant's instructions."
+    raise ApiError(422, "input_blocked", message, [detail])
+
+
+def one_event(answer: AskResponse):
+    """A stream of one `done` event: a cache hit, or a blocked request (S4-13)."""
+
+    async def events() -> AsyncIterator[str]:
+        yield sse("done", answer.model_dump())
+
+    return events()
+
+
+def blocked_answer(
+    services: Services,
+    caller: Caller,
+    body: AskRequest,
+    trace_id: str,
+    verdict: InputVerdict,
+    started: float,
+    pii: dict[str, int] | None = None,
+) -> AskResponse:
+    """The reply to a question the input check refused (S4-13), with a small trace of its own
+    (`agent_trace_blocked`), so the block is counted with the other requests and feedback on
+    its trace ID works. No model call, no session turn, no cache entry."""
+    config = services.config
+    answer = verdict.refusal()
+    elapsed_s = round(time.perf_counter() - started, 3)
+    log.warning("input blocked, trace_id=%s, rules=%s", trace_id, verdict.rules)
+    trace = {
+        "kind": "agent_trace_blocked",
+        "trace_id": trace_id,
+        "saved_at": datetime.now(UTC).isoformat(timespec="seconds"),
+        "caller": caller.name,
+        "caller_groups": list(caller.groups),
+        "question": body.question,
+        **pii_block(pii),
+        "session": body.session_id,
+        "guardrails": {"input": {"blocked": True, "rules": list(verdict.rules)}},
+        "answer": answer,
+        "stop_reason": "input_blocked",
+        "citations": "none",
+        "elapsed_s": elapsed_s,
+        "totals": {"model_calls": 0, "tokens": 0, "cost_usd": 0.0},
+    }
+    save_trace(trace, services.path(config.api.traces_dir), trace_id)
+    guardrails = Guardrails(
+        citations="none",
+        flag=None,
+        blocked=True,
+        pii_masked=pii or {},
+        input_rules=list(verdict.rules),
+    )
+    return AskResponse(
+        trace_id=trace_id,
+        answer=answer,
+        stop_reason="input_blocked",
+        partial=False,
+        citations="none",
+        guardrails=guardrails,
+        model_calls=0,
+        tokens=0,
+        cost_usd=0.0,
+        elapsed_s=elapsed_s,
+        session_id=body.session_id,
+    )
 
 
 def pii_block(pii: dict[str, int] | None) -> dict:
@@ -732,9 +837,12 @@ async def answer_question(
     cost is charged, and a qualifying answer is cached. Returns the answer and the cache status
     (hit, miss or bypass). The question is already masked (S4-12); pii: the route's mask
     counts, for the trace and the reply (a job question was masked when the job was submitted,
-    so the worker passes none). Raises ApiError (a model or tool failure, a busy session) and
+    so the worker passes none). S4-13: a question the input check refuses is answered with a
+    refusal and no model call. Raises ApiError (a model or tool failure, a busy session) and
     RedisError."""
     config = services.config
+    if (verdict := check_input(body.question)).blocked:  # S4-13: before the cache and model
+        return blocked_answer(services, caller, body, trace_id, verdict, started, pii), "bypass"
     lookup = await cache_lookup(services, redis, caller, body.question, body.session_id)
     if lookup.answer is not None:
         answer = cached_answer(services, caller, body.question, trace_id, lookup, started, pii)
@@ -903,7 +1011,8 @@ def request_options(
 ) -> RequestOptions:
     """One API request as `ask_agent` runs it: the key's groups, its limits, memory and session
     in Redis, a deferred ticket handler (decision 39), the trace named after the trace ID, with
-    the PII mask counts and without chunk text (S4-12, decision 43)."""
+    the PII mask counts and without chunk text (S4-12, decision 43), and the S4-13 guardrails:
+    a fresh canary, the document warning line and the output checks."""
     config = services.config
     store = actions_for(services, redis, caller)
     tickets = DeferredTickets(
@@ -926,6 +1035,9 @@ def request_options(
         caller=caller.name,
         trace_extra=pii_block(pii),
         trace_filter=without_chunk_text,
+        canary=(canary := new_canary()),
+        warn_documents=True,
+        check_output=output_hook(canary),
     )
 
 
@@ -987,6 +1099,7 @@ def answer_of(result: RequestResult, trace_id: str, session_id: str | None) -> A
     run = result.run
     session = (run.trace.get("memory") or {}).get("session") or {}
     pending = getattr(result.tickets, "pending", [])
+    warnings = pending_warnings(run.trace)  # S4-13
     return AskResponse(
         trace_id=trace_id,
         answer=run.answer,
@@ -1001,7 +1114,11 @@ def answer_of(result: RequestResult, trace_id: str, session_id: str | None) -> A
         session_id=session_id,
         turn=session.get("turn") if session_id else None,
         pending_actions=[
-            PendingAction(**{k: a[k] for k in PendingAction.model_fields}) for a in pending
+            PendingAction(
+                **{k: a[k] for k in PendingAction.model_fields if k != "warnings"},
+                warnings=warnings,
+            )
+            for a in pending
         ],
     )
 

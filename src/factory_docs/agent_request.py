@@ -22,9 +22,15 @@ The service (S4-07) runs the same function with three options the CLI leaves at 
 - `tickets`: the ticket handler, built by the caller (the service defers every ticket to a
   confirm endpoint instead of asking in a terminal);
 - `caller`: the API key's name, written to the trace so feedback can check who owns it.
+
+S4-13 adds three more, also None or off in the CLI and the evals, so their requests are
+unchanged: `canary` (a secret line in the system message), `warn_documents` (a warning line after
+a flagged document result) and `check_output`, the service's output checks. It runs after the
+loop and before the trace is saved and the session turn is written, so an answer it withholds
+never reaches the session history.
 """
 
-from collections.abc import Callable, Sequence
+from collections.abc import Awaitable, Callable, Sequence
 from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -103,7 +109,9 @@ class RequestOptions:
     S4-07, see the module docstring (memory replaces memory_dir when given). S4-12, both None
     in the CLI: trace_extra is merged into the trace header (the service's `pii` block), and
     trace_filter makes the copy that is saved (the service drops chunk text, decision 43);
-    `run.trace` itself stays whole, because the session turn and the caller read it after."""
+    `run.trace` itself stays whole, because the session turn and the caller read it after.
+    S4-13, the service's: canary, warn_documents and check_output (module docstring);
+    check_output gets the run and the ticket handler and returns the run to keep."""
 
     limits: Limits
     confirm: ConfirmPolicy
@@ -121,6 +129,9 @@ class RequestOptions:
     caller: str | None = None
     trace_extra: dict | None = None
     trace_filter: Callable[[dict], dict] | None = None
+    canary: str | None = None
+    warn_documents: bool = False
+    check_output: Callable[[AgentRun, ReviewTickets], Awaitable[AgentRun]] | None = None
 
 
 @dataclass(frozen=True)
@@ -180,6 +191,7 @@ async def ask_agent(
             mcp_tools=mcp_agent_tools(connection, settings.mcp_tools),
             caller_groups=groups,
             memory=writer,
+            warn_documents=opts.warn_documents,
         ) as registry:
             listed = [t.name for t in connection.tools]
             run = await run_agent(
@@ -193,6 +205,7 @@ async def ask_agent(
                 actions=tickets.actions,
                 memory=memory,
                 on_event=on_event,
+                canary=opts.canary,
             )
             used = [
                 r["name"]
@@ -204,6 +217,8 @@ async def ask_agent(
                 "tools_allowed": settings.mcp_tools,
                 "tools_ignored": [n for n in listed if n not in settings.mcp_tools],
             }
+    if opts.check_output is not None:  # before the trace and the session turn (S4-13)
+        run = await opts.check_output(run, tickets)
     saved = opts.trace_filter(run.trace) if opts.trace_filter else run.trace
     path = save_trace(saved, opts.traces_dir, opts.trace_name)
     if session is not None:
