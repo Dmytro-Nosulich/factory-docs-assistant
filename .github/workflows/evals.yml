@@ -136,7 +136,7 @@ jobs:
       - name: Boot the API from the image
         run: |
           key=$(python3 -c "import secrets; print(secrets.token_urlsafe(24))")
-          docker run -d --name api -p 127.0.0.1:8000:8000 -e "API_KEYS=ci:$key" \
+          docker run -d --name api -p 127.0.0.1:8000:8000 -e "API_KEYS=demo:$key" \
             -e OPENROUTER_API_KEY=not-a-real-key -e QDRANT_URL=http://127.0.0.1:1 \
             factory-docs-assistant:local
           for i in $(seq 1 60); do
