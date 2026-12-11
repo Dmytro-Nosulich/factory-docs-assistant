@@ -1,6 +1,6 @@
 # Roadmap overview
 
-Last updated: 2026-12-10
+Last updated: 2026-12-11
 
 | Stage | Name | Status | File |
 |-------|------|--------|------|
@@ -9,7 +9,7 @@ Last updated: 2026-12-10
 | 3 | Agent with tools (MCP, memory, feedback) | SUBMITTED 2026-12-01 | `stage-3-agent.md` |
 | 4 | Hardened production service (API, guardrails, observability, failover) | ACTIVE | `stage-4-service.md` |
 
-## Now (2026-12-10)
+## Now (2026-12-11)
 Stage 4 is ACTIVE. Stages 1-3 scored 109 of 110 points. The assignment (Homework 4, "Hardened Production System + Demo", 40 points) was read in Chrome on 2026-12-10 and summarized in `course-materials/Stage4/homework-4-summary.md`. On the page the case deadline and the course project pitch are 10.12, and the course project (50 points + 1) is handed in by 17.12. The user said to plan the full stage and not around dates (2026-12-10).
 
 S4-00 (roadmap and decisions) done 2026-12-10, reviewed by the user:
@@ -115,7 +115,22 @@ S4-10 (background jobs) done 2026-12-10:
 - `make test` (2328, 33 new) and `make lint` pass.
 - First live run ($0.0174): queued with the API down; a worker was killed (requeued after 27 s and resumed); a job lost two workers (failed); a SIGTERM put a job back at 1/2; an API restart showed every result.
 
-Next: S4-11 (Docker, compose and CI).
+S4-11 (Docker, compose and CI) done 2026-12-11:
+- `docker compose up` starts `init` (index when stale, registry, `scripts/load_index.py`), `qdrant`, `redis`, `api` and `worker` from one image (non-root, no `.env`).
+- The service and the worker search the Qdrant server (`[index] url` / `QDRANT_URL`). The CLI and the evals keep the local store.
+- User's choices: `init` uses the committed chunks; the CI `docker` job builds the image and boots the API.
+- From a fresh clone:
+  - the first `up` took 18 min (embedding on the CPU), and a second `up` 17 s;
+  - `/v1/ask` gave 200;
+  - a job ran with the API and the worker up at once, and an API restart kept it;
+  - cost: $0.0097.
+- Image: 716 MB (723 MB on the CI runner). Cold CI build: 48 s.
+- `tests/conftest.py` blocks every network call, and a blocked attempt fails the session.
+- The server can order the tail of a ranking differently (I-013, accepted by the user).
+- CI run 48877517096 passed both jobs (eval gate 8/8). Two earlier runs failed: a CI key name not in config, then an unformatted test line (both fixed).
+- `make test` (2357) and `make lint` pass.
+
+Next: S4-12 (PII masking).
 
 ## Stage 3 history (2026-12-01)
 Stage 3 is SUBMITTED (S3-19, 2026-12-01). The assignment (Homework 3, "Agent System", 40 points; deadline 02.12 at 23:59, checkpoint already passed) was read in Chrome and summarized in `course-materials/Stage3/homework-3-summary.md`.

@@ -426,7 +426,7 @@ Decisions 31-43 are in `docs/PROJECT.md`. The user chose 32, 34, 35, 36 and 37 o
     - a worker process `python -m factory_docs.worker` with a reliable Redis queue: `LMOVE` into a processing list, plus a heartbeat (decision 35);
     - a README section on restart behaviour and why a queue with a worker.
   - Done when tests cover the happy path, a killed worker (requeued once, then failed), and 404 for an unknown job.
-- [~] **S4-11 Docker, compose and CI** (Claude). In progress 2026-12-11: everything is verified except the CI run, which needs the commit.
+- [x] **S4-11 Docker, compose and CI** (Claude). DONE 2026-12-11.
   - User's choices (2026-12-11): `init` uses the committed chunks (no parse, clean or ingest, and no raw corpus in the image), and the CI `docker` job builds the image and boots the API alone (no secrets).
   - `[index] url` / `QDRANT_URL`: only the service lifespan and the worker pass it to `open_retriever`. A server that is down or a missing collection is `IndexNotReady`, so the API starts and `/readyz` says why. The CLI and the evals keep the local store.
   - `scripts/load_index.py` (`make load-index`):
@@ -450,16 +450,19 @@ Decisions 31-43 are in `docs/PROJECT.md`. The user chose 32, 34, 35, 36 and 37 o
     - `make test` (2357) and `make lint` pass.
   - First live runs:
     - `make load-index` into a host Qdrant v1.20.3 copied 2434 + 1789 points in 1.7 s, and a second run skipped both;
-    - local and server gave the same top 5 for 15/15 gold questions and the same top 10 for 14/15. Of 4 check queries, one differed in ranks 5-10: a cosine tie between two identical chunks, plus the INT8 reranker's batch-dependent scores (`docs/ISSUES.md` I-013, proposed: accept).
+    - local and server gave the same top 5 for 15/15 gold questions and the same top 10 for 14/15. Of 4 check queries, one differed in ranks 5-10: a cosine tie between two identical chunks, plus the INT8 reranker's batch-dependent scores (`docs/ISSUES.md` I-013, accepted by the user 2026-12-11).
   - Fresh clone (the working tree applied to a clone in the scratchpad, a throwaway API key):
-    - **build:** `docker compose build --no-cache` took 16 s (uv's download cache was warm), and the image is 716 MB (170 MB compressed). The cold build time comes from the first CI run;
+    - **build:** `docker compose build --no-cache` took 16 s on the Mac (uv's download cache was warm), and the image is 716 MB (170 MB compressed). The first build on a clean CI runner (amd64, empty cache) took 48 s, with an image of 723 MB (176 MB compressed);
     - **first `docker compose up`:** 18 min 3 s. The `structure` embedding took 531 s and `fixed` 453 s on the CPU in Docker Desktop (7.7 GB VM). The model download took 39 s, the copy 1 s, and the smoke search with the reranker download 51 s;
     - **`/v1/ask`:** `/readyz` all true, and the Borvida flash point gave 200 (miss, 3.8 s): −17 °C [D003] from the registry;
     - **job:** a job of 2 corpus questions ran with the API and the worker up together and was `done 2/2` in about 38 s. Both answers had citations `repaired`, and one cites `D067-s-0045` from the Qdrant server. `docker compose restart api` still showed the job with its results;
     - **second `up`:** ready in 17 s, both collections `current`;
     - the README's `docker compose run --rm --no-deps api python scripts/api_key.py` printed a key;
     - **cost:** $0.0097 (the Redis guard total of that clone: one `/v1/ask` plus the job at $0.0083).
-  - Left: commit and push to `develop` after the user's review; the CI `evals` and `docker` jobs pass; record the cold build time; tick.
+  - CI:
+    - run 48875610295 (ecf2a61): `docker` failed at the boot. The throwaway key was named `ci`, which has no `[api.keys.ci]` table, so the API refused to start. Locally it was `demo`. Fixed in 64078d6, with a test that the workflow's key name is in `config.toml`;
+    - run 48876959658 (64078d6): `docker` passed. `evals` failed at `make lint`, because the new test line was not formatted (fixed in 6b58a65);
+    - run 48877517096 (6b58a65): both jobs passed. `docker` took 46 s. `evals` took 51 min: lint, the 2357 tests with the network guard on, then `make run-rag` with the eval gate 8/8 (MRR@10 0.653, recall@5 13/15, test set 18/24, refused 6/6, judge correct 17/24, claims supported 14/15).
   - Work:
     - a `Dockerfile` (Python slim, uv, non-root user) and `.dockerignore`;
     - `compose.yaml` with an `init` one-shot (corpus, index, registry, `scripts/load_index.py`), `qdrant`, `redis`, `api` and `worker`, with the FastEmbed models in a volume;

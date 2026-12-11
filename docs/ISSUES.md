@@ -12,7 +12,7 @@ Each entry: date, task, problem, options considered, current choice and why, sta
   - Accept it, and say that the service and the evals can differ in the tail of a ranking.
   - Break ties by chunk ID after every retriever. That fixes the order in both modes, but it changes the local results too, so the stage 2 and 3 evals would have to run again (paid). A tie at the 50-candidate cut-off can still differ.
   - Rerank with batch size 1, so a score no longer depends on its neighbours. Slower, and it changes the committed retrieval numbers.
-- **Current selection:** accept it (proposed in S4-11, for the user's review). The top 5, which decide most answers, matched on all 15 gold questions. The evals that gate the project run on the local store, as before.
+- **Current selection:** accept it (user's choice, 2026-12-11). The top 5, which decide most answers, matched on all 15 gold questions. The evals that gate the project run on the local store, as before.
 - **Revisit if:** an S4-20 benchmark or the S4-21 evals on the service show answers that differ from the CLI's.
 
 ## I-012: The stage 2 budget guard does not see CI spending
