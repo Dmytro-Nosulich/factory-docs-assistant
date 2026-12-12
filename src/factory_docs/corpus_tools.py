@@ -53,6 +53,7 @@ from factory_docs.tools import (
     error_text,
     load_tool_description,
 )
+from factory_docs.tracing import span
 
 DocType = Literal[
     "certificate",
@@ -193,7 +194,7 @@ class CorpusTools:
     def replaced(self) -> dict[str, str]:
         """Old document -> the newer one that supersedes it, read on first use (S3-10)."""
         if self._replaced is None:
-            with self.retriever.lock:
+            with self.retriever.locked():
                 self._replaced = superseded_by(self.retriever.client, self.retriever.collection)
         return self._replaced
 
@@ -204,7 +205,7 @@ class CorpusTools:
     def search_corpus(self, args: SearchCorpusArgs) -> SearchResult:
         search_filter = args.search_filter()
         allowed = replace(search_filter, exclude_doc_ids=tuple(self.hidden))
-        with self.retriever.lock:  # one search at a time across requests (S4-04)
+        with self.retriever.locked():  # one search at a time across requests (S4-04)
             hits = self.retriever.search(args.query, allowed)
         sent, dropped = fit_context(hits, self.config.answer.max_context_tokens)
         threshold = self.threshold()
@@ -226,7 +227,7 @@ class CorpusTools:
         if doc_id in self.hidden:
             text = denied_chunk_text(args.chunk_id, self.hidden[doc_id])
             raise ToolRefused("access_denied", text)
-        with self.retriever.lock:
+        with self.retriever.locked(), span("read_chunk.fetch"):
             chunks = chunk_with_neighbours(
                 self.retriever.client,
                 self.retriever.collection,

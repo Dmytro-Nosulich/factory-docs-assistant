@@ -76,6 +76,12 @@ prompt can be caught by code; the trace keeps only its hash. The trace's `guardr
 chunks and records the document check flagged in this request (`documents`), in every run. What
 is done about a flag or a canary is the service's (service.output_checks).
 
+Spans, S4-16 (factory_docs.tracing): every model call is a `model.call` span with its tokens,
+cost, time to the first token, latency and attempts, and each citation check a
+`citations.check` span. They record only under a service request's tracer, so a CLI or eval
+trace is unchanged; `save_trace` tells that tracer where the trace went, and the spans are
+written into it when the request ends.
+
 Every request writes a trace (results/agent/traces/<UTC time>.json, gitignored): the model,
 prompt and tool description versions, the limits, each model call (tokens, cost, timing, the
 limit check), each tool call (arguments, status, the text sent back, the traceback, duration),
@@ -109,6 +115,7 @@ from factory_docs.models import AsyncToolChatClient, ModelCallError, ModelRespon
 from factory_docs.prompts import Prompt
 from factory_docs.run import RESULTS
 from factory_docs.tools import ToolRegistry, ToolResult, error_text
+from factory_docs.tracing import saved, span
 
 AGENT = RESULTS / "agent"
 TRACES = AGENT / "traces"
@@ -338,6 +345,21 @@ def search_summary(steps: Sequence[dict]) -> list[dict]:
     return searches
 
 
+def model_attrs(response: ModelResponse, prices: Prices) -> dict:
+    """What a `model.call` span says about the reply (S4-16): the model that answered, tokens,
+    cost, the time to the first token of a streamed call, the successful attempt's latency and
+    the number of attempts."""
+    return {
+        "model": response.response_model,
+        "prompt_tokens": response.prompt_tokens,
+        "completion_tokens": response.completion_tokens,
+        "cost_usd": response_cost(response, prices),
+        "ttft_s": response.ttft_s,
+        "latency_s": round(response.latency_s, 4),
+        "attempts": response.attempts,
+    }
+
+
 def call_record(turn: ToolTurn, cost_usd: float) -> dict:
     record = asdict(turn.response)
     record["cost_usd_counted"] = cost_usd
@@ -465,8 +487,16 @@ async def run_agent(
         }
 
     async def call_model(kind: StepKind, tool_choice: str | None = None) -> ToolTurn:
-        """One model call for the next step; streamed, with events, only with on_event."""
+        """One model call for the next step, as a `model.call` span (S4-16; nothing without a
+        tracer)"""
         step_no = len(steps) + 1
+        with span("model.call", step=step_no, kind=kind) as model_span:
+            turn = await model_turn(step_no, kind, tool_choice)
+            model_span.set(**model_attrs(turn.response, prices))
+        return turn
+
+    async def model_turn(step_no: int, kind: StepKind, tool_choice: str | None) -> ToolTurn:
+        """The call itself; streamed, with events, only with on_event."""
         choice = {} if tool_choice is None else {"tool_choice": tool_choice}
         if on_event is None:
             return await client.chat_with_tools(messages, specs, **choice)
@@ -585,7 +615,8 @@ async def run_agent(
         seen = seen_sources(steps)
         if memory is not None:
             seen = with_carried(seen, memory.carried)
-        first = final = check_agent_citations(answer or "", seen)
+        with span("citations.check"):
+            first = final = check_agent_citations(answer or "", seen)
         citation_status = "ok" if first.cited else "none"
         if first.errors:
             citation_status = "failed"
@@ -606,7 +637,8 @@ async def run_agent(
                     cost = count(turn)
                     step["call"] = call_record(turn, cost)
                     if turn.response.content:
-                        repaired = check_agent_citations(turn.response.content, seen)
+                        with span("citations.check", repair=True):
+                            repaired = check_agent_citations(turn.response.content, seen)
                         answer, final = turn.response.content, repaired
                         if not repaired.errors:
                             citation_status = "repaired"
@@ -694,6 +726,7 @@ def save_trace(trace: dict, traces_dir: Path = TRACES, name: str | None = None) 
         n += 1
         path = traces_dir / f"{stamp}_{n}.json"
     path.write_text(json.dumps(trace, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    saved(path)  # S4-16: the request's spans are written into this file when it ends
     return path
 
 

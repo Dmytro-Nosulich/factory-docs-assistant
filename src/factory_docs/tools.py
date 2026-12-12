@@ -87,9 +87,16 @@ requests, each with its own registry. A handler runs in one of three ways:
   worker), so a confirmation that waits for a person does not block the event loop. If the
   request is cancelled while it runs, the thread still finishes; S4-07 replaces the terminal
   confirmation with a deferred one.
+
+Spans, S4-16 (factory_docs.tracing; nothing without a tracer): every call is a `tool` span with
+the tool's name, its status and the number of attempts, and the document check of an `ok`
+untrusted result is a `guardrails.documents` span inside it. A sync handler runs on the worker
+thread in a copy of the caller's context, so the spans it opens (the search stages inside the
+retriever) nest under its `tool` span.
 """
 
 import asyncio
+import contextvars
 import hashlib
 import inspect
 import json
@@ -107,6 +114,7 @@ from pydantic import BaseModel, ValidationError
 from factory_docs.guardrails import document_warning, flag_tool_result
 from factory_docs.models import ToolCall, ToolTurn
 from factory_docs.prompts import PROMPTS
+from factory_docs.tracing import span
 
 TOOL_PROMPTS = PROMPTS / "tools"
 SECTION = re.compile(r"^## (\w+)[ \t]*$", re.MULTILINE)
@@ -490,13 +498,23 @@ class ToolRegistry:
     async def run(self, call: ToolCall, timeout_s: float | None = None) -> ToolResult:
         """timeout_s: a shorter wait than the registry's, e.g. the time left in an agent
         request (S3-04); never longer than the registry's own timeout."""
+        with span("tool", name=call.name) as tool_span:
+            result = await self._run_timed(call, timeout_s)
+            tool_span.set(status=result.status, attempts=len(result.attempts))
+        return result
+
+    async def _run_timed(self, call: ToolCall, timeout_s: float | None) -> ToolResult:
         start = time.perf_counter()
         limit = self.timeout_s if timeout_s is None else max(0.0, min(timeout_s, self.timeout_s))
         attempts: list[dict] = []
         status, content, detail = await self._run(call, limit, attempts)
         tool = self.tools.get(call.name)
         untrusted = status == "ok" and tool is not None and tool.untrusted_output
-        flags = document_flags(content) if untrusted else []
+        flags: list[dict] = []
+        if untrusted:
+            with span("guardrails.documents") as check_span:
+                flags = document_flags(content)
+                check_span.set(flagged=len(flags))
         return ToolResult(
             call_id=call.id,
             name=call.name,
@@ -607,7 +625,8 @@ class ToolRegistry:
             work: Awaitable[object] = tool.handler(args)
         else:
             loop = asyncio.get_running_loop()
-            work = loop.run_in_executor(self._executor, tool.handler, args)
+            context = contextvars.copy_context()  # S4-16: the thread's spans nest under `tool`
+            work = loop.run_in_executor(self._executor, context.run, tool.handler, args)
         timer = asyncio.timeout(max(0.0, deadline - self.clock()))
         try:
             async with timer:

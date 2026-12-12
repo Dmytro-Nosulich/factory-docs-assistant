@@ -14,6 +14,10 @@ search runs at a time, as in stage 3 (the work is CPU-bound anyway). With a Qdra
 `index_url` (S4-11, decision 34): the service and the worker search a Qdrant server that
 `scripts/load_index.py` filled from the local store, so both can run at once (local mode locks
 its folder to one process). The CLI and the evals pass no URL and keep the local store.
+
+`Retriever.locked()` (S4-16) takes the lock inside a `search.lock_wait` span, so a request's
+trace shows how long it queued behind other requests' searches (factory_docs.tracing; nothing
+without a tracer).
 """
 
 import os
@@ -29,6 +33,7 @@ from factory_docs.config import ROOT, Config
 from factory_docs.embedding import Embedder
 from factory_docs.index import BM25, NO_FILTER, Hit, SearchFilter, search
 from factory_docs.rerank import Reranker
+from factory_docs.tracing import span
 
 FILTER_FIELDS = "is_latest"  # a payload field every index built since S2-08 has
 ENV_NAME = "QDRANT_URL"
@@ -46,6 +51,16 @@ class Retriever:
     embedder: Embedder | None  # None for BM25 alone
     reranker: Reranker | None
     lock: threading.Lock = field(default_factory=threading.Lock, repr=False, compare=False)
+
+    @contextmanager
+    def locked(self) -> Iterator[None]:
+        """Hold `lock`; the wait for it is a `search.lock_wait` span (S4-16)."""
+        with span("search.lock_wait"):
+            self.lock.acquire()
+        try:
+            yield
+        finally:
+            self.lock.release()
 
     def search(self, question: str, search_filter: SearchFilter = NO_FILTER) -> list[Hit]:
         """The best `[answer] k` hits, best first, with the [search] mode and reranking."""

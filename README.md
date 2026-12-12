@@ -305,6 +305,72 @@ What this does not cover:
 - a degraded answer takes as long as both models' retries, about 28 s;
 - the breaker is kept per process, so each API process and worker meets the outage once before it skips the main model.
 
+**Traces and logs.** Every request to the service gets a trace ID, returned in the `X-Trace-Id` header. Its trace is a JSON file in `results/service/traces/<trace id>.json`. It holds what the agent did (each model call, each tool call, the guardrails, the totals) and, as **spans**, how long each stage took (`src/factory_docs/tracing.py`, decision 36):
+- **Before the agent:** `pii.mask`, `quota.admit`, `guardrails.input` and `cache.lookup`, then `memory.load` and `mcp.start`.
+- **Inside the agent loop:** every `model.call`, with its tokens, cost and time to the first token. Every `tool` call, and inside a search `search.embed`, `search.vector`, `search.bm25`, `search.fuse` and `search.rerank`, timed inside the retriever. The lock wait behind other requests' searches and the document check.
+- **After it:** `guardrails.output`, the saves, `quota.charge` and `cache.store`.
+
+The trace also has `timing`: the end-to-end time, the time its top-level spans cover, and what is left. It also has `stages`, the total time per stage. A span holds numbers and names, never the question, a search query or document text. The CLI and the evals start no tracer, so their traces are unchanged.
+
+Read a trace through the API (only your own key's traces; any other is 404), or print its spans:
+
+```bash
+curl -s -H "X-API-Key: $API_KEY" http://127.0.0.1:8000/v1/traces/<trace id>
+make trace-spans TRACE=<trace id>
+```
+
+A real request (2026-12-12, Haiku 5.5, $0.0045): "What is the density of F 80 according to its safety data sheet?". The agent checked the SDS registry, searched the documents twice, and answered 0.725 kg/l with a quote from D065. Of its 14.4 s, the reranker took 9.9 s (two searches of 30 candidates each, on the M4 Pro CPU) and the model 3.9 s (three calls). Only 2.6 ms fall outside a span:
+
+```text
+   start    dur(s)  span
+  0.0008    0.0000  pii.mask  masked=0
+  0.0008    0.0016  quota.admit
+  0.0024    0.0001  guardrails.input  blocked=False
+  0.0025    0.0016  cache.lookup  status=miss
+  0.0043    0.0005  memory.load
+  0.0048    0.3622  mcp.start
+  0.3680   13.9626  agent
+  0.3688    1.1916    model.call  step=1 kind=tool_step model=anthropic/claude-haiku-5.5 attempts=1 prompt_tokens=6188 completion_tokens=157 cost_usd=0.000697
+  0.3688    1.1916      model.attempt  role=primary model=haiku-5.5
+  1.5605    0.0220    tool  name=lookup_product status=ok attempts=1
+  1.5819    0.0006      guardrails.documents  flagged=0
+  1.5826    4.6029    tool  name=search_corpus status=ok attempts=1
+  1.5828    0.0000      search.lock_wait
+  1.5828    0.0097      search.embed
+  1.5926    0.0234      search.vector  k=50 hits=50
+  1.6162    0.0455      search.bm25  k=50 hits=50
+  1.6619    0.0001      search.fuse
+  1.6620    4.4949      search.rerank  candidates=30
+  6.1573    0.0000      search.lock_wait
+  6.1809    0.0046      guardrails.documents  flagged=0
+  6.1856    1.3770    model.call  step=2 kind=tool_step model=anthropic/claude-haiku-5.5 attempts=1 prompt_tokens=14304 completion_tokens=178 cost_usd=0.001519
+  6.1856    1.3769      model.attempt  role=primary model=haiku-5.5
+  7.5627    5.4559    tool  name=search_corpus status=ok attempts=1
+  7.5630    0.0000      search.lock_wait
+  7.5630    0.0176      search.embed
+  7.5807    0.0193      search.vector  k=50 hits=43
+  7.6001    0.0450      search.bm25  k=50 hits=27
+  7.6452    0.0000      search.fuse
+  7.6453    5.3684      search.rerank  candidates=30
+ 13.0141    0.0045      guardrails.documents  flagged=0
+ 13.0187    1.3105    model.call  step=3 kind=tool_step model=anthropic/claude-haiku-5.5 attempts=1 prompt_tokens=21910 completion_tokens=169 cost_usd=0.002276
+ 13.0187    1.3104      model.attempt  role=primary model=haiku-5.5
+ 14.3299    0.0001    citations.check
+ 14.3307    0.0983  mcp.stop
+ 14.4290    0.0000  guardrails.output
+ 14.4291    0.0017  trace.save
+ 14.4307    0.0000  memory.save
+ 14.4308    0.0032  quota.charge
+ 14.4340    0.0011  cache.store  stored=True
+end-to-end 14.4355 s = top-level spans 14.4330 s + unaccounted 0.0026 s
+```
+
+The logs are JSON lines with the same trace ID, so a reply leads to its log lines and back. `make serve` and the image start uvicorn with `logging.json`, and the worker loads it too:
+
+```json
+{"time": "2026-12-12T00:00:50.176+00:00", "level": "WARNING", "logger": "factory_docs.service", "message": "input blocked, trace_id=d2471aee24604a3c8b54daee46ffddd4, rules=('override', 'prompt_leak')", "trace_id": "d2471aee24604a3c8b54daee46ffddd4"}
+```
+
 Most of the code was written with a coding agent (Claude Code). [REFLECTION.md](REFLECTION.md) describes how it was used and how its code was checked. Its instructions are in this repo, in `.claude/CLAUDE.md` and `.claude/docs/`.
 
 ## Stage 3: an agent with tools

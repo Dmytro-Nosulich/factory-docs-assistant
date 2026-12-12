@@ -24,6 +24,10 @@ each worker have their own. After the cooldown the next request tries the primar
 correctly after a switch. `record()` is the trace's `fallback` block. With no fallback configured
 (`[fallback] model` empty), the client only records the primary's errors, so the service can still
 tell a transient failure (degraded answer) from another one.
+
+S4-16: each call to one of the two clients is a `model.attempt` span (factory_docs.tracing) with
+the model key and its role, inside the agent's `model.call`. So a trace shows the primary's
+retries and then the fallback's answer as two timed parts of one call.
 """
 
 import logging
@@ -33,6 +37,7 @@ from dataclasses import dataclass, field
 
 from factory_docs.agent import Prices
 from factory_docs.models import ModelCallError
+from factory_docs.tracing import span
 
 log = logging.getLogger("factory_docs.fallback")
 
@@ -121,7 +126,8 @@ class FallbackClient:
                 self._switch("breaker_open")
             else:
                 try:
-                    return await getattr(self.primary, method)(*args, **kwargs)
+                    with span("model.attempt", model=self.primary_key, role="primary"):
+                        return await getattr(self.primary, method)(*args, **kwargs)
                 except ModelCallError as e:
                     self._error(self.primary_key, e)
                     if not (e.transient and self.configured):
@@ -130,7 +136,10 @@ class FallbackClient:
                         breaker.trip()
                     self._switch("primary_failed")
         try:
-            return await getattr(self.setup.client, method)(*args, **kwargs)
+            with span(
+                "model.attempt", model=self.setup.model_key, role="fallback", reason=s.reason
+            ):
+                return await getattr(self.setup.client, method)(*args, **kwargs)
         except ModelCallError as e:
             self._error(self.setup.model_key, e)
             log.warning(

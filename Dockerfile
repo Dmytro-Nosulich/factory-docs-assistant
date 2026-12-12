@@ -29,7 +29,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 # What the service, the worker and `init` read: config, prompts, scripts, the committed chunks
 # and index build record, the manifest, and the stage 1 runs the SDS registry is built from.
 # .dockerignore keeps out secrets, the raw corpus and everything else (S4-11).
-COPY config.toml ./
+COPY config.toml logging.json ./
 COPY prompts ./prompts
 COPY scripts ./scripts
 COPY data ./data
@@ -41,4 +41,4 @@ RUN mkdir -p data/index/qdrant data/registry results/service .cache/fastembed \
 
 USER app
 EXPOSE 8000
-CMD ["uvicorn", "factory_docs.service.app:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "factory_docs.service.app:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--log-config", "logging.json"]

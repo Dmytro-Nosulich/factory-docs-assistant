@@ -617,7 +617,43 @@ Decisions 31-43 are in `docs/PROJECT.md`. The user chose 32, 34, 35, 36 and 37 o
     - the fallback model's quality is checked with `make eval-agent RUNS=1` on that model (reported, not gated).
 
 ## Phase F: Course step 4, observability
-- [ ] **S4-16 Tracing with stages** (Claude).
+- [x] **S4-16 Tracing with stages** (Claude). DONE 2026-12-12.
+  - Plan approved by the user 2026-12-12 (proposed defaults, no open choices): spans in the service and the worker only; the full timing written into the saved trace when the request ends; `logging.json` at the repo root; `make trace-spans`.
+  - Code:
+    - `factory_docs/tracing.py` (standard library only):
+      - `request_trace(trace_id)` and `span(name, **attrs)` on two context variables. Without a tracer a span does nothing, so CLI and eval traces are unchanged (a test).
+      - At the end of the request, `spans`, `timing` (e2e, top-level cover, unaccounted), `stages` and `trace_id` are written into the saved trace (`save_trace` tells the tracer its path).
+      - `waterfall()` prints them.
+    - Where the tracer starts: `TraceIdMiddleware` wraps every HTTP request in it (the stream included), and the worker each job question.
+    - Spans, by where they are timed:
+      - routes: `pii.mask`, `quota.admit`, `guardrails.input`, `cache.lookup`, `session.lock_wait`, `quota.charge`, `cache.store`, `cache.stale`;
+      - `ask_agent`: `memory.load`, `memory.summary`, `mcp.start`, `agent`, `mcp.stop` (through an `AsyncExitStack`), `guardrails.output`, `trace.save`, `memory.save`;
+      - the loop: `model.call` (step, kind, model, tokens, cost, `ttft_s`, latency, attempts), `citations.check`;
+      - `FallbackClient`: `model.attempt` per model, with role and error status;
+      - the registry: `tool` and `guardrails.documents`. A sync handler runs in `contextvars.copy_context()`, so the retriever's spans nest under `tool`;
+      - inside the retriever: `search.lock_wait` (`Retriever.locked()`), `read_chunk.fetch`, `search.embed`, `search.vector`, `search.bm25`, `search.fuse`, `search.rerank`.
+    - Logs: `factory_docs/logs.py` `JsonFormatter` (one JSON line with `trace_id`) through `logging.json`, used by `make serve`, the Dockerfile CMD and the worker. It is not applied in `create_app`, so `caplog` works.
+    - `GET /v1/traces/{trace_id}`: the key's own trace. Another key's or an unknown one is 404 `trace_not_found`, a bad ID 422; not rate-limited. `save_stopped` now writes `caller`.
+    - `make trace-spans TRACE=<id>` (free).
+  - Tests:
+    - `test_tracing.py` (14) and `test_service_tracing.py` (10), plus 2 assertions in the disconnect test (the cancelled `model.call`, `caller`).
+    - A request with a real in-memory hybrid search, a 0.10 s reranker and a 0.15 s model has every span the task names. Children lie inside their parents, each delay shows up in its own span, and the top-level spans cover the e2e time within max(5 %, 30 ms).
+    - The stream, a cache hit, a blocked input, a fallback answer, a degraded answer and a job question have their spans.
+    - The tests run with the garbage collector paused: a collector pass after earlier tests put about 50 ms between two spans, which made the check depend on test order.
+    - Deliberate break: without the context copy, 3 tests fail.
+    - `make test` (2612) and `make lint` pass, and the stage 1-3 snapshot tests are unchanged.
+  - First live run (`make redis`, `make serve` with throwaway keys in the environment, `.env` unchanged; $0.0080 of service requests: 3 answered, 1 blocked at no cost). All went as planned:
+    - "F 80 density" (registry lookup, 2 searches, 3 model calls; 0.725 kg/l quoted from D065): e2e 14.44 s, top-level spans 14.43 s, unaccounted 2.6 ms.
+      - The reranker took 9.86 s (68 %; 4.5 s and 5.4 s for 30 candidates each), the model 3.88 s, `mcp.start` 0.36 s and `mcp.stop` 0.10 s.
+      - Embedding, vector and BM25 queries took under 0.1 s each. This is the S4-20 / S4-21 lead.
+    - Borvida flash point (JSON): 7.9 s, 2 calls. The stream (UN number): `ttft_s` 0.77 s and 0.73 s on the two calls, e2e 2.60 s, unaccounted 3.8 ms.
+    - `GET /v1/traces/<id>`: 200 with 39 spans and no chunk `text`. The other key gave 404, no key 401, `abc` 422.
+    - The server log is JSON lines with the request's trace ID, the uvicorn access lines included. A blocked attack showed its WARNING line with the same `trace_id`.
+    - Docker: the image built, the API booted alone (as the CI job does) and logged JSON. The worker's config logs JSON in the image. A full `docker compose up` was not re-run: the compose volumes were gone, and the index would take about 18 min on the CPU.
+  - Noticed:
+    - the MCP server subprocess (`sds-registry`) writes plain-text lines to the inherited stderr, with no trace ID (a separate process);
+    - the uvicorn access line is logged when the response starts, so for a long request it comes before the trace's spans are written;
+    - `AskResponse.elapsed_s` is the time from the route start, and `timing.e2e_s` covers the whole request.
   - Work:
     - spans for the input guardrails, cache, query embedding, vector search, BM25, rerank, MCP start, every model call (TTFT, tokens, cost), every tool, and the output guardrails;
     - timers inside the retriever;

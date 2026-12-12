@@ -33,10 +33,15 @@ S4-15 (decision 40) adds `fallback`, None in the CLI and the evals: the service'
 and breaker (factory_docs.fallback). With it, the request's client is a `FallbackClient` around
 the shared primary client, the limit check prices the model that answers, and the trace gets a
 `fallback` block (whether the fallback answered, from which call and why, every model error).
+
+S4-16: the stages around the loop are spans (factory_docs.tracing; nothing without a tracer, so
+the CLI and the evals are unchanged): `memory.load`, `memory.summary`, `mcp.start`, `agent`,
+`mcp.stop`, `guardrails.output`, `trace.save` and `memory.save`. The MCP server is entered and
+left through an `AsyncExitStack`, so its start and its stop are timed apart.
 """
 
 from collections.abc import Awaitable, Callable, Sequence
-from contextlib import AbstractAsyncContextManager
+from contextlib import AbstractAsyncContextManager, AsyncExitStack
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Protocol
@@ -71,6 +76,7 @@ from factory_docs.memory import (
 from factory_docs.prompts import load_prompt
 from factory_docs.retriever import Retriever
 from factory_docs.review_tickets import ConfirmPolicy, ReviewTickets, review_tickets_for
+from factory_docs.tracing import span
 
 
 class MemoryBackend(Protocol):
@@ -180,21 +186,25 @@ async def ask_agent(
     if opts.trace_extra:
         header |= opts.trace_extra
     backend = opts.memory or FileMemory(memory_dir_for(config, opts.memory_dir))
-    store, session = await backend.open(opts.session)
+    with span("memory.load"):
+        store, session = await backend.open(opts.session)
     compaction = None
     if session is not None:
         cap = opts.history_max_tokens or config.memory.history_max_tokens
         summary_prompt = load_prompt(
             config.memory.summary_prompt, config.memory.summary_prompt_version
         )
-        compaction = await compact(
-            session, client, summary_prompt, prices, cap, config.memory.summary_max_words
-        )
+        with span("memory.summary"):
+            compaction = await compact(
+                session, client, summary_prompt, prices, cap, config.memory.summary_max_words
+            )
     writer = writer_for(config, store, question, tickets.request_id, session)
     memory = memory_context(
         backend.location, store, writer, session, compaction, config.memory.max_corrections_shown
     )
-    async with connect(config, groups) as connection:
+    async with AsyncExitStack() as stack:
+        with span("mcp.start"):
+            connection = await stack.enter_async_context(connect(config, groups))
         with agent_registry(
             config,
             retriever,
@@ -206,19 +216,20 @@ async def ask_agent(
             warn_documents=opts.warn_documents,
         ) as registry:
             listed = [t.name for t in connection.tools]
-            run = await run_agent(
-                question,
-                client,
-                registry,
-                prompt,
-                opts.limits,
-                prices,
-                header=header | tickets.header() | {"caller_groups": groups},
-                actions=tickets.actions,
-                memory=memory,
-                on_event=on_event,
-                canary=opts.canary,
-            )
+            with span("agent"):
+                run = await run_agent(
+                    question,
+                    client,
+                    registry,
+                    prompt,
+                    opts.limits,
+                    prices,
+                    header=header | tickets.header() | {"caller_groups": groups},
+                    actions=tickets.actions,
+                    memory=memory,
+                    on_event=on_event,
+                    canary=opts.canary,
+                )
             used = [
                 r["name"]
                 for step in run.trace["steps"]
@@ -229,13 +240,18 @@ async def ask_agent(
                 "tools_allowed": settings.mcp_tools,
                 "tools_ignored": [n for n in listed if n not in settings.mcp_tools],
             }
+        with span("mcp.stop"):
+            await stack.aclose()
     if switching is not None:
         run.trace["fallback"] = switching.record()
     if opts.check_output is not None:  # before the trace and the session turn (S4-13)
-        run = await opts.check_output(run, tickets)
-    saved = opts.trace_filter(run.trace) if opts.trace_filter else run.trace
-    path = save_trace(saved, opts.traces_dir, opts.trace_name)
-    if session is not None:
-        add_turn(session, question, run, shown(path), memory.carried)
-    await backend.save(store, session)
+        with span("guardrails.output"):
+            run = await opts.check_output(run, tickets)
+    with span("trace.save"):
+        saved = opts.trace_filter(run.trace) if opts.trace_filter else run.trace
+        path = save_trace(saved, opts.traces_dir, opts.trace_name)
+    with span("memory.save"):
+        if session is not None:
+            add_turn(session, question, run, shown(path), memory.carried)
+        await backend.save(store, session)
     return RequestResult(run, tickets, path, groups)

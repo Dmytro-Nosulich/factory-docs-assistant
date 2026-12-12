@@ -1,7 +1,7 @@
 # Project: Industrial Documentation AI Assistant (working title)
 
 > Source of truth for WHAT we are building and WHY. Task-level work lives in `docs/roadmap/`.
-> Last updated: 2026-12-11
+> Last updated: 2026-12-12
 
 ## 1. Summary
 A portfolio-grade AI system built incrementally over an 8-week AI engineering course. It turns open industrial documentation (equipment manuals, safety data sheets, material certificates, technical reports) into structured data, then grows into a cited question-answering system (RAG), an agent that performs multi-step checks with tools, and finally a production-style service (API, security, monitoring, cost tracking).
@@ -204,6 +204,11 @@ Each stage builds on the previous one. Do not design later stages in detail unti
     - Rejected:
       - fully our own counters and alert code (not a standard tool);
       - Langfuse (a heavy self-hosted stack, or traces sent to a third party).
+    - **Built in S4-16 (2026-12-12, proposed defaults approved with the plan):**
+      - `factory_docs.tracing`, standard library only. Spans on context variables, started per HTTP request by `TraceIdMiddleware` and per job question by the worker.
+      - No tracer in the CLI and the evals, so their traces are unchanged.
+      - The timing (`spans`, `timing`, `stages`) is written into the saved trace once, when the request ends.
+      - JSON logs through `logging.json`. `GET /v1/traces/{id}` serves the key's own traces only.
   - **PII (decision 37, user's choice):**
     - Our own rules, standard library only:
       - email;

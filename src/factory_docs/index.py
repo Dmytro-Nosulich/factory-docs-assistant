@@ -23,6 +23,10 @@ S4-11 (decision 34) adds `load_collection`: `scripts/load_index.py` copies each 
 collection into a Qdrant server that the service and the worker share. The copy goes into a new
 collection named after the build, and the collection's own name becomes an alias that moves to
 it in one step, so a running service never searches a half-filled collection.
+
+S4-16: the search stages are spans (factory_docs.tracing): `search.embed` (the query embedding),
+`search.vector`, `search.bm25`, `search.fuse` (RRF) and `search.rerank`. They record only when a
+service request runs them; `make search` and the evals start no tracer.
 """
 
 import hashlib
@@ -42,6 +46,7 @@ from factory_docs.config import ROOT, Config, SearchMode, SearchSettings
 from factory_docs.embedding import Embedder
 from factory_docs.lexical import Bm25Encoder, encode_query
 from factory_docs.rerank import Reranker
+from factory_docs.tracing import span
 
 DENSE = "dense"
 BM25 = "bm25"
@@ -229,14 +234,18 @@ def vector_search(
     search_filter: SearchFilter = NO_FILTER,
 ) -> list[Hit]:
     """The k chunks whose vectors are closest to the query's."""
-    response = client.query_points(
-        name,
-        query=embedder.embed_query(query),
-        using=DENSE,
-        limit=k,
-        query_filter=search_filter.to_qdrant(),
-        with_payload=True,
-    )
+    with span("search.embed"):
+        vector = embedder.embed_query(query)
+    with span("search.vector", k=k) as vector_span:
+        response = client.query_points(
+            name,
+            query=vector,
+            using=DENSE,
+            limit=k,
+            query_filter=search_filter.to_qdrant(),
+            with_payload=True,
+        )
+        vector_span.set(hits=len(response.points))
     return [
         Hit(point.score, Chunk.model_validate(point.payload), vector_rank=rank)
         for rank, point in enumerate(response.points, start=1)
@@ -251,17 +260,20 @@ def lexical_search(
     search_filter: SearchFilter = NO_FILTER,
 ) -> list[Hit]:
     """The k chunks with the highest BM25 score; only chunks sharing a query term score."""
-    vector = encode_query(query)
-    if not vector.indices:  # no words in the query, e.g. "?"
-        return []
-    response = client.query_points(
-        name,
-        query=vector,
-        using=BM25,
-        limit=k,
-        query_filter=search_filter.to_qdrant(),
-        with_payload=True,
-    )
+    with span("search.bm25", k=k) as bm25_span:
+        vector = encode_query(query)
+        if not vector.indices:  # no words in the query, e.g. "?"
+            bm25_span.set(hits=0)
+            return []
+        response = client.query_points(
+            name,
+            query=vector,
+            using=BM25,
+            limit=k,
+            query_filter=search_filter.to_qdrant(),
+            with_payload=True,
+        )
+        bm25_span.set(hits=len(response.points))
     return [
         Hit(point.score, Chunk.model_validate(point.payload), bm25_rank=rank)
         for rank, point in enumerate(response.points, start=1)
@@ -294,14 +306,15 @@ def hybrid_search(
     """Vector and BM25 search, prefetch_k candidates each, merged by RRF into the top k."""
     dense = vector_search(client, name, query, embedder, prefetch_k, search_filter)
     lexical = lexical_search(client, name, query, prefetch_k, search_filter)
-    chunks = {hit.chunk.chunk_id: hit.chunk for hit in [*dense, *lexical]}
-    vector_rank = {hit.chunk.chunk_id: hit.vector_rank for hit in dense}
-    bm25_rank = {hit.chunk.chunk_id: hit.bm25_rank for hit in lexical}
-    fused = rrf([[hit.chunk.chunk_id for hit in hits] for hits in (dense, lexical)], rrf_k)
-    return [
-        Hit(score, chunks[chunk_id], vector_rank.get(chunk_id), bm25_rank.get(chunk_id))
-        for chunk_id, score in fused[:k]
-    ]
+    with span("search.fuse"):
+        chunks = {hit.chunk.chunk_id: hit.chunk for hit in [*dense, *lexical]}
+        vector_rank = {hit.chunk.chunk_id: hit.vector_rank for hit in dense}
+        bm25_rank = {hit.chunk.chunk_id: hit.bm25_rank for hit in lexical}
+        fused = rrf([[hit.chunk.chunk_id for hit in hits] for hits in (dense, lexical)], rrf_k)
+        return [
+            Hit(score, chunks[chunk_id], vector_rank.get(chunk_id), bm25_rank.get(chunk_id))
+            for chunk_id, score in fused[:k]
+        ]
 
 
 def rerank(query: str, hits: Sequence[Hit], reranker: Reranker, k: int) -> list[Hit]:
@@ -310,7 +323,8 @@ def rerank(query: str, hits: Sequence[Hit], reranker: Reranker, k: int) -> list[
     The reranker score replaces the first-stage score; first_stage_rank keeps where the hit
     was before. Equal scores keep the first-stage order. Only the given hits can come back.
     """
-    scores = reranker.score(query, [hit.chunk.text for hit in hits])
+    with span("search.rerank", candidates=len(hits)):
+        scores = reranker.score(query, [hit.chunk.text for hit in hits])
     if len(scores) != len(hits):
         raise ValueError(f"reranker returned {len(scores)} scores for {len(hits)} hits")
     order = sorted(range(len(hits)), key=lambda i: (-scores[i], i))

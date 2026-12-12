@@ -39,6 +39,9 @@ Routes:
   Redis (service.jobs) and answered by the worker process (factory_docs.worker), each as
   `/v1/ask` answers it (`answer_question`); the submission takes one rate slot per question and
   needs no model or index, and the status shows the progress n/N and the results so far;
+- `GET /v1/traces/{trace_id}` (S4-16): the saved trace of a request this key made, with its spans
+  (404 for another key's or an unknown one; the trace has no chunk text and only masked user
+  text);
 - `GET /healthz`: the process is up (no checks);
 - `GET /readyz`: the lifespan finished, the index is open, the registry file exists, the model key
   is set, the guard total in Redis is under its limit and Redis answers a PING; 503 with each
@@ -78,6 +81,14 @@ session gets the stale entry of the same question if there is one (service.cache
 `model_unavailable` with `Retry-After`. `MODEL_FAULTS` and `FALLBACK_FAULTS` inject model faults
 into the two clients (factory_docs.model_faults).
 
+Tracing (S4-16, decision 36; factory_docs.tracing): `TraceIdMiddleware` runs every request under
+a tracer named after its trace ID, from the first byte in to the last byte out, the stream
+included. The stages are spans: here `pii.mask`, `quota.admit`, `guardrails.input`,
+`cache.lookup`, `session.lock_wait`, `quota.charge`, `cache.store` and `cache.stale`; in the
+agent request, the loop, the tools and the retriever the rest. When the request ends, the spans,
+the end-to-end time and the totals per stage are written into its saved trace. The JSON logs
+(factory_docs.logs, `logging.json`) carry the same trace ID on every line.
+
 The model client, the retriever, Redis and the MCP server start are FastAPI dependencies, so
 tests replace them with `app.dependency_overrides` (a scripted model, fakeredis, no network).
 A Redis failure is 503 `state_unavailable` with `Retry-After`. Local Qdrant locks
@@ -91,7 +102,7 @@ import logging
 import os
 import time
 from collections.abc import AsyncIterator, Callable, Sequence
-from contextlib import AbstractAsyncContextManager, AsyncExitStack, asynccontextmanager, nullcontext
+from contextlib import AbstractAsyncContextManager, AsyncExitStack, asynccontextmanager
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
@@ -99,6 +110,7 @@ from typing import Annotated
 from uuid import uuid4
 
 from fastapi import Depends, FastAPI, Request, Response
+from fastapi import Path as PathParam
 from fastapi.responses import JSONResponse, StreamingResponse
 from redis.asyncio import Redis
 from redis.exceptions import RedisError
@@ -151,6 +163,7 @@ from factory_docs.service.errors import (
 from factory_docs.service.jobs import JobStore
 from factory_docs.service.output_checks import output_checks, output_hook, pending_warnings
 from factory_docs.service.quota import Guard, Quota
+from factory_docs.service.schemas import TRACE_ID as TRACE_ID_PATTERN
 from factory_docs.service.schemas import (
     ActionResponse,
     AskRequest,
@@ -173,6 +186,7 @@ from factory_docs.service.schemas import (
 from factory_docs.service.state import Keys, RedisMemory, SessionLock, open_redis
 from factory_docs.service.streaming import SSE_HEADERS, Tally, event_stream, sse
 from factory_docs.service.traces import without_chunk_text
+from factory_docs.tracing import request_trace, span
 
 log = logging.getLogger("factory_docs.service")
 
@@ -207,7 +221,9 @@ class Services:
 
 class TraceIdMiddleware:
     """Gives every HTTP request a trace ID (`request.state.trace_id`) and puts it in the
-    `X-Trace-Id` header of the response. Plain ASGI, so a streamed response passes through."""
+    `X-Trace-Id` header of the response. Plain ASGI, so a streamed response passes through.
+    The request runs under its tracer (S4-16), so the spans and the end-to-end time cover the
+    whole request, the stream included, and every log line carries the trace ID."""
 
     def __init__(self, app: ASGIApp):
         self.app = app
@@ -226,7 +242,8 @@ class TraceIdMiddleware:
                     headers.append(TRACE_HEADER, trace_id)
             await send(message)
 
-        await self.app(scope, receive, send_with_id)
+        with request_trace(trace_id):
+            await self.app(scope, receive, send_with_id)
 
 
 @asynccontextmanager
@@ -452,7 +469,7 @@ def add_routes(app: FastAPI) -> None:
         body, pii = mask_question(body, trace_id)  # S4-12: nothing after this sees the original
         quota = quota_for(services, redis, caller)
         await quota.admit()
-        if (verdict := check_input(body.question)).blocked:  # S4-13: no model, no cache
+        if (verdict := input_check(body.question)).blocked:  # S4-13: no model, no cache
             answer = blocked_answer(services, caller, body, trace_id, verdict, started, pii)
             headers = SSE_HEADERS | {CACHE_HEADER: BYPASS.status}
             return StreamingResponse(
@@ -470,7 +487,8 @@ def add_routes(app: FastAPI) -> None:
         if lock is not None:
             # Before the 200, so a busy session is a plain 409. If the stream never starts
             # (the client left at once), the lock expires after [api] session_lock_ttl_s.
-            await lock.acquire()
+            with span("session.lock_wait"):
+                await lock.acquire()
 
         async def run(on_event):
             try:
@@ -573,6 +591,33 @@ def add_routes(app: FastAPI) -> None:
             raise ApiError(404, "job_not_found", "No job with this ID for this API key.")
         return job_response(record)
 
+    @app.get(
+        "/v1/traces/{trace_id}",
+        responses={
+            200: {
+                "description": (
+                    "The saved trace of a request this API key made: steps, tool results "
+                    "without chunk text, guardrails, totals, and (S4-16) spans, timing and "
+                    "stages."
+                ),
+                "content": {"application/json": {"schema": {"type": "object"}}},
+            }
+        },
+    )
+    async def get_trace(
+        trace_id: Annotated[str, PathParam(pattern=TRACE_ID_PATTERN)],
+        caller: Annotated[Caller, Depends(require_key)],
+        services: ServicesDep,
+    ) -> JSONResponse:
+        """One of this key's traces (S4-16). Another key's trace is 404 like an unknown one,
+        so whether it exists is not given away."""
+        path = services.path(services.config.api.traces_dir) / f"{trace_id}.json"
+        trace = await asyncio.to_thread(read_trace, path)
+        if not isinstance(trace, dict) or trace.get("caller") != caller.name:
+            message = "No request with this trace ID for this API key."
+            raise ApiError(404, "trace_not_found", message)
+        return JSONResponse(trace)
+
     @app.post("/v1/feedback", response_model=FeedbackResponse)
     async def feedback(
         body: FeedbackRequest,
@@ -657,7 +702,9 @@ def add_routes(app: FastAPI) -> None:
 def mask_text(text: str, trace_id: str, where: str) -> Masked:
     """User text with its personal data masked (S4-12, factory_docs.pii). The log line names
     the kinds and counts only, never a value."""
-    masked = mask(text)
+    with span("pii.mask") as mask_span:
+        masked = mask(text)
+        mask_span.set(masked=sum(masked.counts.values()))
     if masked.counts:
         log.info("personal data masked in the %s, trace_id=%s: %s", where, trace_id, masked.counts)
     return masked
@@ -671,9 +718,17 @@ def mask_question(body: AskRequest, trace_id: str) -> tuple[AskRequest, dict[str
     return body.model_copy(update={"question": masked.text}), masked.counts
 
 
+def input_check(text: str) -> InputVerdict:
+    """The S4-13 input check, as a `guardrails.input` span (S4-16)."""
+    with span("guardrails.input") as check_span:
+        verdict = check_input(text)
+        check_span.set(blocked=verdict.blocked)
+    return verdict
+
+
 def check_correction(correction: str, trace_id: str) -> None:
     """A feedback correction that matches the input check is 422 `input_blocked` (S4-13)."""
-    verdict = check_input(correction)
+    verdict = input_check(correction)
     if not verdict.blocked:
         return
     log.warning("feedback correction blocked, trace_id=%s, rules=%s", trace_id, verdict.rules)
@@ -843,6 +898,11 @@ def quota_for(services: Services, redis: Redis, caller: Caller) -> Quota:
 
 
 async def charge(quota: Quota, cost_usd: float, trace_id: str) -> None:
+    with span("quota.charge"):
+        await charge_now(quota, cost_usd, trace_id)
+
+
+async def charge_now(quota: Quota, cost_usd: float, trace_id: str) -> None:
     """Add a request's cost to the key's day and the guard. A Redis failure is logged only:
     the answer is paid for and still goes out (that cost is then missing from Redis; the guard
     counts it again when it is next seeded from the logs)."""
@@ -905,18 +965,24 @@ async def answer_question(
     refusal and no model call. Raises ApiError (a model or tool failure, a busy session) and
     RedisError."""
     config = services.config
-    if (verdict := check_input(body.question)).blocked:  # S4-13: before the cache and model
+    if (verdict := input_check(body.question)).blocked:  # S4-13: before the cache and model
         return blocked_answer(services, caller, body, trace_id, verdict, started, pii), "bypass"
     lookup = await cache_lookup(services, redis, caller, body.question, body.session_id)
     if lookup.answer is not None:
         answer = cached_answer(services, caller, body.question, trace_id, lookup, started, pii)
         return answer, lookup.status
     opts = request_options(services, caller, trace_id, body, redis, pii)
-    async with session_lock(services, redis, caller, body.session_id) or nullcontext():
-        try:
-            result = await ask_agent(body.question, config, client, retriever, opts, connect)
-        except McpStartError as e:
-            raise mcp_error(e, config, trace_id) from e
+    lock = session_lock(services, redis, caller, body.session_id)
+    if lock is not None:
+        with span("session.lock_wait"):
+            await lock.acquire()
+    try:
+        result = await ask_agent(body.question, config, client, retriever, opts, connect)
+    except McpStartError as e:
+        raise mcp_error(e, config, trace_id) from e
+    finally:
+        if lock is not None:
+            await lock.release()
     run = result.run
     await charge(quota, run.cost_usd, trace_id)
     if (error := run_error(run, config, trace_id)) is not None:
@@ -972,7 +1038,16 @@ async def cache_lookup(
 ) -> CacheLookup:
     """Look the request up in the answer cache. The key needs the memory block this key's
     prompt would show, so the key's long-term memory is read here (a Redis error is 503
-    `state_unavailable`, as for any Redis failure)."""
+    `state_unavailable`, as for any Redis failure). A `cache.lookup` span (S4-16)."""
+    with span("cache.lookup") as lookup_span:
+        lookup = await find_in_cache(services, redis, caller, question, session_id)
+        lookup_span.set(status=lookup.status)
+    return lookup
+
+
+async def find_in_cache(
+    services: Services, redis: Redis, caller: Caller, question: str, session_id: str | None
+) -> CacheLookup:
     config = services.config
     ttl = config.api.cache_ttl_s
     if session_id is not None or ttl == 0 or services.index_build is None:
@@ -1010,17 +1085,28 @@ async def cache_store(
     logged only: the answer is paid for and still goes to the client."""
     if lookup.status != "miss" or lookup.key is None:
         return
+    with span("cache.store") as store_span:
+        stored = await store_in_cache(services, redis, lookup, result, trace_id)
+        store_span.set(stored=stored)
+
+
+async def store_in_cache(
+    services: Services, redis: Redis, lookup: CacheLookup, result: RequestResult, trace_id: str
+) -> bool:
+    """Whether the answer was stored."""
     config = services.config
     reason = not_cacheable(result.run, config, getattr(result.tickets, "pending", []))
     if reason is not None:
         log.info("answer not cached, trace_id=%s: %s", trace_id, reason)
-        return
+        return False
     entry = cache_entry(result.run, trace_id, lookup.basis or {})
     cache = AnswerCache(redis, config.api.cache_ttl_s)
     try:
         await cache.put_both(lookup.key, lookup.stale_key, config.fallback.stale_ttl_s, entry)
     except RedisError as e:
         log.warning("answer not cached, Redis failed, trace_id=%s: %r", trace_id, e)
+        return False
+    return True
 
 
 DEGRADED_NOTICE = (
@@ -1049,7 +1135,8 @@ async def degraded_answer(
     if lookup.stale_key is None or not transient_failure(run.trace):
         return None
     try:
-        entry = await AnswerCache(redis, 0).get(lookup.stale_key)
+        with span("cache.stale"):
+            entry = await AnswerCache(redis, 0).get(lookup.stale_key)
     except RedisError as e:
         log.warning("stale lookup failed, Redis failed, trace_id=%s: %r", trace_id, e)
         return None
@@ -1188,14 +1275,19 @@ def request_options(
     )
 
 
+def read_trace(path: Path) -> object:
+    """A saved trace, None when there is none or it is not JSON."""
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+
+
 def own_trace(services: Services, caller: Caller, trace_id: str):
     """The feedback target of a request this API key made (another key's trace is 404, so
     whether it exists is not given away)."""
     path = services.path(services.config.api.traces_dir) / f"{trace_id}.json"
-    try:
-        trace = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
-        trace = None
+    trace = read_trace(path)
     if not isinstance(trace, dict) or trace.get("caller") != caller.name:
         raise TargetNotFound(f"no request {trace_id} for this API key")
     return trace_target(path)
@@ -1297,6 +1389,7 @@ def save_stopped(
         "kind": "agent_trace_stopped",
         "trace_id": trace_id,
         "saved_at": datetime.now(UTC).isoformat(timespec="seconds"),
+        "caller": opts.caller,
         "question": question,
         **(opts.trace_extra or {}),
         "model": config.agent.model,

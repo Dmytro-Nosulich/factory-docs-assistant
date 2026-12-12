@@ -38,6 +38,7 @@ from factory_docs.agent import logs_under, spent_in
 from factory_docs.config import ApiKeySettings
 from factory_docs.service.errors import ApiError
 from factory_docs.service.state import PREFIX, Keys
+from factory_docs.tracing import span
 
 WINDOW_S = 60
 DAY_S = 86400
@@ -99,7 +100,11 @@ class Quota:
     async def admit(self, n: int = 1) -> None:
         """Count n requests in this minute's window and check the three limits; raises ApiError
         503 `budget_exhausted` or 429 `rate_limited` / `daily_budget_exhausted`. n=0 checks
-        the budgets only."""
+        the budgets only. The check is a `quota.admit` span (S4-16)."""
+        with span("quota.admit", n=n):
+            await self._admit(n)
+
+    async def _admit(self, n: int) -> None:
         await self.guard.seed()
         now = self.clock()
         rate_key = self.keys.rate(int(now // WINDOW_S))

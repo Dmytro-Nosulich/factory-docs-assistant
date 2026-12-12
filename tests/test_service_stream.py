@@ -357,6 +357,10 @@ async def test_a_client_disconnect_cancels_the_request_and_saves_what_it_cost(tm
     assert trace["steps"][0]["tools"][0]["name"] == "create_review_ticket"
     assert "cost_usd" not in trace["steps"][1]  # the cut-off call reported no usage
     assert await spent_in_redis(app) == (pytest.approx(0.002), pytest.approx(0.002))
+    # S4-16: the key can read it, and the spans show the cut-off call as cancelled
+    assert trace["caller"] == "demo"
+    calls = [s for s in trace["spans"] if s["name"] == "model.call"]
+    assert [c["status"] for c in calls] == ["ok", "cancelled"]
 
 
 def test_the_guard_counts_a_stopped_trace_after_a_restart(tmp_path):

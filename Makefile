@@ -1,4 +1,4 @@
-.PHONY: run up load-index serve worker redis api-key eval-guardrails api-task run-agent run-rag model-info tool-smoke tool agent memory feedback registry mcp-server mcp-call samples cost eval judge eval-gate answer-errors report-summary calibration-answers calibrate-judge run-extraction repair texts parse clean-corpus ingest compare-embeddings compare-rerankers index search ask retrieval-gold-check dev-questions-check test-set-check agent-tasks-check eval-agent agent-gate agent-errors agent-samples eval-retrieval eval-refusal section-labels golden-check extract-one metrics comparison errors test lint format
+.PHONY: run up load-index serve worker redis trace-spans api-key eval-guardrails api-task run-agent run-rag model-info tool-smoke tool agent memory feedback registry mcp-server mcp-call samples cost eval judge eval-gate answer-errors report-summary calibration-answers calibrate-judge run-extraction repair texts parse clean-corpus ingest compare-embeddings compare-rerankers index search ask retrieval-gold-check dev-questions-check test-set-check agent-tasks-check eval-agent agent-gate agent-errors agent-samples eval-retrieval eval-refusal section-labels golden-check extract-one metrics comparison errors test lint format
 
 # Stage 4 one-command run: the service pipeline, added in S4-22. Until then it only points to the
 # earlier stages' runs (S4-01).
@@ -24,8 +24,9 @@ load-index:
 # actions; `make redis`). It searches the local index, which one process at a time can open, so
 # on the host it runs in turns with `make worker`; `make up` runs both at once (S4-11).
 # POST /v1/ask is paid (one agent request each) and stops at the [api] stop_at_usd guard.
+# Logs are JSON lines with the request's trace ID (S4-16, logging.json).
 serve:
-	uv run uvicorn factory_docs.service.app:create_app --factory --host 127.0.0.1 --port $(or $(PORT),8000)
+	uv run uvicorn factory_docs.service.app:create_app --factory --host 127.0.0.1 --port $(or $(PORT),8000) --log-config logging.json
 
 # The background job worker (S4-10, decision 35): answers the jobs queued with POST /v1/jobs, one
 # at a time, each question as /v1/ask answers it (paid; the same budgets and the stage 4 guard).
@@ -41,6 +42,11 @@ worker:
 # has its own Redis (S4-11).
 redis:
 	docker run -d --rm --name factory-redis -p 127.0.0.1:6379:6379 redis:7-alpine
+
+# The spans of a saved service trace as a waterfall (S4-16): make trace-spans TRACE=<trace id or
+# file>. The trace ID is the reply's X-Trace-Id. Free, no model call.
+trace-spans:
+	uv run python scripts/trace_spans.py "$(TRACE)"
 
 # Prompt-injection guardrail eval (S4-13): evals/guardrail_cases.toml through the rules in
 # factory_docs.guardrails, plus the document check over every corpus chunk. Free, no model call.

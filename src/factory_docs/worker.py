@@ -42,6 +42,7 @@ from redis.exceptions import RedisError
 
 from factory_docs.agent_request import mcp_connection
 from factory_docs.config import Config, load_config, load_env
+from factory_docs.logs import configure as configure_logging
 from factory_docs.retriever import IndexNotReady, index_url, open_retriever
 from factory_docs.service.app import (
     ConnectMcp,
@@ -58,6 +59,7 @@ from factory_docs.service.jobs import DONE, FAILED, FINISHED, JobStore, LostJob,
 from factory_docs.service.quota import Quota
 from factory_docs.service.schemas import AskRequest
 from factory_docs.service.state import open_redis
+from factory_docs.tracing import request_trace
 
 log = logging.getLogger("factory_docs.worker")
 
@@ -198,23 +200,25 @@ class Worker:
     async def answer(
         self, caller: Caller, quota: Quota, index: int, question: str, limits: dict | None
     ) -> dict:
-        """One question's result: the answer, or the error `/v1/ask` would have given."""
+        """One question's result: the answer, or the error `/v1/ask` would have given. It runs
+        under its own tracer, as an API request does (S4-16)."""
         trace_id = uuid4().hex
         result = {"index": index, "question": question, "trace_id": trace_id}
         try:
             body = AskRequest(question=question, limits=limits)
-            answer, _ = await answer_question(
-                self.services,
-                caller,
-                body,
-                trace_id,
-                time.perf_counter(),
-                quota,
-                self.services.client,
-                self.services.retriever,
-                self.store.redis,
-                self.connect,
-            )
+            with request_trace(trace_id):
+                answer, _ = await answer_question(
+                    self.services,
+                    caller,
+                    body,
+                    trace_id,
+                    time.perf_counter(),
+                    quota,
+                    self.services.client,
+                    self.services.retriever,
+                    self.store.redis,
+                    self.connect,
+                )
         except ApiError as e:
             return result | {"status": "error", "error": error_of(e.code, e.message, e.details)}
         except RedisError:
@@ -271,9 +275,7 @@ def main(argv: list[str] | None = None) -> int:
         description="Answer the background jobs queued with POST /v1/jobs (S4-10)."
     )
     parser.parse_args(argv)
-    logging.basicConfig(
-        level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s"
-    )
+    configure_logging()  # JSON lines with the trace ID (S4-16, logging.json)
     load_env()
     config = service_config(load_config())
     try:

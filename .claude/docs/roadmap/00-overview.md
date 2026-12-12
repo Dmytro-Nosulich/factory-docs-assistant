@@ -161,7 +161,19 @@ S4-15 (model fallback and honest degradation) done 2026-12-12:
 - First live runs ($0.006): the fallback answered in 16.1 s, then 2.1 s with the breaker; `503:1` recovered on the retry; both down gave a degraded answer (28.5 s) or 503.
 - The fallback scored 22/30 on the task set (0 actions without permission, $0.0122), reported, not gated.
 
-Next: S4-16 (tracing with stages).
+S4-16 (tracing with stages) done 2026-12-12:
+- Every service request and job question has a trace with timed spans (`factory_docs.tracing`), written into its saved trace when the request ends, with `timing` (e2e, covered, unaccounted) and `stages`.
+- What the spans cover:
+  - the guardrails, cache, quota, memory, MCP start and stop;
+  - every model call (tokens, cost, TTFT) and model attempt (fallback);
+  - every tool, and inside the retriever: embed, vector, BM25, fuse, rerank and the lock wait.
+- The CLI and the evals start no tracer, so their traces are unchanged.
+- JSON logs with `trace_id` through `logging.json` (`make serve`, the image, the worker).
+- `GET /v1/traces/{id}` for a key's own traces, and `make trace-spans TRACE=<id>` prints a waterfall.
+- `make test` (2612, 24 new) and `make lint` pass.
+- First live run ($0.0080): the F 80 density request took 14.44 s, with 2.6 ms outside any span. The reranker took 9.86 s of it (68 %), and the model 3.88 s.
+
+Next: S4-17 (metrics for the four signals).
 
 ## Stage 3 history (2026-12-01)
 Stage 3 is SUBMITTED (S3-19, 2026-12-01). The assignment (Homework 3, "Agent System", 40 points; deadline 02.12 at 23:59, checkpoint already passed) was read in Chrome and summarized in `course-materials/Stage3/homework-3-summary.md`.
