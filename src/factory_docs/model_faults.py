@@ -1,4 +1,4 @@
-"""Fault injection for model calls, S4-15 (decision 40): `MODEL_FAULTS=timeout|429|503[:n]`.
+"""Fault injection for model calls, S4-15 (decision 40): `MODEL_FAULTS=timeout|429|503|tls[:n]`.
 
 The model-call twin of `FAULTS` for tools (factory_docs.faults, S3-05). A fault sits in the
 HTTP transport under the async OpenRouter client, so the client's real status check, retries,
@@ -6,7 +6,10 @@ backoff and stream reading all run, as they would against a failing provider:
 - `503`: the reply is HTTP 503;
 - `429`: the reply is HTTP 429 (no Retry-After, so the client's own backoff applies);
 - `timeout`: `httpx.ReadTimeout` is raised at once. The wait is simulated, as for tool faults:
-  a real 60 s wait per attempt would only make a live check slow.
+  a real 60 s wait per attempt would only make a live check slow;
+- `tls` (S4-26): a raw `ssl.SSLError`, as a broken TLS record from the provider raised it in the
+  S4-20 benchmark (T16, `SSLV3_ALERT_BAD_RECORD_MAC`). httpx wraps only what its own transport
+  raises, so this one reaches the client unwrapped, as the real one did.
 
 `503:1` fails only the first attempt of each call and then lets it through, so a retry that
 recovers can be seen. Attempts are counted per request body, so a retry of the same call counts
@@ -20,12 +23,13 @@ Only a POST to `/chat/completions` is touched; nothing else goes through this cl
 
 import hashlib
 import os
+import ssl
 import threading
 from dataclasses import dataclass
 
 import httpx
 
-KINDS = ("timeout", "429", "503")
+KINDS = ("timeout", "429", "503", "tls")
 PRIMARY_ENV = "MODEL_FAULTS"
 FALLBACK_ENV = "FALLBACK_FAULTS"
 CHAT_PATH = "/chat/completions"
@@ -88,6 +92,8 @@ class FaultTransport(httpx.AsyncBaseTransport):
                 message = f"injected model fault {fault.describe()}"
                 if fault.kind == "timeout":
                     raise httpx.ReadTimeout(message, request=request)
+                if fault.kind == "tls":
+                    raise ssl.SSLError(1, f"[SSL: SSLV3_ALERT_BAD_RECORD_MAC] {message}")
                 status = int(fault.kind)
                 return httpx.Response(
                     status, json={"error": {"code": status, "message": message}}, request=request

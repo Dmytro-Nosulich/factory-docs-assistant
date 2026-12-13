@@ -268,7 +268,7 @@ def text_reply(text: str):
 
 
 def http_client(name: str, outcome: str) -> AsyncOpenRouterClient:
-    """The real async client. outcome: ok, a fault kind (503, 429, timeout) through
+    """The real async client. outcome: ok, a fault kind (503, 429, timeout, tls) through
     FaultTransport, or 400 / 402 straight from the mock server (no retry, not transient)."""
 
     async def handler(request: httpx.Request) -> httpx.Response:
@@ -283,14 +283,14 @@ def http_client(name: str, outcome: str) -> AsyncOpenRouterClient:
     async def no_wait(_):
         return None
 
-    faults = parse_model_faults(outcome if outcome in ("503", "429", "timeout") else "")
+    faults = parse_model_faults(outcome if outcome in ("503", "429", "timeout", "tls") else "")
     transport = FaultTransport(faults, httpx.MockTransport(handler))
     return AsyncOpenRouterClient(SETTINGS, MODEL, "test-key", transport=transport, sleep=no_wait)
 
 
 @pytest.mark.parametrize("route", ["ask", "stream"])
-@pytest.mark.parametrize("fallback", ["ok", "503", "429", "timeout", "400"])
-@pytest.mark.parametrize("primary", ["ok", "503", "429", "timeout", "400", "402"])
+@pytest.mark.parametrize("fallback", ["ok", "503", "429", "timeout", "tls", "400"])
+@pytest.mark.parametrize("primary", ["ok", "503", "429", "timeout", "tls", "400", "402"])
 def test_no_combination_of_model_failures_is_a_500(tmp_path, route, primary, fallback):
     app = cached_app(tmp_path, http_client("primary", primary))
     with_fallback(app, http_client("fallback", fallback))

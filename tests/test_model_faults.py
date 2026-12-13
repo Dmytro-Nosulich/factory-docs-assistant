@@ -4,6 +4,9 @@ and which model errors are `transient` (may fall back).
 No network: the transport under the faults is `httpx.MockTransport` with canned replies.
 """
 
+import json
+import ssl
+
 import httpx
 import pytest
 
@@ -17,7 +20,7 @@ from factory_docs.model_faults import (
 )
 from factory_docs.models import AttemptFailed, ModelCallError, acall_with_retry
 from factory_docs.openrouter import AsyncOpenRouterClient
-from tests.test_openrouter import MESSAGES, MODEL, REPLY, SCHEMA, SETTINGS, TOOLS
+from tests.test_openrouter import MESSAGES, MODEL, REPLY, SCHEMA, SETTINGS, TOOLS, make_client, ok
 from tests.test_openrouter_async import chunk, sse, text_stream
 
 pytestmark = pytest.mark.anyio
@@ -55,7 +58,7 @@ def test_faults_parse_with_and_without_a_count():
     assert [f.describe() for f in parse_model_faults("503:1,timeout")] == ["503:1", "timeout"]
 
 
-@pytest.mark.parametrize("text", ["500", "schema", "503:0", "503:x", "lost"])
+@pytest.mark.parametrize("text", ["500", "schema", "503:0", "503:x", "lost", "ssl"])
 def test_unknown_faults_and_bad_counts_are_refused(text):
     with pytest.raises(ValueError):
         parse_model_faults(text)
@@ -74,7 +77,9 @@ def test_the_environment_names_the_faults_of_each_client(monkeypatch):
 # the transport under the real client
 
 
-@pytest.mark.parametrize(("fault", "status"), [("503", 503), ("429", 429), ("timeout", None)])
+@pytest.mark.parametrize(
+    ("fault", "status"), [("503", 503), ("429", 429), ("timeout", None), ("tls", None)]
+)
 async def test_every_attempt_fails_and_the_error_is_transient(fault, status):
     client, transport, reached, waits = faulty_client(fault)
     with pytest.raises(ModelCallError) as e:
@@ -96,8 +101,9 @@ async def test_a_count_fails_only_the_first_attempts_of_each_call():
     assert second.attempts == 2 and len(reached) == 2 and transport.injected == 2
 
 
-async def test_a_streamed_call_meets_the_fault_and_recovers_on_the_retry():
-    client, _, reached, _ = faulty_client("503:1", reply=lambda: text_stream("Hi", "!"))
+@pytest.mark.parametrize("fault", ["503:1", "tls:1"])
+async def test_a_streamed_call_meets_the_fault_and_recovers_on_the_retry(fault):
+    client, _, reached, _ = faulty_client(fault, reply=lambda: text_stream("Hi", "!"))
     pieces = []
 
     async def on_token(text):
@@ -177,3 +183,86 @@ async def test_a_stream_cut_after_tokens_were_sent_is_not_transient():
         await client.chat_with_tools(MESSAGES, TOOLS, stream=True, on_token=on_token)
     await client.aclose()
     assert pieces == ["Hello"] and e.value.transient is False
+
+
+# raw TLS and socket errors (S4-26): httpx does not wrap them
+
+
+class BrokenAfter(httpx.AsyncByteStream):
+    """A 200 stream body that sends `lines`, then fails as a broken TLS record does."""
+
+    def __init__(self, lines: list[str]):
+        self.lines = lines
+
+    async def __aiter__(self):
+        for line in self.lines:
+            yield (line + "\n").encode()
+        raise ssl.SSLError(1, "[SSL: SSLV3_ALERT_BAD_RECORD_MAC] bad record mac")
+
+
+def broken_stream(*events) -> httpx.Response:
+    lines = [f"data: {json.dumps(event)}\n" for event in events]
+    return httpx.Response(200, stream=BrokenAfter(lines), headers=sse().headers)
+
+
+async def test_the_injected_tls_error_is_raw_ssl_as_in_the_benchmark():
+    """The fault reproduces T16: an unwrapped ssl.SSLError out of httpx, not a TransportError."""
+    transport = FaultTransport(parse_model_faults("tls"), httpx.MockTransport(lambda r: None))
+    async with httpx.AsyncClient(transport=transport, base_url="https://x.test/api/v1") as http:
+        with pytest.raises(ssl.SSLError) as e:
+            await http.post("/chat/completions", json={})
+    assert isinstance(e.value, OSError) and not isinstance(e.value, httpx.TransportError)
+
+
+async def test_a_tls_error_before_any_token_is_retried():
+    replies = [broken_stream(chunk({"role": "assistant", "content": ""})), text_stream("Hi")]
+    client, _, reached, waits = faulty_client("", reply=lambda: replies.pop(0))
+    turn = await client.chat_with_tools(MESSAGES, TOOLS, stream=True, on_token=None)
+    await client.aclose()
+    assert turn.response.attempts == 2 and turn.response.content == "Hi" and waits == [2.0]
+
+
+async def test_a_tls_error_after_tokens_were_sent_is_final_and_not_transient():
+    client, _, reached, _ = faulty_client(
+        "",
+        reply=lambda: broken_stream(
+            chunk({"role": "assistant", "content": ""}), chunk({"content": "Hello"})
+        ),
+    )
+    pieces = []
+
+    async def on_token(text):
+        pieces.append(text)
+
+    with pytest.raises(ModelCallError) as e:
+        await client.chat_with_tools(MESSAGES, TOOLS, stream=True, on_token=on_token)
+    await client.aclose()
+    assert pieces == ["Hello"] and len(reached) == 1
+    assert e.value.transient is False and "network error" in str(e.value)
+
+
+async def test_an_os_error_of_the_token_callback_is_not_taken_for_the_network():
+    client, _, reached, waits = faulty_client("", reply=lambda: text_stream("Hi", "!"))
+
+    async def on_token(text):
+        raise BrokenPipeError("the caller's own pipe")
+
+    with pytest.raises(BrokenPipeError, match="the caller's own pipe"):
+        await client.chat_with_tools(MESSAGES, TOOLS, stream=True, on_token=on_token)
+    await client.aclose()
+    assert len(reached) == 1 and waits == []  # not retried
+
+
+@pytest.mark.parametrize("error", [ssl.SSLError(1, "bad record mac"), ConnectionResetError(54)])
+def test_the_sync_client_retries_a_raw_tls_or_socket_error(error):
+    client, requests, waits = make_client(error, ok())
+    response = client.complete(MESSAGES, SCHEMA)
+    assert response.attempts == 2 and len(requests) == 2 and waits == [2.0]
+
+
+def test_the_sync_client_gives_up_on_raw_tls_errors_as_a_transient_failure():
+    error = ssl.SSLError(1, "bad record mac")
+    client, _, _ = make_client(*[error] * (SETTINGS.max_retries + 1))
+    with pytest.raises(ModelCallError) as e:
+        client.complete(MESSAGES, SCHEMA)
+    assert e.value.transient is True and e.value.status is None

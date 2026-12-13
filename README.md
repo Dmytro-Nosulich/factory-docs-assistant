@@ -441,21 +441,22 @@ What this does not cover:
 
 What happens, in order:
 1. The main model's call is retried as before (`[openrouter] max_retries`: 3 retries, with 2, 4 and 8 s waits).
-2. When it still fails with a timeout, a network error, 408, 429 or 5xx, the same call goes to the fallback model, and the rest of the request stays there. The reply has `fallback: true`, and the trace's `fallback` block says from which call and why. A fallback answer is never cached ([`test_a_primary_failure_is_answered_by_the_fallback_and_not_cached`](tests/test_service_fallback.py), [`test_once_switched_the_rest_of_the_request_stays_on_the_fallback`](tests/test_fallback.py)).
+2. When it still fails with a timeout, a network error (a TLS or socket error that httpx leaves unwrapped included, S4-26), 408, 429 or 5xx, the same call goes to the fallback model, and the rest of the request stays there. The reply has `fallback: true`, and the trace's `fallback` block says from which call and why. A fallback answer is never cached ([`test_a_primary_failure_is_answered_by_the_fallback_and_not_cached`](tests/test_service_fallback.py), [`test_once_switched_the_rest_of_the_request_stays_on_the_fallback`](tests/test_fallback.py)).
 3. For the next `[fallback] cooldown_s` (30 s) that process sends requests straight to the fallback, so during an outage not every user waits through the 14 s of retries. Each process (the API, each worker) keeps its own breaker ([`test_after_a_primary_failure_the_breaker_skips_the_primary_until_the_cooldown_ends`](tests/test_fallback.py)).
 4. When the fallback fails too, a request without a session gets the earlier answer to the same question, if there is one. Every cached answer is also kept for 7 days under a looser key: the question, the access groups and the memory, but not the model, prompt or index. The reply is 200 with `degraded: true`, `X-Cache: stale` and a `notice` that gives the date it was stored ([`test_both_down_gives_the_stale_answer_marked_degraded`](tests/test_service_fallback.py)). A session turn never gets one, because its answer depends on the dialog ([`test_a_session_turn_never_gets_a_stale_answer`](tests/test_service_fallback.py)).
 5. Otherwise the reply is 503 `model_unavailable` with `Retry-After`, or an `error` event on the stream ([`test_both_down_with_no_stale_entry_is_503_with_retry_after`](tests/test_service_fallback.py)).
 
-No combination of the two models' failures gives a 500: a test runs the real client over every pair of outcomes, on both routes ([`test_no_combination_of_model_failures_is_a_500`](tests/test_service_fallback.py)).
+No combination of the two models' failures gives a 500: a test runs the real client over every pair of outcomes (ok, 503, 429, a timeout, a raw TLS error, 400 and 402), on both routes ([`test_no_combination_of_model_failures_is_a_500`](tests/test_service_fallback.py)). The TLS case was added after the S4-20 benchmark, where a broken TLS record from the provider came through httpx unwrapped and ended one request with `internal_error` (S4-26, [REPORT.md](REPORT.md#1-t16-a-tls-error-is-not-treated-as-a-network-error)).
 
 Some failures do not switch, because the fallback would fail the same way: a 400 (the request itself), a 402 (no credit: both models use the same OpenRouter key) and a malformed reply. A stream cut after tokens were sent does not switch either, since the user has already seen part of an answer ([`test_a_failure_the_fallback_would_share_is_raised_unchanged`](tests/test_fallback.py)).
 
-**Try it.** `MODEL_FAULTS` makes the main model's calls fail, and `FALLBACK_FAULTS` the fallback's, with `timeout`, `429` or `503`. `503:1` fails only the first attempt of each call. The faults sit under the real HTTP client, so the retries and the switch run as in a real outage:
+**Try it.** `MODEL_FAULTS` makes the main model's calls fail, and `FALLBACK_FAULTS` the fallback's, with `timeout`, `429`, `503` or `tls` (a raw `ssl.SSLError`, as a broken TLS record raises it). `503:1` fails only the first attempt of each call. The faults sit under the real HTTP client, so the retries and the switch run as in a real outage:
 
 ```bash
 MODEL_FAULTS=503 make serve                      # the fallback answers
 MODEL_FAULTS=503:1 make serve                    # the main model recovers on its retry
 MODEL_FAULTS=503 FALLBACK_FAULTS=503 make serve  # degraded answer, or 503
+MODEL_FAULTS=tls make serve                      # a TLS error: retried, then the fallback
 ```
 
 First live runs (2026-12-12, $0.006 in all):
@@ -468,6 +469,8 @@ First live runs (2026-12-12, $0.006 in all):
 | both | Borvida flash point (cache entry deleted) | 200 in 28.5 s, `degraded`, `X-Cache: stale`, with the notice; 14 s of retries on each model |
 | both | a new question | 503 `model_unavailable`, `Retry-After: 30`, in 14.4 s (the breaker skipped the main model) |
 | `MODEL_FAULTS=503` | the stream route | tokens from gpt-6-luna, then `done` with `fallback: true` |
+| `MODEL_FAULTS=tls` (2026-12-13, S4-26) | Borvida flash point | 200 in 16.7 s from gpt-6-luna: −17 °C [D003], citations `ok`. The trace's `fallback` block: 4 attempts on Haiku 5.5, each `network error: SSLError(...)` |
+| `MODEL_FAULTS=tls` (after the 30 s breaker) | the stream route, Borvida UN number | 200 in 16.3 s, 16 tokens from gpt-6-luna, then `done` with `fallback: true`: UN1090 [D003]. $0.0012 for both; no traceback in the log |
 
 The fallback's quality on the stage 3 task set is in [evals/results/agent/fallback.md](evals/results/agent/fallback.md) (`make eval-agent RUNS=1 MODEL=gpt-6-luna`). It is reported, not gated: `make agent-gate` checks the main model's runs only.
 

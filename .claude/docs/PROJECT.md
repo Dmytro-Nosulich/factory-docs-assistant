@@ -262,6 +262,7 @@ Each stage builds on the previous one. Do not design later stages in detail unti
       - `Breaker`: after a primary failure the process skips the primary for `[fallback] cooldown_s` (30 s, untuned).
       - Degraded answers: every cached answer is also stored for `[fallback] stale_ttl_s` (7 days) under a key of the question, the groups and the memory only. When both models fail (or the primary with no fallback), a request without a session gets it with `degraded: true`, `X-Cache: stale` and a notice; otherwise 503 `model_unavailable` with `Retry-After`.
       - `MODEL_FAULTS` and `FALLBACK_FAULTS` (`factory_docs/model_faults.py`) fail chat requests in the HTTP transport, so the real retries run. The service and the worker read them; the CLI and the evals are unchanged.
+      - **TLS errors (S4-26, 2026-12-13):** a raw `OSError` from the transport (an `ssl.SSLError` is one, which httpx leaves unwrapped) is a network error in both OpenRouter clients, so it is retried and then switches. The S4-20 benchmark's T16 had ended as `internal_error`. `MODEL_FAULTS=tls` injects one.
       - `make eval-agent MODEL=<key>` runs the task set on another model. Its run is saved with the others, but the gate, eval.md and the stage 3 report read runs of `[agent] model` only, and the table goes to `evals/results/agent/fallback.md`.
   - **Stage 3 gate (decision 41):**
     - `[agent_gate]` thresholds (pass rate, required tools, 0 actions without permission) are set in S4-02 from the committed stage 3 runs, before any stage 4 change, a small margin below the results.

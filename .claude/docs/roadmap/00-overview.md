@@ -239,7 +239,14 @@ S4-23 (REPORT.md) done 2026-12-13:
 - Found: the one failed benchmark request (T16) was a raw `ssl.SSLError` from the provider stream. It was not retried and did not switch to the fallback.
 - `tests/test_stage4_report.py` (16) checks every link and quoted number. `make test` (2770) and `make lint` pass. No paid calls.
 
-Next: S4-26 (TLS read errors count as network errors), then S4-24.
+S4-26 (TLS read errors count as network errors) done 2026-12-13:
+- In both OpenRouter clients, a raw `OSError` from the transport (the `ssl.SSLError` of T16) is now a network error: it is retried, then the request switches to the fallback.
+- An `OSError` raised by the token callback itself still propagates.
+- `MODEL_FAULTS=tls` injects one. The fallback matrix grew to 84 cases, 18 of which failed before the fix.
+- Live run ($0.0012): gpt-6-luna answered on both routes, with no traceback.
+- REPORT.md, the README and decision 40 are updated. `make test` (2805) and `make lint` pass.
+
+Next: S4-24 (final README and clean-clone test).
 
 ## Stage 3 history (2026-12-01)
 Stage 3 is SUBMITTED (S3-19, 2026-12-01). The assignment (Homework 3, "Agent System", 40 points; deadline 02.12 at 23:59, checkpoint already passed) was read in Chrome and summarized in `course-materials/Stage3/homework-3-summary.md`.

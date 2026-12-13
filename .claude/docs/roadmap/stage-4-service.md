@@ -920,11 +920,34 @@ Decisions 31-43 are in `docs/PROJECT.md`. The user chose 32, 34, 35, 36 and 37 o
     - `make bench REPORT=1` and `make optimization-report` leave REPORT.md byte-identical;
     - `make test` (2770) and `make lint` pass. No paid calls.
   - Done when: REPORT.md has every section the assignment and the course project ask for, with no placeholder, and the tests check its links and quoted numbers.
-- [ ] **S4-26 TLS read errors count as network errors** (Claude). Found in S4-23 (failure 1 in REPORT.md).
-  - Work:
-    - in both clients (`openrouter.py` `_post` and `_stream`, async and sync), a raw `ssl.SSLError` / `OSError` from the transport becomes `AttemptFailed("network error")`. It is retried and then `transient`, so the fallback switches; after tokens were sent it stays final;
-    - `model_faults.py` gets a fault that raises one, and the fallback matrix covers it;
-    - REPORT.md failure 1 and the README "no combination ... is a 500" line are updated.
+- [x] **S4-26 TLS read errors count as network errors** (Claude). DONE 2026-12-13. Found in S4-23 (failure 1 in REPORT.md).
+  - User's choices (2026-12-13): catch `OSError` (an `ssl.SSLError` is one), not only `ssl.SSLError`; a live check with `MODEL_FAULTS=tls`.
+  - Code:
+    - `openrouter.py`: an `except OSError` after the httpx handlers in `_post` (sync and async) and `_stream` makes `AttemptFailed("network error: ...")`. It is retried, then transient, so the fallback switches. After streamed tokens it stays final;
+    - an `OSError` raised by the caller's `on_token` is re-raised as it is (`in_callback`), not taken for the network;
+    - `model_faults.py`: a fault `tls` raises a raw `ssl.SSLError` from the transport, as the real one came;
+    - the metrics and the alert needed no change: an attempt with no HTTP status counts as `no_response`.
+  - Tests:
+    - the fallback matrix gets `tls` on both sides (60 to 84 cases). Run before the fix: 18 of 84 failed, `tls-ok` included (the fallback was never tried);
+    - `test_model_faults.py`:
+      - `tls` is transient after the retries, and `tls:1` recovers on a stream;
+      - the injected error is a raw `ssl.SSLError`, not an httpx error;
+      - a TLS error before any token is retried, and one after tokens is final;
+      - the callback's own `OSError` propagates and is not retried;
+      - the sync client retries a raw TLS or socket error and gives up as transient;
+    - `test_stage4_report.py`: the REPORT.md matrix size is read from the test's parameters;
+    - deliberate breaks:
+      - with `openrouter.py` as at HEAD, 25 tests failed;
+      - without the callback guard, 1 test failed;
+    - `make test` (2805) and `make lint` pass. The stage 1 and 2 byte snapshots are unchanged. `make bench REPORT=1` and `make optimization-report` leave REPORT.md byte-identical.
+  - First live run (`make redis`, `make serve` with a throwaway `demo` key in the environment, `.env` unchanged; `MODEL_FAULTS=tls`), $0.0012:
+    - `/v1/ask`, the Borvida flash point: 200 in 16.7 s from gpt-6-luna, −17 °C [D003], citations `ok`. The trace's `fallback` block shows 4 attempts on Haiku 5.5, each `network error: SSLError(...)`;
+    - after the 30 s breaker cooldown, the stream with the Borvida UN number: 200 in 16.3 s, 16 tokens, then `done` with `fallback: true`, UN1090 [D003];
+    - metrics: `fd_model_calls_total{role="primary",outcome="no_response"}` 2 and `fd_fallbacks_total{reason="primary_failed"}` 2. No traceback in the log.
+  - Docs:
+    - REPORT.md failure 1 says it is fixed (the benchmark numbers were measured before the fix), and the "no 500" qualifier and the next steps are updated;
+    - README: `tls` in "Try it", the matrix line and the live rows;
+    - PROJECT.md: a line under decision 40.
   - Done when: a test shows that a TLS error on the primary is answered by the fallback with no 500, and `make test` and `make lint` pass.
 - [ ] **S4-24 Final README and clean-clone test** (Both).
   - Work:

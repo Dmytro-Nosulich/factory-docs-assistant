@@ -317,3 +317,15 @@ def test_the_alert_evidence_is_as_quoted(text):
         assert quoted in drill and quoted in part
     assert "3 main-model calls, all 503, and 25 fallback calls" in drill
     assert "3 main-model calls, all 503, and 25 fallback calls" in part
+
+
+def test_the_tls_fix_quotes_the_size_of_the_fallback_matrix(text):
+    from tests.test_service_fallback import test_no_combination_of_model_failures_is_a_500 as m
+
+    sizes = [len(mark.args[1]) for mark in m.pytestmark if mark.name == "parametrize"]
+    cases = sizes[0] * sizes[1] * sizes[2]
+    failure = section(text, "### 1. T16: a TLS error is not treated as a network error")
+    assert cases == 84 and f"now {cases} cases" in failure and f"of those {cases} cases" in failure
+    for name, values in ((mark.args[0], mark.args[1]) for mark in m.pytestmark):
+        if name in ("primary", "fallback"):
+            assert "tls" in values

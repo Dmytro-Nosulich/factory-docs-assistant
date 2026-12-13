@@ -163,6 +163,8 @@ class OpenRouterClient(_OpenRouterBase):
             raise AttemptFailed(f"timeout: {e!r}") from e
         except httpx.TransportError as e:
             raise AttemptFailed(f"network error: {e!r}") from e
+        except OSError as e:  # unwrapped by httpx, e.g. ssl.SSLError (S4-26): see _stream
+            raise AttemptFailed(f"network error: {e!r}") from e
         check_status(r)
         return check_data(r.json())
 
@@ -267,6 +269,8 @@ class AsyncOpenRouterClient(_OpenRouterBase):
             raise AttemptFailed(f"timeout: {e!r}") from e
         except httpx.TransportError as e:
             raise AttemptFailed(f"network error: {e!r}") from e
+        except OSError as e:  # unwrapped by httpx, e.g. ssl.SSLError (S4-26): see _stream
+            raise AttemptFailed(f"network error: {e!r}") from e
         check_status(r)
         return check_data(r.json())
 
@@ -277,6 +281,7 @@ class AsyncOpenRouterClient(_OpenRouterBase):
         start = time.perf_counter()
         ttft_s = None
         sent = False  # a piece already went to on_token: from then on nothing is retried
+        in_callback = False  # an error of on_token itself is the caller's, not the network's
         acc = StreamAccumulator()
         try:
             async with self.http.stream("POST", "/chat/completions", json=body) as r:
@@ -297,12 +302,21 @@ class AsyncOpenRouterClient(_OpenRouterBase):
                         ttft_s = time.perf_counter() - start
                     if text and on_token is not None:
                         sent = True
+                        in_callback = True
                         await on_token(text)
+                        in_callback = False
                 if not done:  # the connection closed early: the reply may be cut short
                     raise AttemptFailed("stream ended before [DONE]")
         except httpx.TimeoutException as e:
             raise _final_if_sent(AttemptFailed(f"timeout: {e!r}"), sent) from e
         except httpx.TransportError as e:
+            raise _final_if_sent(AttemptFailed(f"network error: {e!r}"), sent) from e
+        except OSError as e:
+            # httpx wraps only what its own transport raises. A broken TLS record (ssl.SSLError,
+            # an OSError) or a reset socket can come through raw from the TLS layer below it, and
+            # was then neither retried nor sent to the fallback (S4-26, T16 of the S4-20 bench).
+            if in_callback:
+                raise
             raise _final_if_sent(AttemptFailed(f"network error: {e!r}"), sent) from e
         except AttemptFailed as e:
             if not sent:

@@ -46,7 +46,7 @@ Earlier stages:
 - **Fallback and alert.**
   - gpt-6-luna passed 22/30 stage 3 tasks, with 0 actions without permission.
   - In a drill with the main model failing, the alert fired, and it resolved after the fault was removed.
-- **Found.** 1 of the 93 requests of the final benchmark failed with `internal_error`. The cause is a TLS error that our client does not treat as a network error ([failure 1](#1-t16-a-tls-error-is-not-treated-as-a-network-error)).
+- **Found and fixed.** 1 of the 93 requests of the final benchmark failed with `internal_error`. The cause was a TLS error that our client did not treat as a network error. It is fixed since S4-26 ([failure 1](#1-t16-a-tls-error-is-not-treated-as-a-network-error)).
 
 ## Evals on the final version
 The stage 2 and stage 3 evals ran on 2026-12-13, after the S4-21 change. They are the "After" column of the gate table in [Optimization: before and after](#optimization-before-and-after).
@@ -278,7 +278,7 @@ The README section "Threat model and least privilege" names the three trifecta c
 - a request without a session gets an earlier answer, marked `degraded`;
 - otherwise the reply is 503 with `Retry-After`.
 
-The README section "Model fallback and honest degradation" explains how this works and gives the first live runs with `MODEL_FAULTS`. The tests in `tests/test_service_fallback.py` run the real client over every pair of the two models' outcomes, on both routes, and none gives a 500. Those outcomes are HTTP statuses, timeouts and httpx network errors. The benchmark found an error that is none of these, so a 500 is still possible ([failure 1](#1-t16-a-tls-error-is-not-treated-as-a-network-error)).
+The README section "Model fallback and honest degradation" explains how this works and gives the first live runs with `MODEL_FAULTS`. The tests in `tests/test_service_fallback.py` run the real client over every pair of the two models' outcomes, on both routes, and none gives a 500. The outcomes are HTTP statuses, timeouts and, since S4-26, a raw TLS error. The benchmark found that error, and it was a 500 before the fix ([failure 1](#1-t16-a-tls-error-is-not-treated-as-a-network-error)).
 
 The fallback model's quality on the stage 3 task set is reported, not gated (`make eval-agent RUNS=1 MODEL=gpt-6-luna`, [evals/results/agent/fallback.md](evals/results/agent/fallback.md)). It is compared with the main model's run [20261130T104629Z](evals/results/agent/runs/20261130T104629Z) (the runs table of the [stage 3 report](docs/reports/stage-3.md#metrics-on-the-task-set)). That run reranked 30 candidates, like the fallback run. After S4-21, the main model scored 76/90 ([Evals on the final version](#evals-on-the-final-version)).
 
@@ -324,8 +324,13 @@ The four failures below come from the stage 4 runs: the final benchmark, the met
   - the call was not retried;
   - the fallback client did not switch, because the error is not a `ModelCallError`;
   - the route's last handler answered `internal_error`. On `/v1/ask` that is a 500 with the error envelope.
-- **Why the tests missed it.** The fault matrix injects HTTP statuses, timeouts and httpx errors. None of them raises an exception from outside httpx.
-- **Fix.** S4-26: a TLS or socket error from the transport counts as a network error in both clients, and the fault matrix gets one.
+- **Why the tests missed it.** The fault matrix injected HTTP statuses, timeouts and httpx errors. None of them raised an exception from outside httpx.
+- **Fixed in S4-26.** In both model clients, a raw `OSError` from the transport now counts as a network error. An `ssl.SSLError` is one. Such an error is retried, then marked transient, so the fallback switches. After streamed tokens it stays final, as before.
+  - A new fault, `MODEL_FAULTS=tls`, raises one under the real client.
+  - The fallback matrix has it on both sides, now 84 cases ([`test_no_combination_of_model_failures_is_a_500`](tests/test_service_fallback.py)). Before the fix, 18 of those 84 cases failed.
+  - An `OSError` from our own token callback is not taken for the network ([`test_an_os_error_of_the_token_callback_is_not_taken_for_the_network`](tests/test_model_faults.py)).
+  - A live run with `MODEL_FAULTS=tls` was answered by the fallback on both routes (README, "Model fallback and honest degradation").
+  - The benchmark numbers in this report were measured before the fix.
 
 ### 2. Twenty clients at once: every search waits for one retriever
 - **What happened.** In the 20-at-once phase:
@@ -379,10 +384,9 @@ The four failures below come from the stage 4 runs: the final benchmark, the met
 - **Fallback quality.** It comes from one run of 30 tasks.
 
 ## What to improve next
-1. **Network errors (S4-26).** Treat TLS and socket errors as network errors, so that they are retried and switch to the fallback (failure 1).
-2. **Search under load.** An admission limit and cancellable search work (failure 2). Measure it with the 20-at-once phase of `make bench`.
-3. **Cost.** Prompt caching of the fixed prefix (the tools and the system prompt) is estimated at up to −41.7 % of the cost per 1000 requests (the optimization plan). It needs a live check of the cache prices first.
-4. **Latency.** A long-lived MCP server per process, estimated at −0.53 s per request.
-5. **A refusal status in the agent's answer**, so that the "not in documents" metric counts what the agent means (failure 3).
-6. **Injection.** Normalize encodings before the rules run, then measure a classifier on new cases (failure 4).
-7. **The agent gate in CI** (stretch). It is not in CI yet.
+1. **Search under load.** An admission limit and cancellable search work (failure 2). Measure it with the 20-at-once phase of `make bench`.
+2. **Cost.** Prompt caching of the fixed prefix (the tools and the system prompt) is estimated at up to −41.7 % of the cost per 1000 requests (the optimization plan). It needs a live check of the cache prices first.
+3. **Latency.** A long-lived MCP server per process, estimated at −0.53 s per request.
+4. **A refusal status in the agent's answer**, so that the "not in documents" metric counts what the agent means (failure 3).
+5. **Injection.** Normalize encodings before the rules run, then measure a classifier on new cases (failure 4).
+6. **The agent gate in CI** (stretch). It is not in CI yet.
