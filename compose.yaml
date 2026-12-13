@@ -5,8 +5,11 @@
 #   redis   sessions, memory, pending actions, cache, rate limits, budgets, the job queue
 #   api     the FastAPI service on http://127.0.0.1:8000
 #   worker  answers background jobs (decision 35)
-#   prometheus  scrapes the metrics of the api and the worker (S4-17, decision 36)
-# Only the API port and the Prometheus UI are published, on the loopback address.
+#   prometheus  scrapes the metrics of the api and the worker (S4-17, decision 36) and evaluates
+#               the alert rules (S4-18, monitoring/alerts.yml)
+#   alertmanager  groups the firing alerts and posts them to the alert-receiver (S4-18)
+#   alert-receiver  the local webhook receiver: one JSON line per alert in its log (S4-18)
+# Only the API port and the Prometheus and Alertmanager UIs are published, on the loopback address.
 
 x-app: &app
   build: .
@@ -98,12 +101,38 @@ services:
       - --storage.tsdb.path=/prometheus
     volumes:
       - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
       - prometheus-data:/prometheus
     ports:
       - "127.0.0.1:9090:9090"
     depends_on:
       - api
       - worker
+      - alertmanager
+    restart: unless-stopped
+
+  alertmanager:
+    image: prom/alertmanager:v0.35.1  # the current release on 2026-12-13
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+      - --storage.path=/alertmanager
+    volumes:
+      - ./monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - alertmanager-data:/alertmanager
+    ports:
+      - "127.0.0.1:9093:9093"
+    depends_on:
+      - alert-receiver
+    restart: unless-stopped
+
+  alert-receiver:
+    <<: *app
+    command: ["python", "-m", "factory_docs.alert_receiver"]
+    environment:
+      ALERT_RECEIVER_HOST: 0.0.0.0  # reachable on the compose network only, not published
+    init: true  # stops at once on SIGTERM
+    volumes:
+      - alerts:/app/results/alerts
     restart: unless-stopped
 
 volumes:
@@ -114,3 +143,5 @@ volumes:
   qdrant-data:
   redis-data:
   prometheus-data:
+  alertmanager-data:
+  alerts:

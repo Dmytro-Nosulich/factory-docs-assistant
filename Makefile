@@ -1,4 +1,4 @@
-.PHONY: run up load-index serve worker redis trace-spans api-key eval-guardrails api-task run-agent run-rag model-info tool-smoke tool agent memory feedback registry mcp-server mcp-call samples cost eval judge eval-gate answer-errors report-summary calibration-answers calibrate-judge run-extraction repair texts parse clean-corpus ingest compare-embeddings compare-rerankers index search ask retrieval-gold-check dev-questions-check test-set-check agent-tasks-check eval-agent agent-gate agent-errors agent-samples eval-retrieval eval-refusal section-labels golden-check extract-one metrics comparison errors test lint format
+.PHONY: run up load-index serve worker redis trace-spans test-alerts alert-receiver api-key eval-guardrails api-task run-agent run-rag model-info tool-smoke tool agent memory feedback registry mcp-server mcp-call samples cost eval judge eval-gate answer-errors report-summary calibration-answers calibrate-judge run-extraction repair texts parse clean-corpus ingest compare-embeddings compare-rerankers index search ask retrieval-gold-check dev-questions-check test-set-check agent-tasks-check eval-agent agent-gate agent-errors agent-samples eval-retrieval eval-refusal section-labels golden-check extract-one metrics comparison errors test lint format
 
 # Stage 4 one-command run: the service pipeline, added in S4-22. Until then it only points to the
 # earlier stages' runs (S4-01).
@@ -36,6 +36,16 @@ serve:
 # the queue.
 worker:
 	uv run python -m factory_docs.worker
+
+# Unit tests of the alert rules (S4-18): monitoring/alerts.test.yml through promtool, in the
+# Prometheus image that compose runs, as the CI docker job does. Free; needs Docker running.
+test-alerts:
+	docker run --rm -v "$(CURDIR)/monitoring:/m:ro" -w /m --entrypoint promtool prom/prometheus:v3.17.0 test rules alerts.test.yml
+
+# The local alert receiver on the host (S4-18): Alertmanager's webhook target, one JSON line per
+# alert on stdout and the payloads in results/alerts/alerts.jsonl. `make up` runs it in compose.
+alert-receiver:
+	uv run python -m factory_docs.alert_receiver
 
 # A local Redis for `make serve` and `make worker` on the host (S4-07): a throwaway container on
 # port 6379, removed when stopped (`docker stop factory-redis`). Needs Docker running. `make up`

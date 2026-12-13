@@ -22,7 +22,7 @@ Each stage builds on the one before. The stage 3 agent uses the stage 2 search a
 2. Make an API key for the service: `docker compose run --rm --no-deps api python scripts/api_key.py --name demo`. Put the line it prints into `API_KEYS` in `.env`. `config.toml` `[api.keys.demo]` gives the key its access groups and limits.
 3. `docker compose up` (or `make up`). The API is on http://127.0.0.1:8000.
 
-`compose.yaml` starts five containers from one image, plus Prometheus:
+`compose.yaml` starts eight containers. `init`, `api`, `worker` and `alert-receiver` run from the project's image:
 
 | Container | What it does |
 |---|---|
@@ -31,9 +31,11 @@ Each stage builds on the one before. The stage 3 agent uses the stage 2 search a
 | `redis` | Sessions, memory, pending tickets, the cache, the limits, the budgets and the job queue. It saves to disk, so jobs survive a restart. |
 | `api` | The FastAPI service. It starts only after `init` succeeds and Redis answers. |
 | `worker` | Answers background jobs, next to the API. |
-| `prometheus` | Scrapes the metrics of the API and the worker every 15 s (see "Metrics" below). Its UI is on http://127.0.0.1:9090. It gets no keys. |
+| `prometheus` | Scrapes the metrics of the API and the worker every 15 s (see "Metrics" below) and checks the alert rule. Its UI is on http://127.0.0.1:9090. It gets no keys. |
+| `alertmanager` | Gets the firing alerts from Prometheus and posts them to `alert-receiver` (see "Alert" below). Its UI is on http://127.0.0.1:9093. It gets no keys. |
+| `alert-receiver` | A small local webhook that writes one JSON line per alert to its log. It gets no keys. |
 
-The first start takes longer: `init` embeds every chunk on the CPU and downloads two models (about 1.8 GB) into a volume. On an M4 Pro Mac (Docker Desktop, 2026-12-11) the first `docker compose up` took 18 min, almost all of it embedding the 4223 chunks of the two collections (9 and 7.5 min). Later starts reuse the volumes and are ready in about 20 s. The image is 716 MB (170 MB compressed). It runs as a non-root user and holds no secrets: `.env` stays on your machine and goes only to `api` and `worker`, when they start. Only port 8000 (the API) and port 9090 (the Prometheus UI) are published, and only on 127.0.0.1.
+The first start takes longer: `init` embeds every chunk on the CPU and downloads two models (about 1.8 GB) into a volume. On an M4 Pro Mac (Docker Desktop, 2026-12-11) the first `docker compose up` took 18 min, almost all of it embedding the 4223 chunks of the two collections (9 and 7.5 min). Later starts reuse the volumes and are ready in about 20 s. The image is 716 MB (170 MB compressed). It runs as a non-root user and holds no secrets: `.env` stays on your machine and goes only to `api` and `worker`, when they start. Only port 8000 (the API), port 9090 (the Prometheus UI) and port 9093 (the Alertmanager UI) are published, and only on 127.0.0.1.
 
 **Without Docker** (for development):
 1. Make a key with `make api-key NAME=demo`, and put the line it prints into `API_KEYS` in `.env`.
@@ -249,7 +251,7 @@ The stage 3 limits hold through the API too:
 The processes have only what they need:
 - the image runs as a non-root user ([`test_the_image_runs_as_a_non_root_user`](tests/test_docker.py));
 - `.env` reaches only `api` and `worker`, at start, so `init`, `qdrant` and `redis` get no keys ([`test_secrets_reach_only_api_and_worker_at_run_time`](tests/test_docker.py));
-- only the API port and the Prometheus UI are published, on 127.0.0.1; the worker's metrics port stays on the compose network ([`test_only_the_api_and_prometheus_ports_are_published_on_loopback`](tests/test_docker.py));
+- only the API port and the Prometheus and Alertmanager UIs are published, on 127.0.0.1; the worker's metrics port and the alert receiver stay on the compose network ([`test_only_the_api_and_the_monitoring_uis_are_published_on_loopback`](tests/test_docker.py));
 - `/metrics` needs no key, so Prometheus can scrape it. It holds key names, counts, times and spend, never user text, a mask, a trace ID or a secret ([`test_the_scrape_holds_no_question_mask_trace_id_or_secret`](tests/test_service_metrics.py));
 - the MCP server gets no OpenRouter key ([`test_the_server_process_does_not_get_the_api_key`](tests/test_mcp_client.py)).
 
@@ -390,6 +392,22 @@ Things to know when reading them:
 - **Labels are bounded.** A route is counted by its template (`/v1/jobs/{job_id}`), never with an ID in it. Keys and models are names from `config.toml`, and an unknown model name is counted as `other`. No label holds a trace ID or user text.
 
 Without Docker, `curl http://127.0.0.1:8000/metrics` shows the same text, and `make worker` serves its metrics on http://127.0.0.1:9101/metrics.
+
+**Alert: the primary model is failing.** There is one alert rule, `PrimaryModelFailing` (`monitoring/alerts.yml`, decision 36). It fires when over 20 % of the model calls of the last 5 minutes failed on the main model or went to the fallback model, the window holds at least 5 calls, and this lasts 1 minute.
+- A failed call ended with 402 (out of credit), 429, a 5xx or no response, after the client's retries.
+- Calls the fallback model answered count too. While the breaker is open the main model is not called at all, so only these calls show the outage.
+- A cancelled call (the client left) counts on neither side.
+- The 20 % comes from the roadmap. The 5-call floor, which stops one failed call at a quiet hour from paging, and the 1 minute are untuned defaults. Exact rules: `docs/METRICS.md`.
+
+**Who receives it.** The service's on-call owner. Prometheus checks the rule every 15 s and sends a firing alert to Alertmanager (http://127.0.0.1:9093). Alertmanager posts it to `alert-receiver`, a small local webhook (`src/factory_docs/alert_receiver.py`). It writes one JSON line per alert, `firing` and later `resolved`, to its log: `docker compose logs alert-receiver`. In a real deployment the receiver would be a pager or a chat channel. Here nothing leaves the machine.
+
+**What to do.** First find the status that dominates, in Prometheus (http://127.0.0.1:9090): `sum by (outcome) (increase(fd_model_calls_total{role="primary"}[5m]))`.
+- `402`: out of credit, or the OpenRouter key reached its limit. Both models use the same key, and a 402 does not switch to the fallback, so requests get 503 `model_unavailable`. Top up the credit or raise the key's limit on OpenRouter. This one is urgent.
+- `429`: the provider is limiting our requests, and the fallback answers meanwhile. Look at the traffic per key: `sum by (key) (rate(fd_http_requests_total[5m]))`. A runaway client can be slowed with `requests_per_minute` in its `[api.keys.<name>]`.
+- `5xx` or `no_response`: the provider has an outage or is too slow, and the fallback answers meanwhile. Check the provider's status page. Watch `fd_api_errors_total{code="model_unavailable"}`: if it grows, the fallback is failing too, and users get degraded answers or 503.
+- Then follow one request. The API log has a `model fallback` WARNING line with its `trace_id`, and `make trace-spans TRACE=<id>` (or `GET /v1/traces/{id}`) shows each model attempt with its status.
+
+The alert ends when the share falls back under 20 %. Alertmanager then posts `resolved`; with a 5-minute window, that is up to about 5 minutes after the last failure. `make test-alerts` runs the rule's unit tests (`monitoring/alerts.test.yml`) with promtool, in the Prometheus image that compose runs, and CI runs them too. The alert fires on 503, 402, 429 and fallback-only traffic, and stays quiet at 10 %, under 5 calls, on cancelled calls and over a restart.
 
 Most of the code was written with a coding agent (Claude Code). [REFLECTION.md](REFLECTION.md) describes how it was used and how its code was checked. Its instructions are in this repo, in `.claude/CLAUDE.md` and `.claude/docs/`.
 

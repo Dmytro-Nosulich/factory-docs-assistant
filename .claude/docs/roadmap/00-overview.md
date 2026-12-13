@@ -181,7 +181,15 @@ S4-17 (metrics for the four signals) done 2026-12-13:
 - Live: both targets up, the fallback and every first event counted ($0.0228). The proxy missed both live "not in documents" answers (they cited the record that lacks the value).
 - `make test` (2649) and `make lint` pass.
 
-Next: S4-18 (actionable alert).
+S4-18 (actionable alert) done 2026-12-13:
+- One rule, `PrimaryModelFailing` (`monitoring/alerts.yml`): over 20 % of the model calls of 5 minutes failed on the primary or went to the fallback, with at least 5 calls, for 1 minute. Fallback calls count because the breaker hides an outage from the primary's own counts.
+- Prometheus sends it to Alertmanager (v0.35.1, UI on 127.0.0.1:9093), which posts to `alert-receiver`, our standard-library webhook that logs one JSON line per alert (firing and resolved). Compose has eight services.
+- `make test-alerts`: 9 promtool tests (fires on 503, 402, 429 and breaker-only traffic; quiet otherwise). The 402 test found that a sum over no series made the share empty, fixed with `or vector(0)`. CI runs them, plus `amtool check-config`.
+- The README says who receives the alert and what to do for each status.
+- `make test` (2671) and `make lint` pass.
+- First live run ($0.0247): with `MODEL_FAULTS=503` the alert fired after 8 questions, and the receiver logged it 10 s later. The window held 3 primary calls and 25 fallback calls, so a primary-errors-only rule would have stayed quiet. After the fault was removed, the receiver logged `resolved`. Saved in `monitoring/first_run/`.
+
+Next: S4-19 (layer diagram).
 
 ## Stage 3 history (2026-12-01)
 Stage 3 is SUBMITTED (S3-19, 2026-12-01). The assignment (Homework 3, "Agent System", 40 points; deadline 02.12 at 23:59, checkpoint already passed) was read in Chrome and summarized in `course-materials/Stage3/homework-3-summary.md`.

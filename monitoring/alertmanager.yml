@@ -1,0 +1,18 @@
+# Alertmanager for the stage 4 service (S4-18, decision 36). Prometheus sends it the firing alerts
+# of alerts.yml; it groups them and posts each group to the local webhook receiver
+# (factory_docs.alert_receiver, the `alert-receiver` container), which writes one JSON line per
+# alert to its log: `docker compose logs alert-receiver`. In a real deployment the receiver
+# would be a pager or a chat channel; here nothing leaves the machine. UI: http://127.0.0.1:9093
+
+route:
+  receiver: local-log
+  group_by: [alertname]
+  group_wait: 10s       # the first notification of a new group
+  group_interval: 1m    # a change in a group that was already sent (a resolved alert)
+  repeat_interval: 1h   # the same firing alert again
+
+receivers:
+  - name: local-log
+    webhook_configs:
+      - url: http://alert-receiver:9095/alerts
+        send_resolved: true  # also post when the alert stops firing

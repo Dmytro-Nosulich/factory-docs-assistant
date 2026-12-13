@@ -1,0 +1,41 @@
+# Alert rules for the stage 4 service (S4-18, decision 36). Prometheus loads this file
+# (prometheus.yml `rule_files`) and sends a firing alert to Alertmanager, which posts it to the
+# local receiver log (alertmanager.yml). Tests: alerts.test.yml (`make test-alerts`, promtool).
+# What to do when it fires: README, the paragraph "Alert: the primary model is failing".
+
+groups:
+  - name: model
+    rules:
+      # The primary model is failing: over 20 % of the model calls of the last 5 minutes failed on
+      # the primary model or went to the fallback model, with at least 5 calls in the window.
+      #   failing  a primary call that ended with an HTTP status (402 credit, 429, 5xx...) or no
+      #            response, after the client's retries (fd_model_calls_total, one per call)
+      #   falling back  every call answered by the fallback model: after a primary failure the
+      #            rest of the request stays there, and while the breaker is open the primary is
+      #            not called at all, so only these calls show the outage
+      #   cancelled  a client disconnect, counted on neither side
+      # The floor of 5 calls keeps one failed call at a quiet hour from paging; `for: 1m` keeps a
+      # single evaluation from paging. Both are untuned defaults (S4-18).
+      # `or vector(0)`: a sum over no series is empty, not 0, and empty + x is empty. With no
+      # fallback model configured there are no fallback series, and without it the rule could
+      # not fire (found by the 402 test, which feeds none; S4-18).
+      - alert: PrimaryModelFailing
+        expr: |
+          (
+              (sum(increase(fd_model_calls_total{role="primary", outcome!~"ok|cancelled"}[5m])) or vector(0))
+            + (sum(increase(fd_model_calls_total{role="fallback", outcome!="cancelled"}[5m])) or vector(0))
+          )
+          / sum(increase(fd_model_calls_total{outcome!="cancelled"}[5m])) > 0.2
+          and sum(increase(fd_model_calls_total{outcome!="cancelled"}[5m])) >= 5
+        for: 1m
+        labels:
+          severity: page
+        annotations:
+          summary: The primary model is failing or replaced by the fallback
+          description: >-
+            {{ $value | humanizePercentage }} of the model calls of the last 5 minutes failed on
+            the primary model or went to the fallback. First look at which status dominates:
+            sum by (outcome) (increase(fd_model_calls_total{role="primary"}[5m])).
+            402 is credit (no fallback covers it), 429 a provider rate limit, 5xx or
+            no_response a provider outage.
+          runbook: 'README.md, "Alert: the primary model is failing"'

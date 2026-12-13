@@ -240,6 +240,9 @@ results/agent/
 # Stage 4 service logs and smoke calls (S4-03); stage 4 spending (decision 42)
 results/service/
 
+# The local alert receiver's log when run on the host (S4-18); in compose it is a volume
+results/alerts/
+
 # Agent memory: the long-term store and the session files (S3-11)
 results/memory/
 

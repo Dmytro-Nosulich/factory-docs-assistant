@@ -6,7 +6,8 @@
 # guard does not see CI spending, only the key's own OpenRouter limit does (docs/ISSUES.md I-012).
 # The `docker` job (S4-11) builds the service image next to it and boots the API from it; it
 # needs no secrets and makes no model call. S4-17: it also checks the Prometheus config with
-# promtool and that the booted API serves /metrics.
+# promtool and that the booted API serves /metrics. S4-18: it runs the alert rules' unit tests
+# (promtool test rules) and checks the Alertmanager config with amtool.
 name: evals
 
 on:
@@ -132,10 +133,16 @@ jobs:
           cp .env.example .env
           docker compose config --quiet
 
-      - name: Check the Prometheus config
+      # The scrape config with the alert rules it loads, the rules' unit tests (S4-18: the alert
+      # must fire on a failing primary model and stay quiet otherwise), and the Alertmanager config
+      - name: Check the Prometheus and Alertmanager configs and test the alert rules
         run: |
           docker run --rm -v "$PWD/monitoring:/m:ro" --entrypoint promtool \
             prom/prometheus:v3.17.0 check config /m/prometheus.yml
+          docker run --rm -v "$PWD/monitoring:/m:ro" -w /m --entrypoint promtool \
+            prom/prometheus:v3.17.0 test rules alerts.test.yml
+          docker run --rm -v "$PWD/monitoring:/m:ro" --entrypoint amtool \
+            prom/alertmanager:v0.35.1 check-config /m/alertmanager.yml
 
       # The API alone, with no Redis and no index server: it must start, answer /healthz, say in
       # /readyz what is missing, and serve /metrics with Redis reported down (S4-17). The model

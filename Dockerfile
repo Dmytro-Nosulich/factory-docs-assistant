@@ -36,7 +36,7 @@ COPY data ./data
 COPY results/runs ./results/runs
 
 # Mount points of the compose volumes, owned by `app`, so a new named volume starts writable.
-RUN mkdir -p data/index/qdrant data/registry results/service .cache/fastembed \
+RUN mkdir -p data/index/qdrant data/registry results/service results/alerts .cache/fastembed \
     && chown -R app:app data/index data/registry results .cache
 
 USER app

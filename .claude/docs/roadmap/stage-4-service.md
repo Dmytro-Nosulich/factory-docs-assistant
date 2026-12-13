@@ -699,7 +699,33 @@ Decisions 31-43 are in `docs/PROJECT.md`. The user chose 32, 34, 35, 36 and 37 o
       - saturation (requests in flight, queue length, rate-limit hits, budget used);
     - Prometheus in compose.
   - Done when: a test scrapes `/metrics` after scripted requests and finds each signal, and the Prometheus UI shows the targets up.
-- [ ] **S4-18 Actionable alert** (Both).
+- [x] **S4-18 Actionable alert** (Both). DONE 2026-12-13.
+  - Plan approved by the user as proposed (2026-12-13), with the untuned defaults `for: 1m` and a floor of 5 calls in the window.
+  - Code and config:
+    - `monitoring/alerts.yml`: `PrimaryModelFailing`. It fires when over 20 % of the model calls of 5 minutes (`fd_model_calls_total`, API and worker summed) failed on the primary (any outcome but `ok` and `cancelled`) or were made by the fallback, with at least 5 calls, for 1 minute. `severity: page`; the description carries the share and the first query to run;
+    - fallback calls count because the breaker skips the primary: then only they show the outage;
+    - each term of the numerator is `or vector(0)`: a sum over no series is empty, and empty + x is empty. The 402 promtool test (no fallback series) found this, before anything ran live;
+    - `monitoring/alertmanager.yml`: one route to the `local-log` webhook, `group_wait` 10 s, `group_interval` 1 m, `send_resolved`;
+    - `factory_docs.alert_receiver` (standard library `http.server`): `POST /alerts` writes one JSON line per alert to stdout (the alert's own fields only) and the payload to `ALERT_LOG`. 404, 405, 411, 413 (checked before reading) and 400 otherwise;
+    - compose: `alertmanager` (v0.35.1, the release of 2026-11-24; UI on 127.0.0.1:9093) and `alert-receiver` (our image, no keys, not published), so eight services. Prometheus loads the rule file, which sits next to its config in the repo and in the container;
+    - `make test-alerts` (promtool in the pinned Prometheus image) and `make alert-receiver` (on the host);
+    - CI docker job: `promtool check config` (now with the rule file), `promtool test rules`, `amtool check-config`;
+    - README: the paragraph "Alert: the primary model is failing" (condition, who receives it, what to do by status, how it ends), the services table and the threat-model port line. `docs/METRICS.md` has the exact rule.
+  - Tests:
+    - `monitoring/alerts.test.yml`, 9 promtool tests: fires on 503 (pending at 1m, firing at 2m, exact labels and annotations), 402 with no fallback series, 429 across the API and the worker, and breaker-only fallback calls; quiet on healthy traffic, at 10 %, under 5 calls, on cancelled calls and over a counter reset;
+    - deliberate break: with `> 0.9`, the 40 %, 25 % and 50 % cases fail (the 100 % case still fires, as it should);
+    - `tests/test_alert_receiver.py` (14): firing and resolved lines, the payload log, only the alert fields printed, 400/404/405/411/413 writing nothing, the environment settings;
+    - `tests/test_alerts.py` (6): the rule reads only registered metrics, outcomes and roles the service exports and creates at 0, the `or vector(0)` terms, the threshold, window, floor and wait, and the README naming the alert;
+    - `tests/test_docker.py`: eight services, the published ports, no keys for the monitoring containers, the rule file and the Alertmanager and receiver wiring, the images that CI checks are the ones compose runs;
+    - `make test` (2671) and `make lint` pass.
+  - First live run (2026-12-13; `monitoring/first_run/`; $0.0247 of service requests, 12 answers; the S4-17 volumes, a throwaway key and `MODEL_FAULTS=503` through a compose override in the scratchpad, `.env` unchanged). All went as planned:
+    - targets up, the rule loaded and `inactive`, Alertmanager discovered;
+    - 8 different questions, each in its own session (no cache): all 200 from gpt-6-luna. Pending at 14:35:38 UTC, firing at 14:36:38, and the receiver logged `firing` at 14:36:48 (value 100 %);
+    - **seen live:** the window held 3 primary calls (all 503) and 25 fallback calls. A rule on primary errors alone would have read 11 % and stayed quiet, because the breaker hides the outage from the primary's own counts;
+    - the runbook's first query showed only `503`, and the api log had 8 `model fallback` lines with trace IDs (3 `primary_failed`, as the 30 s breaker closed in between, and 5 `breaker_open`);
+    - the api restarted without the fault: 4 answers from Haiku 5.5, and the alert stayed firing while the 503s were in the window;
+    - the alert ended at 14:42:23, as the last fallback call left the window, and the receiver logged `resolved` at 14:42:49. Its description says 37.55 %, the last firing value: a resolved alert keeps the annotations of its last firing evaluation;
+    - the stage 4 guard grew from $0.0228 to $0.0475, the 12 answers' cost.
   - Work:
     - one rule, proposed as "primary model failing": over 20 % of model calls failing or falling back in 5 minutes. It covers 402 (credit), 429 and 5xx;
     - Alertmanager sends to a local webhook receiver log;

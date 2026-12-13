@@ -3,11 +3,20 @@
 #   api     GET /metrics of the FastAPI service: requests, answers, stages, model calls, errors,
 #           and, read from Redis at each scrape, the job queue, the budgets and the rate windows
 #   worker  the background job worker's own counters (a separate process, its own port)
-# Metric names and labels: README "Metrics". S4-18 adds the alert rules and Alertmanager here.
+# Metric names and labels: README "Metrics". The alert rules are in alerts.yml (S4-18); a
+# firing alert goes to Alertmanager, which posts it to the local receiver log (alertmanager.yml).
 
 global:
   scrape_interval: 15s
   evaluation_interval: 15s
+
+rule_files:
+  - alerts.yml  # resolved next to this file, so the same path works in compose and in CI
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["alertmanager:9093"]
 
 scrape_configs:
   - job_name: api
