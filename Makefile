@@ -1,4 +1,4 @@
-.PHONY: run up load-index serve worker redis trace-spans test-alerts alert-receiver api-key eval-guardrails api-task run-agent run-rag model-info tool-smoke tool agent memory feedback registry mcp-server mcp-call samples cost eval judge eval-gate answer-errors report-summary calibration-answers calibrate-judge run-extraction repair texts parse clean-corpus ingest compare-embeddings compare-rerankers index search ask retrieval-gold-check dev-questions-check test-set-check agent-tasks-check eval-agent agent-gate agent-errors agent-samples eval-retrieval eval-refusal section-labels golden-check extract-one metrics comparison errors test lint format
+.PHONY: run up load-index serve worker redis bench trace-spans test-alerts alert-receiver api-key eval-guardrails api-task run-agent run-rag model-info tool-smoke tool agent memory feedback registry mcp-server mcp-call samples cost eval judge eval-gate answer-errors report-summary calibration-answers calibrate-judge run-extraction repair texts parse clean-corpus ingest compare-embeddings compare-rerankers index search ask retrieval-gold-check dev-questions-check test-set-check agent-tasks-check eval-agent agent-gate agent-errors agent-samples eval-retrieval eval-refusal section-labels golden-check extract-one metrics comparison errors test lint format
 
 # Stage 4 one-command run: the service pipeline, added in S4-22. Until then it only points to the
 # earlier stages' runs (S4-01).
@@ -52,6 +52,17 @@ alert-receiver:
 # has its own Redis (S4-11).
 redis:
 	docker run -d --rm --name factory-redis -p 127.0.0.1:6379:6379 redis:7-alpine
+
+# Benchmark of the running service (S4-20; scripts/bench.py, evals/bench.py); paid, about
+# $0.3-0.7 and 20-25 min for the default 93 requests, under the stage 4 guard. Start the service
+# first (`make up`), then restart the API so the first request is cold (`docker compose restart
+# api`; WARM_OK=1 skips the cold request). The key: API_KEY, else the `bench` entry of API_KEYS
+# in .env (`make api-key NAME=bench`). Writes evals/results/bench/<UTC time>.json and the
+# Benchmark and Cost sections of REPORT.md. `make bench REPORT=1 [RUN=<file>]` rebuilds those
+# sections from a saved run (free, no request).
+# make bench [RUNS=3] [CONCURRENCY=20] [API_URL=http://127.0.0.1:8000] [WARM_OK=1]
+bench:
+	PYTHONPATH=. uv run python scripts/bench.py $(if $(REPORT),--report $(if $(RUN),--run $(RUN)),$(if $(RUNS),--runs $(RUNS)) $(if $(CONCURRENCY),--concurrency $(CONCURRENCY)) $(if $(API_URL),--url $(API_URL)) $(if $(WARM_OK),--warm-ok))
 
 # The spans of a saved service trace as a waterfall (S4-16): make trace-spans TRACE=<trace id or
 # file>. The trace ID is the reply's X-Trace-Id. Free, no model call.

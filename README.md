@@ -539,6 +539,8 @@ Things to know when reading them:
 
 Without Docker, `curl http://127.0.0.1:8000/metrics` shows the same text, and `make worker` serves its metrics on http://127.0.0.1:9101/metrics.
 
+**Benchmark.** `make bench` sends the 24 test-set questions to the running service over the stream route: one cold request, 3 runs one at a time, then 20 clients at once. It times each request on the client, reads the stages from each trace, and writes `evals/results/bench/<run>.json` and the Benchmark and Cost sections of [REPORT.md](REPORT.md) (paid, about $0.3-0.7; rules in `docs/METRICS.md`).
+
 **Alert: the primary model is failing.** There is one alert rule, `PrimaryModelFailing` (`monitoring/alerts.yml`, decision 36). It fires when over 20 % of the model calls of the last 5 minutes failed on the main model or went to the fallback model, the window holds at least 5 calls, and this lasts 1 minute.
 - A failed call ended with 402 (out of credit), 429, a 5xx or no response, after the client's retries.
 - Calls the fallback model answered count too. While the breaker is open the main model is not called at all, so only these calls show the outage.

@@ -415,6 +415,14 @@ groups = ["public", "ehs"]
 requests_per_minute = 20
 daily_usd = 0.5
 
+# S4-20: the key `make bench` uses (its secret: API_KEYS in .env, or API_KEY in the environment).
+# 20 clients at once plus the sequential requests of the same minute fit in 60; a full benchmark
+# is at most about 100 requests of at most [agent] max_usd each. Starting values, untuned.
+[api.keys.bench]
+groups = ["public"]
+requests_per_minute = 60
+daily_usd = 2.0
+
 # Background jobs (S4-10, decision 35): `POST /v1/jobs` queues a batch of questions in Redis, and
 # a worker (`make worker`) answers them. A job of N questions takes N rate slots when it is
 # submitted. A worker refreshes its heartbeat every heartbeat_s; when it has been silent for
@@ -451,3 +459,18 @@ stale_ttl_s = 604800       # 7 days
 worker_host = "127.0.0.1"
 worker_port = 9101
 redis_timeout_s = 1.0
+
+# Benchmark (S4-20; `make bench`, evals/bench.py). Sends the questions of `queries` (IDs of the
+# stage 2 test set) to the running service over the SSE route: one cold request, `runs` runs one
+# at a time, then `concurrency` clients at once, each request in a new session so the answer
+# cache is skipped. key: the [api.keys] name it uses. request_timeout_s: how long the client
+# waits for one answer (above [agent] request_timeout_s, so the agent's own limit shows first).
+# trace_wait_s: how long it waits for a finished request's spans to be written into its trace.
+# Starting values, untuned.
+[bench]
+queries = "evals/bench_queries.toml"
+key = "bench"
+runs = 3
+concurrency = 20
+request_timeout_s = 600.0
+trace_wait_s = 5.0

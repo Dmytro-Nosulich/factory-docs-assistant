@@ -747,7 +747,30 @@ Decisions 31-43 are in `docs/PROJECT.md`. The user chose 32, 34, 35, 36 and 37 o
   - Done when: it renders on GitHub, and a test checks that the modules it names exist.
 
 ## Phase H: Course step 2, cost and latency
-- [ ] **S4-20 Benchmark** (Claude).
+- [x] **S4-20 Benchmark** (Claude). DONE 2026-12-13.
+  - User's choices (2026-12-13): the compose stack as the target; the 24 test-set questions; the cache skipped with a new session per request; embedding and rerank as CPU time only, with no price assumed. Proposed defaults approved with the plan: a `bench` API key (60 requests a minute, $2 a day) and `[bench]` in `config.toml`.
+  - Code:
+    - `evals/bench_queries.toml`: the IDs T01-T24, read from `evals/test_set.toml`;
+    - `evals/bench.py`: the SSE client, the stage breakdown from span self-time (`STAGE_GROUPS`), the summaries (nearest rank), the cost, and the REPORT.md sections;
+    - `scripts/bench.py` / `make bench`:
+      - preflight: the key, `/readyz`, a cold check (`fd_model_calls_total` all 0, else stop or `WARM_OK=1`), room in the guard at `[agent] max_usd` per request, and the listed prices from OpenRouter's public models list;
+      - the run: 1 cold request, 3 runs of 24 one at a time, then 20 at once;
+      - writes `evals/results/bench/<UTC time>.json`; `make bench REPORT=1` rebuilds REPORT.md with no request;
+    - `listed_models` / `listed_price` moved into `openrouter.py`, and `make model-info` uses them (same output);
+    - rules in `docs/METRICS.md` ("Benchmark (stage 4)"), one README paragraph.
+  - Tests: `tests/test_bench.py` (25), with the client against the real app over ASGI (scripted model, real in-memory retriever, fakeredis) and every summary counted by hand. A source scan checks that every span the code opens has a stage group. Deliberate break: dropping `search.fuse` from the map failed that test. `make test` (2707) and `make lint` pass.
+  - First live run (run `20261213T152341Z`, compose with the image rebuilt, a throwaway `bench` key through a compose override in the scratchpad, `.env` unchanged; $0.2612 under the stage 4 guard, 93 requests, about 22 min):
+    - all 93 answered, none fell back. The cold check passed, and the listed prices matched `config.toml` ($0.10 / $0.50 for both models);
+    - cold: e2e 13.81 s. Sequential (n = 72): e2e p50 15.85 s, p95 28.63 s, p99 31.98 s;
+    - by stage (sequential mean 16.43 s): rerank 12.22 s (74 %), the model 3.55 s (22 %, 2.22 calls per request), MCP start and stop 0.53 s (3 %), the rest under 0.1 s. All 72 traces add up to their e2e within 1 %;
+    - cost: $2.97 per 1000 requests; tokens x listed price also gives $2.97. 27,241 prompt tokens per request on average. Rerank: 3.39 h on 14 CPUs per 1000 requests; embedding: 60 s;
+    - **found:** the client's first token is often not the answer. The model writes a line before its tool calls, so the TTFT p50 is 1.20 s while the answer starts later. Added "answer token" (the start of the last model call plus its `ttft_s`, from the trace): p50 14.52 s, p99 31.18 s. It was computed from the saved spans, with no re-run;
+    - **found:** the 20 clients sent at once all got an answer (e2e p50 67 s, the last at 97 s), but 44 of their 47 corpus tool calls timed out at the 30 s tool timeout, 19 of them still waiting for the one retriever. So 17 of 20 answered with no search result. A wait that ends in a timeout leaves its `search.lock_wait` span open, so its time shows as the tool's own time (58 s mean), not as lock wait. The report counts the timeouts per phase and says so. This is the main S4-21 lead, next to the reranker;
+    - the run records commit 45455a7 with the S4-20 changes not yet committed.
+  - Noticed:
+    - the API container had exited before this task, because `.env` has no `API_KEYS` (S4-17/18 used override keys). It is stopped again after the run;
+    - the run file is 880 KB, because it keeps every span;
+    - a test that sends 22 requests was flaky, because the rate window follows the clock minute. Fixed with the quota tests' `Clock`.
   - Work:
     - `evals/bench_queries.toml`: at least 20 different queries taken from the stage 2 test and development sets (no new labels);
     - `make bench` against the running service over SSE;

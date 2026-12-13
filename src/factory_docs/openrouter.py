@@ -348,6 +348,26 @@ def check_status(r: httpx.Response) -> None:
     )
 
 
+def listed_models(settings: OpenRouterSettings, get: Callable = httpx.get) -> dict[str, dict]:
+    """Every model on OpenRouter's public `GET /models` (no key, no cost), by slug: its
+    supported parameters, context length and price (S3-02 `make model-info`; S4-20 records the
+    prices a benchmark was costed with)."""
+    response = get(f"{settings.base_url}/models", timeout=settings.timeout_s)
+    response.raise_for_status()
+    return {m["id"]: m for m in response.json()["data"]}
+
+
+def per_mtok(per_token: str | None) -> float | None:
+    """OpenRouter gives USD per token as a string; config.toml keeps USD per 1M tokens."""
+    return None if per_token is None else round(float(per_token) * 1_000_000, 6)
+
+
+def listed_price(entry: dict) -> tuple[float | None, float | None]:
+    """USD per 1M prompt and completion tokens of a `listed_models` entry."""
+    pricing = entry.get("pricing") or {}
+    return per_mtok(pricing.get("prompt")), per_mtok(pricing.get("completion"))
+
+
 def check_data(data: dict) -> dict:
     """OpenRouter can also report an error inside a 200 response, at the top or per choice."""
     choices = data.get("choices") or [{}]

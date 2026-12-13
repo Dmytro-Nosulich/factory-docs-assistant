@@ -229,3 +229,23 @@ Added 2026-12-13 (S4-18). Rule: `monitoring/alerts.yml`, alert `PrimaryModelFail
 - **Fires** when the share is over 0.2 and the window holds at least 5 calls, continuously for 1 minute (`for: 1m`), at Prometheus' 15 s evaluation. 0.2 is from the roadmap; the 5-call floor and the 1 minute are untuned defaults.
 - **Empty is not 0:** each term of the numerator is `or vector(0)`, so a role with no series (no fallback model configured) does not make the whole share empty.
 - **Known limits:** a process restart drops its counters to 0, which `increase()` reads as a reset, not as calls. A process that has not been scraped since its last calls (the 15 s scrape interval) loses those calls. The share mixes the API's and the worker's calls, so a batch job can fire it alone.
+
+## Benchmark (stage 4)
+Added 2026-12-13 (S4-20). Code: `evals/bench.py`; command: `make bench` (scripts/bench.py); runs: `evals/results/bench/<UTC time>.json`; tables: REPORT.md "Benchmark" and "Cost per 1000 requests".
+- **Questions:** the IDs in `evals/bench_queries.toml`, all 24 of the stage 2 test set (user's choice). They are read from `evals/test_set.toml`, nothing is scored, and nothing is tuned on them.
+- **Phases:**
+  - cold: the first question once, as the API process's first model call. Checked with `/metrics` before the run: every `fd_model_calls_total` series must be 0. A warm API stops the run, unless `WARM_OK=1`, which leaves the cold request out;
+  - sequential: every question, `[bench] runs` (3) times, one request at a time;
+  - concurrent: the first `[bench] concurrency` (20) questions sent at once.
+- **Cache:** each request is a new session, so the answer cache is skipped (`X-Cache: bypass`; user's choice). With no stored memory, the first turn of a session sends the same messages as a stateless request.
+- **Client times** (the `/v1/ask/stream` route, timed by the benchmark client):
+  - end to end (e2e): from sending the request to the `done` or `error` event;
+  - TTFT: to the first `token` event, the first text the user sees. A request that streamed no text has no TTFT, and the tables give how many did. The model may write a short line before its tool calls, so this can come long before the answer;
+  - answer token (from the trace): the start of the request's last `model.call` span plus its `ttft_s`, counted from the request's start on the server. It includes every tool call before the answer. None when the last call streamed no token;
+  - model-call TTFT: the `ttft_s` of each `model.call` span, measured by the service's model client (S4-03).
+- **Percentiles:** nearest rank (as in stage 1), over the answered requests of a phase. With fewer than 100 requests, p99 is the slowest one.
+- **Stages:** from each request's trace (`GET /v1/traces/{id}`). A span's self-time is its duration minus its children's. Self-times are summed per stage group (`STAGE_GROUPS`), and the trace's unaccounted time is a group of its own. Tools run one after another, so a request's groups add up to its end-to-end time. The report says for how many traces this holds within 1 % (at least 5 ms). A span name with no group is counted as "other spans" and named, and a test checks that every span the code opens has a group.
+- **Cost per 1000 requests:** 1000 x the mean `cost_usd` of the answered cold and sequential requests, as the service reported it (OpenRouter's cost, the fallback's calls included). Cross-check: the tokens of the `model.call` spans x the price OpenRouter's `GET /api/v1/models` lists on the run's day, saved in the run. The concurrent phase is left out, because its requests may stop on limits; the whole run's spend is given apart.
+- **Local parts:** the query embedding and the reranker run in the API process, so they cost $0 per call. Their time (`search.embed`, `search.rerank` totals) is given per 1000 requests, with the CPUs Docker gives the containers. No CPU price is assumed (user's choice). The LLM judge is not in the request path ($0 per request).
+- **Failures:** a request that ended without `done` (an HTTP error, an `error` event, a client timeout or a network error) is recorded with its status and code. It is counted in the tables and left out of the latency and cost figures.
+- **Known limits:** one machine and one run of each question per pass. Docker Desktop's VM shares the Mac's CPU with the client and the other containers. Provider latency changes during the day. A cold start also depends on what the OS still has cached.

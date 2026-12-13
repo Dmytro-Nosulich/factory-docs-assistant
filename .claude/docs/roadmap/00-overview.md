@@ -195,7 +195,17 @@ S4-19 (layer diagram) done 2026-12-13:
 - The user confirmed that it renders on GitHub.
 - `make test` (2682) and `make lint` pass.
 
-Next: S4-20 (benchmark).
+S4-20 (benchmark) done 2026-12-13:
+- `make bench` sends the 24 test-set questions to the running service over SSE: 1 cold request, 3 runs one at a time, then 20 at once, each in a new session (no cache). It writes `evals/results/bench/<run>.json` and the REPORT.md Benchmark and Cost sections (`REPORT=1` rebuilds them for free).
+- User's choices: the compose stack, the 24 test-set questions, a session per request, and CPU time only for the embedding and the rerank.
+- Live run `20261213T152341Z` ($0.26, 93 requests):
+  - sequential e2e p50 15.85 s, p99 31.98 s; the rerank takes 74 % of the time and the model 22 %;
+  - $2.97 per 1000 requests;
+  - the first answer token comes at p50 14.52 s, against 1.20 s for the first streamed text;
+  - with 20 at once, 44 of 47 corpus calls timed out behind the one retriever, so 17 of 20 answered with no search result.
+- `make test` (2707) and `make lint` pass.
+
+Next: S4-21 (optimization by 30 %).
 
 ## Stage 3 history (2026-12-01)
 Stage 3 is SUBMITTED (S3-19, 2026-12-01). The assignment (Homework 3, "Agent System", 40 points; deadline 02.12 at 23:59, checkpoint already passed) was read in Chrome and summarized in `course-materials/Stage3/homework-3-summary.md`.

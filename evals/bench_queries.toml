@@ -1,0 +1,16 @@
+# Benchmark questions (S4-20; `make bench`, evals/bench.py).
+#
+# IDs only: each one is a question of the stage 2 test set (evals/test_set.toml), read from there,
+# so this file adds no new questions and no labels. The 24 test-set questions are all here
+# (user's choice, 2026-12-13): 8 answerable, 5 similar-document traps, 5 outdated-version traps
+# and 6 unanswerable, in 9 languages, which is closer to real traffic than the development set
+# (12 of its 20 are unanswerable).
+#
+# The cold request is the first ID. Every run sends all of them in this order. The concurrent
+# phase sends the first [bench] concurrency of them at once. The benchmark measures time and
+# cost only: nothing is scored or tuned on these questions.
+ids = [
+  "T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08",
+  "T09", "T10", "T11", "T12", "T13", "T14", "T15", "T16",
+  "T17", "T18", "T19", "T20", "T21", "T22", "T23", "T24",
+]

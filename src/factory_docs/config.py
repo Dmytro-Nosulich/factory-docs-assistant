@@ -492,6 +492,22 @@ class MetricsSettings(Settings):
     redis_timeout_s: float = Field(gt=0)
 
 
+class BenchSettings(Settings):
+    """The benchmark of the running service (S4-20; evals/bench.py, `make bench`). queries: the
+    file of question IDs, from the repo root. key: the `[api.keys]` name it sends as (its secret
+    comes from `API_KEY` in the environment, else from `API_KEYS` in .env). runs: sequential runs
+    of every question after the cold request. concurrency: clients sending at once in the last
+    phase. request_timeout_s: the client's wait for one answer. trace_wait_s: the wait for a
+    finished request's spans to reach its saved trace."""
+
+    queries: str
+    key: str = Field(pattern=KEY_NAME)
+    runs: int = Field(gt=0)
+    concurrency: int = Field(gt=0)
+    request_timeout_s: float = Field(gt=0)
+    trace_wait_s: float = Field(gt=0)
+
+
 class Config(Settings):
     extraction: ExtractionSettings
     budget: BudgetSettings
@@ -521,6 +537,7 @@ class Config(Settings):
     jobs: JobSettings
     fallback: FallbackSettings
     metrics: MetricsSettings
+    bench: BenchSettings
 
     @model_validator(mode="after")
     def api_key_groups_exist(self) -> "Config":
@@ -539,6 +556,24 @@ class Config(Settings):
                     f"[jobs] max_questions is above [api.keys.{name}] requests_per_minute, so "
                     "a full job could never be admitted"
                 )
+        return self
+
+    @model_validator(mode="after")
+    def bench_fits_its_key(self) -> "Config":
+        key = self.api.keys.get(self.bench.key)
+        if key is None:
+            name = self.bench.key
+            raise ValueError(f"[bench] key {name!r}: no [api.keys.{name}] table")
+        if key.requests_per_minute < self.bench.concurrency:
+            raise ValueError(
+                f"[bench] concurrency is above [api.keys.{self.bench.key}] requests_per_minute, "
+                "so the concurrent clients would be rate-limited"
+            )
+        if self.bench.request_timeout_s <= self.agent.request_timeout_s:
+            raise ValueError(
+                "[bench] request_timeout_s must be above [agent] request_timeout_s, so the "
+                "agent's own limit ends a slow request before the client gives up"
+            )
         return self
 
     @model_validator(mode="after")

@@ -8,16 +8,10 @@ values in config.toml. Exits non-zero when the model does not list `tools` and `
 
 import argparse
 
-import httpx
-
 from factory_docs.config import OpenRouterModel, load_config
+from factory_docs.openrouter import listed_models, listed_price
 
 NEEDED = ("tools", "tool_choice")
-
-
-def per_mtok(per_token: str | None) -> float | None:
-    """OpenRouter gives USD per token as a string; config.toml keeps USD per 1M tokens."""
-    return None if per_token is None else round(float(per_token) * 1_000_000, 6)
 
 
 def main() -> None:
@@ -30,15 +24,13 @@ def main() -> None:
     if not isinstance(model, OpenRouterModel):
         parser.error(f"{args.model!r} is not an OpenRouter model in config.toml")
     url = f"{config.openrouter.base_url}/models"
-    response = httpx.get(url, timeout=config.openrouter.timeout_s)
-    response.raise_for_status()
-    entry = next((m for m in response.json()["data"] if m["id"] == model.slug), None)
+    entry = listed_models(config.openrouter).get(model.slug)
     if entry is None:
         raise SystemExit(f"{model.slug} is not listed on {url}")
 
     supported = entry.get("supported_parameters") or []
     pricing = entry.get("pricing") or {}
-    price_in, price_out = per_mtok(pricing.get("prompt")), per_mtok(pricing.get("completion"))
+    price_in, price_out = listed_price(entry)
     print(f"{args.model} = {model.slug} ({url})")
     print(f"  context length: {entry.get('context_length')}")
     print(f"  supported parameters: {', '.join(supported)}")
