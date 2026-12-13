@@ -17,6 +17,152 @@ Each stage builds on the one before. The stage 3 agent uses the stage 2 search a
 
 **Stage 4 so far.** The agent can already run as an HTTP service. The full API documentation comes when stage 4 is done.
 
+**Architecture: the layers.** The service has six layers. Each box is one module in `src/factory_docs/` (paths below are relative to it) or one container of `compose.yaml`. The numbers follow one `/v1/ask` request in the order the code runs. `tests/test_architecture.py` checks that every module named here exists, that every module of `factory_docs/service/` is in the diagram, and that every container is in `compose.yaml`.
+
+<!-- architecture -->
+```mermaid
+flowchart TB
+    client(["Client: curl, an app, a script"])
+
+    subgraph gateway["Gateway: the HTTP service"]
+        app["service/app.py<br>routes, lifespan"]
+        auth["service/auth.py<br>API key, access groups"]
+        schemas["service/schemas.py<br>request and reply bodies"]
+        errors["service/errors.py<br>one error envelope"]
+        pii["pii.py<br>PII masking"]
+        quota["service/quota.py<br>rate limit, budgets"]
+        guard["guardrails.py<br>input and document rules"]
+        cache["service/cache.py<br>answer cache"]
+        stream["service/streaming.py<br>SSE events"]
+        outchk["service/output_checks.py<br>canary, markers, tickets"]
+        actions["service/actions.py<br>confirm or reject a ticket"]
+        jobs["service/jobs.py<br>job queue"]
+        worker["worker.py<br>job worker"]
+    end
+
+    subgraph reasoning["Reasoning: the agent"]
+        areq["agent_request.py<br>one request: memory, tools, MCP"]
+        loop["agent.py<br>loop, limits, trace"]
+        tools["tools.py<br>tool registry, retries"]
+        cites["agent_citations.py<br>citation check"]
+        tickets["review_tickets.py<br>review ticket, outbox"]
+        prompts["prompts.py<br>versioned prompts"]
+    end
+
+    subgraph retrieval["Retrieval: documents and the registry"]
+        corpus["corpus_tools.py<br>search_corpus, read_chunk"]
+        retr["retriever.py<br>hybrid search"]
+        embed["embedding.py<br>query vector"]
+        lexical["lexical.py<br>BM25"]
+        rerank["rerank.py<br>cross-encoder"]
+        qdrant[("container: qdrant<br>search index")]
+        mcpc["mcp_client.py<br>MCP client"]
+        mcps["registry_server.py<br>MCP server, stdio"]
+        registry[("registry.py<br>SDS registry, SQLite")]
+    end
+
+    subgraph memory["Memory: sessions, facts, feedback"]
+        state["service/state.py<br>sessions, memory, lock"]
+        mem["memory.py<br>history cap, summary, facts"]
+        feedback["feedback.py<br>ratings, corrections"]
+        redis[("container: redis<br>state, cache, limits, jobs")]
+    end
+
+    subgraph failover["Failover: the model calls"]
+        fallback["fallback.py<br>switch, breaker"]
+        openrouter["openrouter.py<br>async client, retries"]
+        faults["model_faults.py<br>injected model faults"]
+        primary(["Haiku 5.5, primary"])
+        second(["gpt-6-luna, fallback"])
+    end
+
+    subgraph observability["Observability: traces, metrics, alert"]
+        tracing["tracing.py<br>timed spans"]
+        traces["service/traces.py<br>no chunk text"]
+        logs["logs.py<br>JSON logs"]
+        metrics["service/metrics.py<br>Prometheus metrics"]
+        prometheus[("container: prometheus<br>scrape, alert rule")]
+        alertmanager[("container: alertmanager<br>routing")]
+        receiver["alert_receiver.py<br>container: alert-receiver"]
+    end
+
+    client -->|"1 X-API-Key"| auth
+    auth --> app
+    app -->|"2 mask"| pii
+    app -->|"3 admit"| quota
+    app -->|"4 input check"| guard
+    app -->|"5 lookup"| cache
+    app -->|"6 session lock"| state
+    app -->|"7 ask"| areq
+    areq --> loop
+    loop -->|"8 tool calls"| tools
+    tools --> corpus
+    tools --> mcpc
+    tools --> tickets
+    corpus --> retr
+    retr --> embed
+    retr --> lexical
+    retr --> rerank
+    retr --> qdrant
+    mcpc --> mcps
+    mcps --> registry
+    loop -->|"9 model calls"| fallback
+    fallback --> openrouter
+    openrouter --> primary
+    openrouter --> second
+    faults -.-> openrouter
+    loop -->|"10 check"| cites
+    loop -->|"11 output checks"| outchk
+    app -->|"12 charge, store"| cache
+    app -->|"13 trace"| tracing
+    app --> stream
+    app --> schemas
+    app --> errors
+    areq --> prompts
+    areq --> mem
+    state --> mem
+    feedback --> mem
+    tickets --> actions
+    actions --> redis
+    state --> redis
+    cache --> redis
+    quota --> redis
+    jobs --> redis
+    app -->|"POST /v1/jobs"| jobs
+    jobs --> worker
+    worker -->|"each question as /v1/ask"| app
+    tracing --> traces
+    tracing --> logs
+    tracing --> metrics
+    prometheus -->|"scrape"| metrics
+    prometheus --> alertmanager
+    alertmanager --> receiver
+```
+<!-- /architecture -->
+
+One `/v1/ask` request, in order (the numbers in the diagram):
+1. The gateway checks the API key, which sets the caller's access groups.
+2. It masks personal data in the question. Nothing after this step sees the original.
+3. It admits the request against the key's rate limit and daily budget, and the service budget.
+4. The input check refuses a known attack, with no model call.
+5. The answer cache answers a repeated question, with no model call.
+6. A dialog turn waits for its session lock.
+7. The reasoning layer builds the request: the prompt, the memory, the tools and the MCP server.
+8. The agent loop calls tools: the hybrid search, the registry over MCP, or a review ticket that only waits for a confirm through `/v1/actions/{id}/confirm`.
+9. Every model call goes through the failover layer. When the primary fails, the rest of the request goes to the fallback model.
+10. Code checks every citation against the tool results of this request.
+11. Code checks the output (canary, data markers, tickets) before anything is saved.
+12. The gateway charges the cost and caches an answer that qualifies.
+13. The finished trace feeds the trace file, the logs and the metrics.
+
+What each layer may not do, in the service:
+- The gateway calls no tool and no model itself.
+- The reasoning layer never sees an original email or phone number, only masks.
+- The retrieval layer is read-only, and it applies the caller's access groups in code.
+- The memory layer holds only masked text, scoped to one API key.
+- The failover layer serves the model calls only: a tool failure never switches the model.
+- The observability layer keeps chunk IDs and lengths in service traces, not document text.
+
 **Run with Docker.** You need Docker and an OpenRouter key. No Python or uv is needed on your machine.
 1. `cp .env.example .env`, and put your key into `OPENROUTER_API_KEY`.
 2. Make an API key for the service: `docker compose run --rm --no-deps api python scripts/api_key.py --name demo`. Put the line it prints into `API_KEYS` in `.env`. `config.toml` `[api.keys.demo]` gives the key its access groups and limits.
