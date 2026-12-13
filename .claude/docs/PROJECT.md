@@ -23,6 +23,8 @@ In manufacturing, knowledge is scattered across thousands of documents: equipmen
 3. Agent: autonomous multi-step tasks using tools.
 4. Service: API, security, monitoring, cost tracking.
 
+Then the course project (our stage 5, 50 points + 1): the same system graded as one product. It looks at the business case, the README, the system working as one piece, and a pitch or defence. It adds no new technique.
+
 Each stage builds on the previous one. Do not design later stages in detail until they start, but avoid choices that block them (section 5).
 
 ## 5. Design constraints that carry across stages
@@ -283,6 +285,23 @@ Each stage builds on the previous one. Do not design later stages in detail unti
   - **Document text in service traces (decision 43):**
     - A service trace stores chunk IDs, scores and lengths, not chunk text, because in a real deployment the documents would be internal.
     - The committed stage 3 eval traces keep their text because the corpus is public (decision 9). The README explains this.
+- Stage 5 decisions (44-50, 2026-12-13, S5-00). The course project page was read in Chrome on 2026-12-13. The user chose 44, 47, 48 and 49: a defence with Q&A only (no pitch slot), a human baseline timed by the user, docs and pitch with code only for small fixes, an HTML deck, and the Q&A bank. The others are proposed defaults that the user approved with the plan.
+  - **Human baseline (decision 44, user's choice):**
+    - The user answers about 10 answerable test-set questions by hand from the PDFs and records the time. The questions are in en, uk, de and one more language, and Claude picks them before any timing.
+    - The times go to `evals/manual_baseline.toml` (question ID, seconds, found, document and section used). Claude fills in no time.
+    - `make benefit` (no model call) compares them with the service on the same questions: correct with a source, answer time, and cost per answer.
+    - The wage for "an hour of a person's work" is one cited public figure in `config.toml`, with its source and the date it was checked.
+    - n is stated, and nothing is extrapolated to a year or a plant.
+    - Rejected: a cited estimate of search time with no own measurement (an unmeasured number), and system metrics only (no answer to "is it useful").
+  - **REPORT.md (decision 45):** kept as the final-version report and extended with a course-project framing and a "Benefit" block. It is not moved, because it already holds the final evals, the benchmark, the cost, the guardrail checks and the failure analysis that the page asks for.
+  - **README (decision 46):** a new product-level top for a 10-minute newcomer: what it is, the problem and the user, why AI, one example, the layer diagram, the one-command run, example requests and the limits. The stage sections stay below as details, and the anchors that other files and tests quote stay.
+  - **Scope and the final version (decision 47, user's choice):**
+    - Docs, the demo, the slides and the defence. Code changes only for small fixes found on the way, each as its own task.
+    - The S4-21 eval runs stay "the final version" unless a fix touches the answer path (prompts, model clients, the agent, the search, the service). Then both gates and `make bench` are re-run.
+    - Rejected for now: removing the one-retriever limit under 20 clients (REPORT failure 2); it is a stretch goal.
+  - **Slides (decision 48, user's choice):** a private HTML deck artifact, about 8 slides, every number from REPORT.md or the README. The README links it, and the user decides who can open it.
+  - **Defence preparation (decision 49, user's choice):** a Q&A bank in `course-materials/Stage5/defence-qa.md` (gitignored), with mock-defence rounds in chat. Each answer names the number and the file or test behind it.
+  - **Budget and tag (decision 50):** the live runs of stage 5 (demo, timing comparison, clean-clone run) stay under the stage 4 $5 guard (`[api] stop_at_usd`). The submitted state is the tag `course-project-submitted`.
 - Course constraints: Python 3.11+; keys in `.env` with only `.env.example` committed; one-command run (`make run` or `python main.py`); API budget up to $5 (guard raised to $10 by decision 2c); the local model must run on an ordinary laptop.
 
 ## 7. Open decisions (ask the user, do not guess)

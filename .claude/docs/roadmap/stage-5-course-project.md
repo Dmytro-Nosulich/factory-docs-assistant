@@ -1,0 +1,153 @@
+# Stage 5: Course project (the whole system as a product)
+
+Status: ACTIVE. Last updated: 2026-12-13.
+
+Assignment: https://docs.superhuman.com/d/2-AI-Engineering_d0Z0RsMXXN6/_suqPVyGd#_luZqec36 ("Курсовий проєкт", 50 points + 1 bonus). The page needs JavaScript, so open it in a browser.
+
+Course dates on the page:
+- 10.12: the pitch (about 5 min).
+- 7 days after the pitch: fix what it found.
+- 17.12, 23:59: hand-in of one repository link.
+
+The user has no separate pitch slot: the repo is handed in by 17.12 and defended in a technical Q&A (user, 2026-12-13). The slides are optional on the page; the user wants them as an HTML deck.
+
+A summary of the page is in `course-materials/Stage5/course-project-summary.md` (gitignored). It matches the course project part of `course-materials/Stage4/homework-4-summary.md`, read 2026-12-10.
+
+## Goal
+Present the system from stages 1-4 as one product that solves a real problem, that another person understands in 10 minutes, runs with one command and can trust. The cases checked techniques; the course project checks:
+- the business case: who the user is, why AI and not a simpler tool, and a measured benefit;
+- coherence: the production features work together, from request to answer;
+- presentation: README, REPORT.md, slides, a live demo and answers to technical questions.
+
+No new features. Code changes only for small fixes found on the way (decision 47).
+
+## Course requirements (summary of the page)
+- **Business problem.** Who the user is, what hurts, how they solve it now, one number if there is one. Why an LLM, RAG or agent and not site search, a FAQ or a rules table (if one is enough, say so and say what the model adds). How to measure the benefit: share of questions answered correctly with a source, answer time, cost of a request against an hour of a person's work.
+- **Pitch (about 5 min):** problem about 1 min; demo 2-3 min, one or two real requests end to end, ideally with a production feature (stream, "I don't know", blocked attack, trace); architecture and result about 1 min (the layer diagram and one or two numbers). A backup recording or screenshots in case the internet or the provider fails.
+- **Repo:**
+  - the code of blocks 1-4, run with one command;
+  - `README.md`: problem and user, architecture diagram, how to run, example requests, limits;
+  - `REPORT.md`: evals on the final version, benchmark and cost, guardrail checks, failure analysis;
+  - a link to slides or a pitch recording (optional).
+
+## Grading rubric (50 points + 1, from the course)
+| Item | What is checked | Pts | Our tasks |
+|---|---|---|---|
+| Business problem and justification | User and problem; why LLM/RAG/agent and not simpler; a usefulness metric | 12 | S5-01, S5-02, S5-03 |
+| Presentation and README | Understood in 10 min, one-command run; architecture diagram; honest limits | 10 | S5-04, S5-05, S5-08 |
+| Production features | API, cache, rate limit, stream, jobs, fallback, Docker and CI working together | 12 | S5-05, S5-07, S5-11 (built in S4-05 to S4-15) |
+| Observability, monitoring, security | Traces, metrics, actionable alert, guardrails, PII, agent action limits | 10 | built in S4-12 to S4-18; presented in S5-04, S5-09 |
+| Quality and coherence | Evals on the final version, failure analysis, cost of 1000 requests; one piece | 6 | S5-02, S5-06 (built in S4-20, S4-21, S4-23) |
+| Bonus: presentation | Pitch in 5 min, live demo, clear problem | 1 | S5-07, S5-08 |
+
+The business case (12) is the item with the most weight, and the one stages 1-4 cover least: the README has one generic paragraph about the problem.
+
+## Decisions for this stage
+Decisions 44-50 are in `docs/PROJECT.md`. The user chose 44, 47 (scope), 48 and 49 on 2026-12-13 (defence with Q&A only; HTML deck; the user times the baseline; docs, pitch and small fixes). The others are proposed defaults approved with the plan.
+- 44 human baseline;
+- 45 REPORT.md kept and extended;
+- 46 README for a newcomer;
+- 47 scope and the final version;
+- 48 slides;
+- 49 defence preparation;
+- 50 budget and tag.
+
+## Phase A: Setup
+- [x] **S5-00 Roadmap and decisions** (Claude). DONE 2026-12-13, reviewed by the user.
+  - This file, `00-overview.md`, decisions 44-50 in `PROJECT.md`, `.claude/CLAUDE.md` (active stage 5), and `course-materials/Stage5/course-project-summary.md`. The page was read in Chrome on 2026-12-13.
+  - Done when: the user has reviewed the roadmap.
+
+## Phase B: Business case (12 pts)
+- [ ] **S5-01 Problem and user** (Both).
+  - A README section "The problem and the user":
+    - the user, proposed: an EHS (environment, health and safety) or shift specialist at a plant with suppliers from several countries. The user approves or changes the persona;
+    - what hurts: a parameter or rule is buried in long SDS, manuals and regulations in several languages, and a wrong answer is a safety problem;
+    - how it is done now: opening PDFs and searching by hand, asking a colleague;
+    - one number, only from S5-02 or from a cited public source.
+  - Done when: the user has approved the section text.
+- [ ] **S5-02 Manual baseline and benefit metric** (Me + Claude).
+  - Claude picks about 10 answerable test-set questions (en, uk, de and one more language) before any timing, and writes `evals/manual_baseline.toml` with empty fields (question ID, seconds, found, document and section used).
+  - The user answers each question by hand from the PDFs in `data/raw/` and records the time (decision 44). Claude does not fill in any time.
+  - `make benefit` (free, no model call) reads the manual times, the newest committed bench run and the final eval run, and writes a generated "Benefit" block into REPORT.md:
+    - correct with a source: the test-set result (18/24 on the final version);
+    - answer time: the user's median against the service's sequential p50, on the same questions;
+    - cost: the service cost per request against the human cost per answer at the cited wage in `config.toml` (`[benefit]`, with the source URL and the date it was checked).
+  - n is stated, and nothing is extrapolated to a year or a plant.
+  - Unit tests with hand-counted values.
+  - Done when: the user has timed every question, `make benefit` reproduces the table, and `make test` and `make lint` pass.
+- [ ] **S5-03 Why AI, not a simpler tool** (Claude).
+  - A README section that answers "why not site search, a FAQ or a rules table", with existing measurements only:
+    - keyword search alone (BM25, a stand-in for site search) against hybrid + rerank, from `evals/results/retrieval.md`;
+    - questions in 9 languages, and documents that answer in another language than the question;
+    - "not in the documents" for unanswerable questions (test set, final version);
+    - the stage 1 registry as the "rules table": what its 9 fields answer directly (the agent already uses it through MCP), and what needs the documents.
+  - Honest where a table is enough (one product, one field), and what the model adds (free-text sections, several languages, a cited quote, a refusal).
+  - Done when: every number links to its result file and the user has approved the text.
+
+## Phase C: README and report (10 + 6 pts)
+- [ ] **S5-04 README for a 10-minute reader** (Claude, user reviews).
+  - A new product-level top (decision 46): what it is → the problem and the user (S5-01) → why AI (S5-03) → one example request and answer → the layer diagram → the one-command run → example requests → limits.
+  - "Known limits" collected from all stages in one short list, each with a link to its detail.
+  - The stage sections stay below as details. Anchors quoted by other files and tests stay.
+  - `tests/test_readme.py` covers the new sections and links.
+  - Done when: `make test` and `make lint` pass, and the user has read the top part in 10 minutes or less.
+- [ ] **S5-05 One request through every layer** (Claude).
+  - A README section that follows one real request on the compose stack: API key, quota, cache miss, PII mask, input guardrail, the agent with its tools, the stream, the output check, the trace waterfall (`make trace-spans`) and the metrics it moved.
+  - Then the same request again as a cache hit, and a job and a fallback from the `make run` samples (`scripts/service_run.py`).
+  - Real output from one live run, with its cost.
+  - Done when: the section exists with the output of that run, and its links pass `tests/test_readme.py`.
+- [ ] **S5-06 REPORT.md for the course project** (Both).
+  - REPORT.md stays the final-version report (decision 45). It gets a course-project framing at the top, the "Benefit" block (S5-02), and a link to the earlier stage reports.
+  - `tests/test_stage4_report.py` covers every new hand-written number.
+  - Done when: `make test` passes and the user has reviewed the report.
+
+## Phase D: Demo, slides and defence
+- [ ] **S5-07 Demo script and backup** (Claude + Me).
+  - `make demo`: a paced, readable sequence on the running stack:
+    - a streamed answer with a citation;
+    - "not in the documents";
+    - a blocked attack;
+    - the trace waterfall of the first request;
+    - a few lines of `/metrics`.
+  - The user records the screen as a backup. Screenshots go to `course-materials/Stage5/` (gitignored).
+  - Done when: `make demo` runs on a fresh `docker compose up`, and the user has the backup recording.
+- [ ] **S5-08 Slides** (Claude).
+  - A private HTML deck artifact (decision 48), about 8 slides:
+    - the problem;
+    - why AI;
+    - the demo (with screenshots from S5-07 as the backup);
+    - the layer diagram;
+    - 2-3 results;
+    - the limits;
+    - an appendix of numbers for questions.
+  - Every number comes from REPORT.md or the README.
+  - The README links the deck. The user decides who can open it.
+  - Done when: the user has approved the deck and the README link.
+- [ ] **S5-09 Defence Q&A bank** (Claude, user reviews).
+  - `course-materials/Stage5/defence-qa.md` (gitignored, decision 49): likely technical questions grouped by rubric item and stage. Each has a short answer, the number, and the file or test that proves it.
+  - It includes the weak spots:
+    - 20 clients at once: every search waits for one retriever (REPORT failure 2);
+    - the "not in documents" metric is a proxy and undercounts;
+    - the injection rules miss paraphrases, encodings and other languages;
+    - the judge is the answer model (self-preference);
+    - Claude drafted the test sets and the user reviewed them;
+    - small n everywhere;
+    - measured on an M4 Pro, not on a laptop CPU.
+  - Done when: the user has reviewed it.
+- [ ] **S5-10 Mock defence and small fixes** (Both).
+  - Claude asks questions from S5-09 and new ones in chat; the user answers; Claude says what was missing.
+  - Anything broken or unclear that this finds becomes its own small task. If it touches the answer path, both gates and `make bench` are re-run (decision 47).
+  - Done when: the user says they are ready.
+
+## Phase E: Hand-in
+- [ ] **S5-11 Final README and clean-clone test** (Both).
+  - As in S4-24: clone `develop` from GitHub into an empty folder, new Docker volumes, `docker compose up`, the README `curl` example, then `make run` to exit 0. CI is green on the final commit.
+  - Done when: the measured time and cost are in the README.
+- [ ] **S5-12 Submit** (Me).
+  - Tag `course-project-submitted` on the final commit, `main` = `develop` = the tag. The README links the tag.
+  - The user sends the public link before 17.12 23:59.
+  - Done when: the user has sent the repo link, and `main` = `develop` = the tag.
+
+## Stretch (no points; only after S5-12 is safe)
+- [ ] One retriever per worker, or a pool, so 20 clients at once do not all wait for one search (REPORT failure 2)
+- [ ] The stage 4 stretch items (Grafana dashboard, Langfuse, the agent gate in CI)
