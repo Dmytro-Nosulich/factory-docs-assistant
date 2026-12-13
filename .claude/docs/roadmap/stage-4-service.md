@@ -733,7 +733,16 @@ Decisions 31-43 are in `docs/PROJECT.md`. The user chose 32, 34, 35, 36 and 37 o
   - Done when: a `promtool test rules` test fires, and a live `MODEL_FAULTS=503` run shows the alert in the receiver log (output saved).
 
 ## Phase G: Course step 5 (first half), architecture
-- [ ] **S4-19 Layer diagram** (Claude).
+- [x] **S4-19 Layer diagram** (Claude). DONE 2026-12-13.
+  - The README section "Architecture: the layers" (commit 07c9ed1) is a Mermaid flowchart with six layers: gateway, reasoning, retrieval, memory, failover and observability. It has 38 boxes (modules and compose containers), and arrows numbered 1-13 in the order one `/v1/ask` request runs in `service/app.py`: key, mask, quota, input check, cache, session lock, agent, tools, model calls, citation check, output checks, charge and store, trace. Below it are a numbered list and six "may not do" lines.
+  - `tests/test_architecture.py` (11 tests, no network) checks:
+    - that every named module exists and every `service/` module is in the diagram;
+    - that each module is one box and the six layers are subgraphs;
+    - that the containers are in `compose.yaml`, read as text like `test_docker.py`, because PyYAML is not a dependency;
+    - that every line has a known form and every arrow joins two declared boxes.
+  - Four hand mutations (a misspelled module, a dropped service module, a misspelled arrow target, a misspelled container) each failed the matching test.
+  - The user checked that it renders on GitHub on `develop`.
+  - `make test` (2682) and `make lint` pass. No paid calls.
   - Work: a Mermaid diagram in the README with the gateway, retrieval, reasoning, memory and failover layers, plus observability, matching the code modules.
   - Done when: it renders on GitHub, and a test checks that the modules it names exist.
 

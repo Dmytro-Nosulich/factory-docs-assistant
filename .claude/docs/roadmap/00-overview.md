@@ -189,7 +189,13 @@ S4-18 (actionable alert) done 2026-12-13:
 - `make test` (2671) and `make lint` pass.
 - First live run ($0.0247): with `MODEL_FAULTS=503` the alert fired after 8 questions, and the receiver logged it 10 s later. The window held 3 primary calls and 25 fallback calls, so a primary-errors-only rule would have stayed quiet. After the fault was removed, the receiver logged `resolved`. Saved in `monitoring/first_run/`.
 
-Next: S4-19 (layer diagram).
+S4-19 (layer diagram) done 2026-12-13:
+- The README section "Architecture: the layers" is a Mermaid diagram with six layers (gateway, reasoning, retrieval, memory, failover, observability). Its 38 boxes name modules and compose containers, and arrows 1-13 follow one `/v1/ask` request in code order.
+- `tests/test_architecture.py` (11 tests) checks that every named module and container exists, that every `service/` module is in the diagram, and that every line parses.
+- The user confirmed that it renders on GitHub.
+- `make test` (2682) and `make lint` pass.
+
+Next: S4-20 (benchmark).
 
 ## Stage 3 history (2026-12-01)
 Stage 3 is SUBMITTED (S3-19, 2026-12-01). The assignment (Homework 3, "Agent System", 40 points; deadline 02.12 at 23:59, checkpoint already passed) was read in Chrome and summarized in `course-materials/Stage3/homework-3-summary.md`.
