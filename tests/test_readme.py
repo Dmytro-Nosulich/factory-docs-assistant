@@ -13,9 +13,15 @@ S4-24 adds:
 - every README section that another file names in quotes (`README "Run with Docker"`, `README,
   "Alert: ..."`, `README section "..."`) is a README heading, so renaming one breaks this test;
 - the variables the README tells you to put into `.env` are exactly those of `.env.example`.
+
+S5-01 adds: the corpus facts in "The problem and the user" (SDS count, languages, pages) are
+recomputed from `data/manifest.csv`, and its D067 quote is in the committed chunk it cites.
 """
 
+import csv
+import json
 import re
+import statistics
 import subprocess
 from pathlib import Path
 
@@ -192,3 +198,35 @@ def test_the_readme_names_exactly_the_variables_of_env_example(text):
     near_env |= set(re.findall(r"`\.env`[^\n]*?`([A-Z][A-Z0-9_]+)`", text))
     assert variables == {"OPENROUTER_API_KEY", "API_KEYS"}
     assert near_env == variables
+
+
+def section(markdown: str, heading: str) -> str:
+    """The body of a `## heading` section, up to the next `## ` heading."""
+    match = re.search(rf"^## {re.escape(heading)}\n(.*?)(?=^## |\Z)", markdown, flags=re.M | re.S)
+    assert match, heading
+    return match.group(1)
+
+
+def test_problem_section_facts_match_the_corpus(text):
+    body = section(text, "The problem and the user")
+    with (ROOT / "data" / "manifest.csv").open(encoding="utf-8") as f:
+        sds = [row for row in csv.DictReader(f) if row["doc_type"] == "sds"]
+    pages = [int(row["pages"]) for row in sds]
+    languages = {row["language"] for row in sds}
+    assert len(pages) == len(sds)
+    median = statistics.median(pages)
+    assert median == int(median)
+    stated = [
+        f"{len(sds)} safety data sheets",
+        f"median of {int(median)} pages",
+        f"from {min(pages)} to {max(pages)} pages",
+        f"({sum(pages)} pages in all)",
+        f"Those {len(sds)} SDS are in {len(languages)} languages",
+    ]
+    assert [phrase for phrase in stated if phrase not in body] == []
+
+    quote = "readily accessible during each work shift"
+    assert f'"{quote}"' in body
+    chunks = (ROOT / "data" / "chunks" / "chunks.jsonl").read_text(encoding="utf-8").splitlines()
+    cited = [json.loads(line) for line in chunks if '"D067-s-0032"' in line]
+    assert len(cited) == 1 and quote in cited[0]["text"]

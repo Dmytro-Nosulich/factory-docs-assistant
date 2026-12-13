@@ -27,7 +27,12 @@ S5-00 (roadmap and decisions) done 2026-12-13, reviewed by the user:
   - the defence Q&A bank is gitignored;
   - the stage 4 $5 guard covers stage 5, and the tag is `course-project-submitted`.
 
-Next: S5-01 (problem and user).
+S5-01 (problem and user) done 2026-12-13:
+- README section "The problem and the user": an EHS specialist at a mid-size plant in Ukraine or the EU (user's choice), said openly to be our assumption (user's choice).
+- The pain is grounded in the repo: the D067 (g)(8) quote, 35 SDS with a median of 11 pages (4-45) in 9 languages, and the D066/D067 version pair. A README test recomputes the numbers from the manifest.
+- `make test` (2809) and `make lint` pass.
+
+Next: S5-02 (manual baseline and benefit metric).
 
 ## Stage 4 history (2026-12-13)
 Stage 4 is SUBMITTED (S4-25, 2026-12-13). Stages 1-3 scored 109 of 110 points. The assignment (Homework 4, "Hardened Production System + Demo", 40 points) was read in Chrome on 2026-12-10 and summarized in `course-materials/Stage4/homework-4-summary.md`. On the page the case deadline and the course project pitch are 10.12, and the course project (50 points + 1) is handed in by 17.12. The user said to plan the full stage and not around dates (2026-12-10).

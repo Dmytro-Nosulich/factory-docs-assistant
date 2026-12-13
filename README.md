@@ -1,8 +1,33 @@
 # factory-docs-assistant
 
-An AI assistant for industrial documentation: safety data sheets, equipment manuals, certificates, datasheets and regulations. In a factory, the answer to "what is the flash point of this solvent?" or "which first aid applies after inhaling it?" is buried in long PDFs in many languages, and a wrong answer is a safety problem. This assistant answers from the documents only, cites the document and section behind every claim, and says "not in the documents" when they do not answer.
+An AI assistant for industrial documentation: safety data sheets, equipment manuals, certificates, datasheets and regulations. It answers from the documents only, cites the document and section behind every claim, and says "not in the documents" when they do not answer. [The problem and the user](#the-problem-and-the-user) says who it is for.
 
 Real factory documentation is closed, so this project uses only **public, openly available documents** as stand-ins: 69 documents in 9 languages, as PDF, HTML, DOCX and Markdown. Each document's source URL and terms are in `data/manifest.csv`. One more document, D078, is synthetic: we wrote it as a test fixture for the agent (a prompt injection), and the manifest marks it so.
+
+## The problem and the user
+
+**The user** is the EHS (environment, health and safety) specialist at a mid-size plant in Ukraine or the EU. The plant buys chemicals from suppliers in several countries, and the EHS specialist keeps their safety data sheets (SDS). Operators and shift supervisors bring questions to this person, for example:
+- "Can I store this cleaner next to the oven?"
+- "What first aid applies after someone inhales it?"
+- "Which gloves do we need for it?"
+
+Shift staff are the second user: they can ask the assistant themselves when the specialist is not there, for example on a night shift.
+
+**What hurts:**
+- **The rules ask for access, not for answers.** The US Hazard Communication standard in our corpus requires SDS to be "readily accessible during each work shift" to employees ([D067](data/raw/D067.html), 29 CFR 1910.1200(g)(8)). Having the PDF is not the same as finding the value in it.
+- **The documents are long.** An SDS has 16 standard sections. Our corpus has 35 safety data sheets with a median of 11 pages each, from 4 to 45 pages (427 pages in all).
+- **They come in the supplier's language.** Those 35 SDS are in 9 languages, and the person asking may read none of them.
+- **Documents change.** [D066](data/raw/D066.html) and [D067](data/raw/D067.html) are two versions of the same rule, and paragraph (j) gives a different date in each. An answer from the old version is wrong.
+- **A wrong answer is a safety problem.** A wrong flash point or glove material can hurt someone, so every answer needs a source that a person can check.
+
+**How it is done now** (our assumption):
+- open the PDF and search it with Ctrl+F, which misses synonyms and other languages;
+- ask a colleague, or write to the supplier and wait;
+- keep a home-made spreadsheet of a few key values per product, which answers only the questions its columns foresaw.
+
+**What the assistant changes.** You ask in your own words and in your language. The answer comes from the documents, with a quote and the section behind every claim. When the documents do not answer, it says "not in the documents" instead of guessing. How this is built and measured: [cited answers and evals](#stage-2-cited-question-answering-rag-and-evals-in-ci), [the agent with tools](#stage-3-an-agent-with-tools), [the production service](#stage-4-a-hardened-production-service).
+
+**What this is based on.** The persona and today's workflow are our assumption. They are built from public rules and documents, not from interviews with EHS staff. Real plant documents are closed, so public ones stand in (see above). This section gives no time or money figure yet: the time a person needs to answer these questions by hand is still to be measured and compared with the service.
 
 The project is built in stages over an AI engineering course. Each stage is one homework, and all of them live in this repo side by side:
 

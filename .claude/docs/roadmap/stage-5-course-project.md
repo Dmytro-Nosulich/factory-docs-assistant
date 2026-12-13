@@ -58,7 +58,17 @@ Decisions 44-50 are in `docs/PROJECT.md`. The user chose 44, 47 (scope), 48 and 
   - Done when: the user has reviewed the roadmap.
 
 ## Phase B: Business case (12 pts)
-- [ ] **S5-01 Problem and user** (Both).
+- [x] **S5-01 Problem and user** (Both). DONE 2026-12-13, text approved by the user.
+  - README section "The problem and the user", before the stage table. The opening paragraph no longer repeats it and links to it.
+  - User's choices: the persona is an EHS specialist at a mid-size plant in Ukraine or the EU, with shift staff as the second user; the persona and today's workflow are said openly to be our assumption (no interviews).
+  - What hurts, each point checkable in the repo:
+    - the D067 quote "readily accessible during each work shift" ((g)(8), chunk `D067-s-0032`);
+    - 35 SDS with a median of 11 pages (4-45, 427 in all), in 9 languages;
+    - the D066/D067 version pair (different dates in (j));
+    - a wrong value is a safety problem.
+  - No time or money figure yet; S5-02 adds the measured one.
+  - `tests/test_readme.py` recomputes the corpus numbers from `data/manifest.csv` and checks the quote in the committed chunk. It failed when 427 was changed to 428.
+  - `make test` (2809) and `make lint` pass. No paid calls.
   - A README section "The problem and the user":
     - the user, proposed: an EHS (environment, health and safety) or shift specialist at a plant with suppliers from several countries. The user approves or changes the persona;
     - what hurts: a parameter or rule is buried in long SDS, manuals and regulations in several languages, and a wrong answer is a safety problem;
