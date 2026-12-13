@@ -173,11 +173,13 @@ bm25_b = 0.75
 # stage (vector, BM25 or hybrid). Runs in-process with FastEmbed, models in [embedding]
 # cache_dir. `compare` = the multilingual cross-encoders FastEmbed 0.9.1 lists, except
 # jinaai/jina-reranker-v2-base-multilingual (CC BY-NC 4.0 licence); the others are English-only.
-# candidates 30 is a starting value, not tuned.
+# candidates was 30 (a starting value, not tuned) until S4-21 (2026-12-13, user's choice): 15,
+# fixed by the -30 % latency target (the rerank took 74 % of a request in the S4-20 benchmark),
+# not tuned on any eval set; rule in docs/METRICS.md "Optimization (stage 4)".
 [reranking]
 model = "bge-m3-int8"   # picked by the user after `make compare-rerankers`, S2-08 (2026-11-20)
 compare = ["bge-m3", "bge-m3-int8"]
-candidates = 30
+candidates = 15
 batch_size = 8
 
 [reranker_models."bge-m3"]

@@ -249,3 +249,16 @@ Added 2026-12-13 (S4-20). Code: `evals/bench.py`; command: `make bench` (scripts
 - **Local parts:** the query embedding and the reranker run in the API process, so they cost $0 per call. Their time (`search.embed`, `search.rerank` totals) is given per 1000 requests, with the CPUs Docker gives the containers. No CPU price is assumed (user's choice). The LLM judge is not in the request path ($0 per request).
 - **Failures:** a request that ended without `done` (an HTTP error, an `error` event, a client timeout or a network error) is recorded with its status and code. It is counted in the tables and left out of the latency and cost figures.
 - **Known limits:** one machine and one run of each question per pass. Docker Desktop's VM shares the Mac's CPU with the client and the other containers. Provider latency changes during the day. A cold start also depends on what the OS still has cached.
+
+## Optimization (stage 4)
+Added 2026-12-13 (S4-21), before the after-run. Code: `evals/optimization.py`; command: `make optimization-report` (free, no model call); the compared runs: `evals/optimization.toml`; table: REPORT.md "Optimization: before and after".
+- **Step (user's choice):** rerank 15 candidates instead of 30 (`[reranking] candidates`). The count comes from the latency target and is not tuned on any eval set: a -30 % cut needs the rerank time at or below about 60 % of the before run's, so at most about 18 candidates, and 15 leaves a margin.
+- **Before:** bench run `20261213T152341Z` (S4-20), the stage 2 run and `retrieval.json` committed at 9ecd1b0, and the stage 3 run `20261130T104629Z`.
+- **Headline:** the change of the sequential end-to-end **mean**, because the stage means add up to it, so a gain can be traced to a stage. p50, p95 and p99 are shown next to it. The target is -30 % or better.
+- **Acceptance:** the step counts only when `make eval-gate` and `make agent-gate` pass on the after runs at the unchanged `[eval_gate]` and `[agent_gate]` thresholds. Each check is shown before and after.
+- **No retuning:** if the gain is under 30 % or a gate fails, the report says so, and no setting is changed to pass.
+- **Estimates in the plan** are arithmetic on the before run, and the report marks them as estimates:
+  - fewer candidates: the rerank stage mean x (1 - new / old candidates), assuming the time is linear in the candidates;
+  - a long-lived MCP server: the MCP start and stop stage mean;
+  - prompt caching: the model cost with the fixed prefix (the first call's prompt) read from the cache at 0.1x the input price on every call, an assumption of Anthropic's usual ratio that was not checked live.
+- **Known limits:** the before and after runs are on different hours, so the model's latency varies on its own; the table shows the model stage next to the rerank stage so that this can be seen.

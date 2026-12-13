@@ -1,0 +1,20 @@
+# S4-21: the runs that the "Optimization: before and after" section of REPORT.md compares
+# (`make optimization-report`, evals/optimization.py). Rules: docs/METRICS.md "Optimization
+# (stage 4)". A path is from the repo root; "<commit>:<path>" is the file as committed then
+# (retrieval.json is rewritten in place by `make eval-retrieval`). An empty value: not measured.
+change = "rerank 15 candidates instead of 30 (`[reranking] candidates` in config.toml)"
+target = -0.30
+implemented = ["rerank_candidates"]
+rerank_candidates = 15   # the planned count, for the estimate (the after run records its own)
+
+[before]
+bench = "evals/results/bench/20261213T152341Z.json"     # S4-20
+rag_run = "evals/results/runs/20261129T231346Z.json"    # the newest stage 2 run (S3-10)
+retrieval = "9ecd1b0:evals/results/retrieval.json"
+agent_run = "evals/results/agent/runs/20261130T104629Z" # the S3-15 run, 78/90
+
+[after]
+bench = "evals/results/bench/20261213T161916Z.json"
+rag_run = "evals/results/runs/20261213T160720Z.json"
+retrieval = "evals/results/retrieval.json"
+agent_run = "evals/results/agent/runs/20261213T160844Z"

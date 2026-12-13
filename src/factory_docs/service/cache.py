@@ -9,6 +9,8 @@ would have done. So the key is a sha256 over everything the answer depends on:
   service gives the model (version and file hash), plus the MCP server's version and allowlist;
 - the index build (the hash of data/index/index_build.json, read when the service starts and
   opens the index) and the registry file (each request starts the MCP server on it);
+- the search settings (S4-21): collection, mode, k, the fusion settings, the reranker and how
+  many candidates it rescores, so an answer found with other search settings is not served;
 - the caller's access groups: an `ehs` key sees records a `public` key does not;
 - the hash of the memory block the prompt would show (long-term facts and corrections; user's
   choice). Keys with no memory share entries; a key that stored "answer in German", or rated an
@@ -44,6 +46,7 @@ from factory_docs.fallback import fallback_used
 from factory_docs.memory import TOOL as REMEMBER_FACT
 from factory_docs.prompts import load_prompt
 from factory_docs.registry_server import VERSION as REGISTRY_VERSION
+from factory_docs.retriever import search_settings
 from factory_docs.review_tickets import TOOL as CREATE_REVIEW_TICKET
 from factory_docs.service.output_checks import output_checks
 from factory_docs.service.state import PREFIX
@@ -110,6 +113,7 @@ def cache_basis(config: Config, index_build: str) -> dict:
         "tools": tools,
         "mcp": {"server_version": REGISTRY_VERSION, "allowed": list(agent.mcp_tools)},
         "index_build": index_build,
+        "search": search_settings(config),
         "registry": file_hash(ROOT / config.registry.database),
     }
 

@@ -1,4 +1,4 @@
-.PHONY: run up load-index serve worker redis bench trace-spans test-alerts alert-receiver api-key eval-guardrails api-task run-agent run-rag model-info tool-smoke tool agent memory feedback registry mcp-server mcp-call samples cost eval judge eval-gate answer-errors report-summary calibration-answers calibrate-judge run-extraction repair texts parse clean-corpus ingest compare-embeddings compare-rerankers index search ask retrieval-gold-check dev-questions-check test-set-check agent-tasks-check eval-agent agent-gate agent-errors agent-samples eval-retrieval eval-refusal section-labels golden-check extract-one metrics comparison errors test lint format
+.PHONY: run up load-index serve worker redis bench optimization-report trace-spans test-alerts alert-receiver api-key eval-guardrails api-task run-agent run-rag model-info tool-smoke tool agent memory feedback registry mcp-server mcp-call samples cost eval judge eval-gate answer-errors report-summary calibration-answers calibrate-judge run-extraction repair texts parse clean-corpus ingest compare-embeddings compare-rerankers index search ask retrieval-gold-check dev-questions-check test-set-check agent-tasks-check eval-agent agent-gate agent-errors agent-samples eval-retrieval eval-refusal section-labels golden-check extract-one metrics comparison errors test lint format
 
 # Stage 4 one-command run: the service pipeline, added in S4-22. Until then it only points to the
 # earlier stages' runs (S4-01).
@@ -63,6 +63,11 @@ redis:
 # make bench [RUNS=3] [CONCURRENCY=20] [API_URL=http://127.0.0.1:8000] [WARM_OK=1]
 bench:
 	PYTHONPATH=. uv run python scripts/bench.py $(if $(REPORT),--report $(if $(RUN),--run $(RUN)),$(if $(RUNS),--runs $(RUNS)) $(if $(CONCURRENCY),--concurrency $(CONCURRENCY)) $(if $(API_URL),--url $(API_URL)) $(if $(WARM_OK),--warm-ok))
+
+# The "Optimization: before and after" section of REPORT.md (S4-21) from the runs that
+# evals/optimization.toml names, with both gates checked on each side. Free, no model call.
+optimization-report:
+	PYTHONPATH=. uv run python scripts/optimization_report.py
 
 # The spans of a saved service trace as a waterfall (S4-16): make trace-spans TRACE=<trace id or
 # file>. The trace ID is the reply's X-Trace-Id. Free, no model call.

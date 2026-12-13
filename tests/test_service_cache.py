@@ -372,6 +372,22 @@ def test_the_key_ignores_group_order_and_follows_memory_and_basis():
     assert key != cache_key(other, "Hi", ["public", "ehs"], NO_MEMORY)
 
 
+def test_the_key_follows_the_search_settings():
+    """S4-21: an answer found with other search settings (here 30 rerank candidates instead of
+    the configured count) is another answer, so it is not served from the cache."""
+    basis = cache_basis(CONFIG, BUILD)
+    assert basis["search"]["rerank_candidates"] == CONFIG.reranking.candidates
+    key = cache_key(basis, "Hi", ["public"], NO_MEMORY)
+    for changed in (
+        CONFIG.model_copy(
+            update={"reranking": CONFIG.reranking.model_copy(update={"candidates": 30})}
+        ),
+        CONFIG.model_copy(update={"answer": CONFIG.answer.model_copy(update={"k": 5})}),
+        CONFIG.model_copy(update={"search": CONFIG.search.model_copy(update={"rerank": False})}),
+    ):
+        assert key != cache_key(cache_basis(changed, BUILD), "Hi", ["public"], NO_MEMORY)
+
+
 def run_with(**changes) -> AgentRun:
     trace = {"model_key": CONFIG.agent.model, "steps": [], "memory": {"writes": []}}
     trace |= changes.pop("trace", {})

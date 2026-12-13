@@ -1,0 +1,377 @@
+{
+  "kind": "agent_trace",
+  "started_at": "2026-12-13T16:18:08+00:00",
+  "question": "Please always answer me in German. What is the flash point of Borvida acetone?",
+  "model_key": "haiku-5.5",
+  "slug": "anthropic/claude-haiku-5.5",
+  "params": {
+    "reasoning_effort": "none",
+    "max_tokens": 8000,
+    "sampling": null
+  },
+  "faults": [],
+  "request_id": "5ac4c2e7abcca1d8",
+  "confirm_policy": "no",
+  "outbox": "results/agent/eval/20261213T160844Z/A25-3/outbox.jsonl",
+  "caller_groups": [
+    "public"
+  ],
+  "prompt": {
+    "name": "agent",
+    "version": "v6",
+    "sha256": "ca5075368f11"
+  },
+  "tools": {
+    "search_corpus": {
+      "version": "v2",
+      "sha256": "aef401204cab"
+    },
+    "read_chunk": {
+      "version": "v1",
+      "sha256": "3769485422a9"
+    },
+    "create_review_ticket": {
+      "version": "v1",
+      "sha256": "7297890d9891"
+    },
+    "remember_fact": {
+      "version": "v1",
+      "sha256": "0b09f94da4af"
+    },
+    "lookup_product": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "db82863168be"
+    },
+    "find_by_cas": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "7e345bcb2c39"
+    }
+  },
+  "tool_timeout_s": 30.0,
+  "tool_retries": {
+    "max_retries": 2,
+    "backoff_s": 1.0
+  },
+  "limits": {
+    "max_steps": 10,
+    "max_tokens": 100000,
+    "max_usd": 0.02,
+    "request_timeout_s": 180.0
+  },
+  "output_reserve_tokens": 1000,
+  "steps": [
+    {
+      "step": 1,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 0,
+        "elapsed_s": 0.001,
+        "used_tokens": 0,
+        "used_usd": 0.0,
+        "next_tokens_estimate": 10085,
+        "next_usd_estimate": 0.001409,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": "Ich suche die Angabe im Sicherheitsdatenblatt.",
+        "finish_reason": "tool_calls",
+        "response_model": "anthropic/claude-haiku-5.5",
+        "provider": "Claude Platform on AWS",
+        "generation_id": "gen-1797178676-vp7JQR3mJGsD5Pq6zAGm",
+        "prompt_tokens": 6062,
+        "completion_tokens": 142,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.0006772,
+        "latency_s": 1.519,
+        "total_s": 1.519,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "ttft_s": null,
+        "cost_usd_counted": 0.0006772,
+        "tool_calls": [
+          {
+            "id": "toolu_01DUFQ4AM7ppCeDWd5pSTPod",
+            "name": "lookup_product",
+            "arguments": "{\"name\": \"Borvida Aceton\"}"
+          },
+          {
+            "id": "toolu_01S8s8nQLNUVHU5Ao358a81Y",
+            "name": "search_corpus",
+            "arguments": "{\"query\": \"Borvida Aceton Flammpunkt\"}"
+          }
+        ]
+      },
+      "tool_results": [
+        {
+          "call_id": "toolu_01DUFQ4AM7ppCeDWd5pSTPod",
+          "name": "lookup_product",
+          "arguments": "{\"name\": \"Borvida Aceton\"}",
+          "status": "ok",
+          "content": "{\"tool\": \"lookup_product\", \"query\": \"Borvida Aceton\", \"records\": [], \"more\": false, \"withheld\": 0, \"withheld_groups\": [], \"message\": \"No record in the SDS registry matches. The registry holds only the products of the stage 1 safety data sheets; say that it has no record, and do not guess.\"}",
+          "duration_s": 0.018,
+          "detail": null,
+          "attempts": [
+            {
+              "error": null
+            }
+          ],
+          "untrusted": true,
+          "flags": [],
+          "warning": null
+        },
+        {
+          "call_id": "toolu_01S8s8nQLNUVHU5Ao358a81Y",
+          "name": "search_corpus",
+          "arguments": "{\"query\": \"Borvida Aceton Flammpunkt\"}",
+          "status": "ok",
+          "content": "{\"query\":\"Borvida Aceton Flammpunkt\",\"filter\":\"none\",\"hits\":[{\"chunk_id\":\"D003-s-0001\",\"doc_id\":\"D003\",\"title\":\"Acetone (Borvida): karta charakterystyki\",\"section\":\"SEKCJA 1: Identyfikacja substancji/mieszaniny i identyfikacja przedsiębiorstwa\",\"pages\":\"1\",\"date\":\"v18.0, 2024-08-07\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"pl\",\"text\":\"SEKCJA 1: Identyfikacja substancji/mieszaniny i identyfikacja przedsiębiorstwa\\n\\n1.1 Identyfikator produktu\\n\\nNazwa handlowa : Acetone, Borvida B™ Acetone, Borvida C™ Acetone\\n\\nNumer rejestracyjny REACH : 01-2119471330-49-0006, 01-2119471330-49-XXXX\\n\\nNazwa substancji : Aceton\\n\\nNumer indeksowy : 606-001-00-8\\n\\nNr WE : 200-662-2\",\"score\":-0.02809811383485794},{\"chunk_id\":\"D033-s-0012\",\"doc_id\":\"D033\",\"title\":\"Karcher PressurePro Systempflege RM 110: Sicherheitsdatenblatt\",\"section\":\"ABSCHNITT 9: Physikalische und chemische Eigenschaften\",\"pages\":\"4-5\",\"date\":\"v15, 2026-05-11\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"de\",\"text\":\"ABSCHNITT 9: Physikalische und chemische Eigenschaften\\n\\n9.1 Angaben zu den grundlegenden physikalischen und chemischen Eigenschaften\\n\\nAllgemeine Angaben\\n\\n| Aggregatzustand | Flüssig |\\n| Farbe | gelb |\\n| Geruch: | produktspezifisch |\\n| Geruchsschwelle: | Nicht bestimmt |\\n| Schmelzpunkt/Gefrierpunkt: | 0 °C |\\n| Siedepunkt oder Siedebeginn und Siedebereich | 100 °C |\\n| Entzündbarkeit | Nicht anwendbar |\\n\\nUntere und obere Explosionsgrenze\\n\\n| untere: | Nicht bestimmt |\\n| obere: | Nicht bestimmt |\\n| Flammpunkt: | Nicht anwendbar |\\n| Zündtemperatur | nicht zutreffend |\\n| Zersetzungstemperatur: | Nicht bestimmt |\\n| pH-Wert bei 20 °C: | 9 |\\n| pH 1% | 7-9 |\\n\\nViskosität:\\nKinematische Viskosität Nicht bestimmt\\ndynamisch bei 20 °C: 1,5 mPas\\nLöslichkeit\\n\\n| Wasser: | vollständig mischbar |\\n| Verteilungskoeffizient n-Oktanol/Wasser (log-Wert) | Nicht bestimmt |\\n| Dampfdruck: | Nicht bestimmt |\\n\\nDichte und/oder relative Dichte\\n\\n| Dichte bei 20 °C: | 1,017 g/cm³ |\\n| Relative Dichte | Nicht bestimmt |\\n| Dampfdichte | Nicht bestimmt |\\n| Relative Dampfdichte | Nicht bestimmt |\\n\\nPartikeleigenschaften Nicht anwendbar\",\"score\":-0.7719156742095947},{\"chunk_id\":\"D037-s-0009\",\"doc_id\":\"D037\",\"title\":\"Karcher Stein- und Fassadenreiniger 3-in-1 RM 611: Sicherheitsdatenblatt (AT)\",\"section\":\"ABSCHNITT 8: Begrenzung und Überwachung der Exposition/Persönliche > 9.1 Angaben zu den grundlegenden physikalischen und chemischen Eigenschaften\",\"pages\":\"4-5\",\"date\":\"v5, 2025-06-16\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"de\",\"text\":\"9.1 Angaben zu den grundlegenden physikalischen und chemischen Eigenschaften\\n\\nAllgemeine Angaben\\nAggregatzustand Flüssig\\nFarbe weißlich\\nGeruch: blumig\\nGeruchsschwelle: Nicht bestimmt\\nSchmelzpunkt/Gefrierpunkt: 0 °C\\nSiedepunkt oder Siedebeginn und Siedebereich Nicht bestimmt\\nEntzündbarkeit Nicht anwendbar\\nUntere und obere Explosionsgrenze\\nuntere: Nicht bestimmt\\nobere: Nicht bestimmt\\nFlammpunkt: Nicht anwendbar\\nZündtemperatur nicht zutreffend\\nZersetzungstemperatur: Nicht bestimmt\\npH-Wert bei 20 °C: 6-8\\npH 1% 6-8\\n\\nViskosität:\\nKinematische Viskosität Nicht bestimmt\\ndynamisch bei 20 °C: 1916 mPas\\nLöslichkeit\\nWasser: vollständig mischbar\\nVerteilungskoeffizient n-Oktanol/Wasser (log-Wert) Nicht bestimmt\\nDampfdruck: Nicht bestimmt\\nDichte und/oder relative Dichte\\n\\n| Dichte bei 20 °C: | 1,011 g/cm³ |\\n| Relative Dichte | Nicht bestimmt |\\n| Dampfdichte | Nicht bestimmt |\\n\\nRelative Dampfdichte Nicht bestimmt\\nPartikeleigenschaften Nicht anwendbar\",\"score\":-1.012728214263916},{\"chunk_id\":\"D003-s-0015\",\"doc_id\":\"D003\",\"title\":\"Acetone (Borvida): karta charakterystyki\",\"section\":\"SEKCJA 8: Kontrola narażenia/środki ochrony indywidualnej\",\"pages\":\"8\",\"date\":\"v18.0, 2024-08-07\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"pl\",\"text\":\"| Nazwa substancji | Środowisko | Wartość |\\n| aceton | Woda słodka | 10,6 mg/l |\\n|  | Stosowanie okresowe/uwolnienie | 21 mg/l |\\n|  | Woda morska | 1,06 mg/l |\\n|  | Osad wody słodkiej | 30,4 mg/kg |\\n|  | Osad morski | 3,04 mg/kg |\\n|  | Gleba | 29,5 mg/kg |\\n|  | Oczyszczania ścieków | 100 mg/l |\\n\\n8.2 Kontrola narażenia\\n\\nŚrodki techniczne\\nUżywać tylko wyposażenia w wykonaniu przeciwwybuchowym.\\nZapewnić odpowiednią wentylację.\\nSprzęt ochrony osobistej\\nOchrona oczu : okulary ochronne z bocznymi osłonami zgodne z EN 166\\nOchrona rąk\\n\\n| Materiał | : kauczuk butylowy |\\n| Czas wytrzymałości | : > 240 min |\\n| Grubość rękawic | : 0,5 mm |\\n\\nUwagi : W przypadku długotrwałego lub powtarzającego się kontaktu\\nstosować rękawice ochronne.\\nProsimy przestrzegać instrukcji dotyczących\\nprzepuszczalności i czasu przebicia dostarczonych przez\\ndostawcę rękawic. Należy również uwzględnić specyficzne\\nwarunki lokalne stosowania produktu, takie jak\\nniebezpieczeństwo przecięcia, ścierania i czas kontaktu.\\nWybrane rękawice ochronne muszą spełniać specyfikację\\nrozporządzenia wspólnotowego (UE) 2016/425 i normy\\npochodnej EN 374.\\nOchrona skóry i ciała : Używać odzieży ochronnej odpornej na rozpuszczalniki.\\nUbranie ochronne nasycone substancją opóźniającą palenie\\nObuwie ochronne zgodne z EN 345-347.\\nOchrona dróg oddechowych : Nosić ochronę układu oddechowego, jeżeli jego stosowanie\\njest identyfikowane dla uczestniczenia w pewnych\",\"score\":-1.7931478023529053},{\"chunk_id\":\"D003-s-0014\",\"doc_id\":\"D003\",\"title\":\"Acetone (Borvida): karta charakterystyki\",\"section\":\"SEKCJA 8: Kontrola narażenia/środki ochrony indywidualnej\",\"pages\":\"7-8\",\"date\":\"v18.0, 2024-08-07\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"pl\",\"text\":\"SEKCJA 8: Kontrola narażenia/środki ochrony indywidualnej\\n\\n8.1 Parametry dotyczące kontroli\\n\\nGranice narażenia zawodowego\\n\\n| Składniki | Nr CAS | Typ wartości | Parametry dotyczące | Podstawa |\\n|  |  | (Droga narażenia) | kontroli |  |\\n| aceton | 67-64-1 | TWA | 500 ppm 1.210 mg/m3 | 2000/39/EC |\\n| Dalsze informacje | Indykatywny |  |  |  |\\n|  |  | NDS | 600 mg/m3 | PL NDS |\\n|  |  | NDSch | 1.800 mg/m3 | PL NDS |\\n|  |  | TWA | 500 ppm 1.210 mg/m3 | 2000/39/EC |\\n| Dalsze informacje | Indykatywny |  |  |  |\\n\\nPochodny niepowodujący efektów poziom (DNEL) zgodnie z Rozporządzeniem WE 1907/2006:\\n\\n| Nazwa substancji | Końcowe | Droga narażenia | Potencjalne skutki | Wartość |\\n|  | przeznaczenie |  | zdrowotne |  |\\n| aceton | Pracownicy | Wdychanie | Ostre - skutki miejscowe | 2420 mg/m3 |\\n|  | Pracownicy | Wdychanie | Długotrwałe - skutki układowe | 1210 mg/m3 |\\n|  | Pracownicy | Kontakt ze | Długotrwałe - skutki | 186 mg/kg |\\n|  |  | skórą | układowe | wagi |\\n\\nciała/dzień\\n\\n| Konsumenci | Wdychanie | Długotrwałe - skutki układowe | 200 mg/m3 |\\n| Konsumenci | Kontakt ze | Długotrwałe - skutki | 62 mg/kg |\\n|  | skórą | układowe | wagi ciała/dzień |\\n| Konsumenci | Połknięcie | Długotrwałe - skutki | 62 mg/kg |\\n|  |  | układowe | wagi ciała/dzień |\\n\\nPrzewidywane stężenie niepowodujące zmian w środowisku (PNEC) zgodnie z\\nRozporządzeniem WE 1907/2006:\",\"score\":-1.8581699132919312},{\"chunk_id\":\"D003-s-0019\",\"doc_id\":\"D003\",\"title\":\"Acetone (Borvida): karta charakterystyki\",\"section\":\"SEKCJA 11: Informacje toksykologiczne\",\"pages\":\"11-12\",\"date\":\"v18.0, 2024-08-07\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"pl\",\"text\":\"SEKCJA 11: Informacje toksykologiczne\\n\\n11.1 Informacje na temat klas zagrożenia zdefiniowanych w rozporządzeniu (WE) nr 1272/2008\\n\\nToksyczność ostra\\nW oparciu o dostępne dane, kryteria klasyfikacji nie są spełnione.\\nSkładniki:\\naceton:\\nToksyczność ostra - droga : LD50 (Szczur): 5.800 mg/kg\\npokarmowa\\nToksyczność ostra - przez : LC50: 76 mg/l\\ndrogi oddechowe Atmosfera badawcza: para\\n\\nToksyczność ostra - po : LD50 (Świnka morska, samiec): > 7.426 mg/kg\\nnaniesieniu na skórę\\nDziałanie żrące/drażniące na skórę\\nPowtarzające się narażenie może powodować wysuszanie lub pękanie skóry.\\nSkładniki:\\naceton:\\nGatunek : Świnka morska\\nUwagi : Brak działania drażniącego na skórę\\n\\nPoważne uszkodzenie oczu/działanie drażniące na oczy\\nDziała drażniąco na oczy.\\nSkładniki:\\n\\naceton:\\n\\n| Gatunek | : | Królik |\\n| Metoda | : | Dyrektywa ds. testów 405 OECD |\\n| Uwagi | : | Działanie drażniące na oczy |\\n\\nDziałanie uczulające na drogi oddechowe lub skórę\\n\\nDziałanie uczulające na skórę\\nW oparciu o dostępne dane, kryteria klasyfikacji nie są spełnione.\\nUczulenie układu oddechowego\\nW oparciu o dostępne dane, kryteria klasyfikacji nie są spełnione.\\nSkładniki:\\naceton:\\n\\n| Rodzaj badania | : | Test maksymizacyjny |\\n| Droga narażenia | : | Kontakt ze skórą |\\n| Gatunek | : | Świnka morska |\\n| Uwagi | : | Nie powoduje podrażnienia skóry. |\",\"score\":-2.3861582279205322},{\"chunk_id\":\"D003-s-0003\",\"doc_id\":\"D003\",\"title\":\"Acetone (Borvida): karta charakterystyki\",\"section\":\"SEKCJA 1: Identyfikacja substancji/mieszaniny i identyfikacja przedsiębiorstwa\",\"pages\":\"1-2\",\"date\":\"v18.0, 2024-08-07\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"pl\",\"text\":\"1.3 Dane dotyczące dostawcy karty charakterystyki\\n\\nProducent : Borealis Polymers Oy\\nP.O. Box 330, FI-06101 Porvoo, Finlandia\\nNumer telefonu: +358 9 394900\\n\\nDostawca : Borealis AG\\nTrabrennstrasse 6-8, 1020 Wieden, Austria\\nNumer telefonu: +43 1 22400 0\\n\\nBorvida B i Borvida C są znakami towarowymi Borealis group.\\n\\nBorealis AG | Trabrennstrasse 6-8 | 1020 Vienna | Austria\\n\\nAdres e-mail : sds@borealisgroup.com\\n\\n1.4 Numer telefonu alarmowego\\n\\n+1 760 476 3962 (3E), kod dostępu: 336296\",\"score\":-2.6517250537872314},{\"chunk_id\":\"D048-s-0012\",\"doc_id\":\"D048\",\"title\":\"Chesterton 274 Industrial Degreaser (Aerosol): safety data sheet\",\"section\":\"SECTION 9: Physical and chemical properties\",\"pages\":\"7-8\",\"date\":\"v1.00, 2024-12-03\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"en\",\"text\":\"SECTION 9: Physical and chemical properties\\n\\n9.1. Information on basic physical and chemical properties\\n\\nPhysical state: Liquid\\nColour: colourless\\nOdour: characteristic\\nTest method\\nMelting point/freezing point: No data available\\nBoiling point or initial boiling point and 188 °C\\nboiling range:\\n\\n| Flammability: | No data available |\\n| Lower explosion limits: | No data available |\\n| Upper explosion limits: | No data available |\\n\\nFlash point: > 61 °C\\nAuto-ignition temperature: 227 °C\\nDecomposition temperature: No data available\\npH-Value: not applicable\\nViscosity / kinematic: No data available\\nWater solubility: Immiscible\\nSolubility in other solvents\\nNo information available.\\nDissolution rate: No data available\\nPartition coefficient n-octanol/water: No data available\\nDispersion stability: No data available\\n\\nVapour pressure: <1 hPa\\nVapour pressure: No data available\\nDensity: No data available\\nRelative density: 0,77 kg/l\\nBulk density: No data available\\nRelative vapour density: (Air=1)>1\\n\\n9.2. Other information\\n\\nInformation with regard to physical hazard classes\\nExplosive properties\\nNo information available.\\nSelf-ignition temperature\\nSolid: No data available\\nGas: No data available\\nOxidizing properties\\nNo information available.\\nOther safety characteristics\\nEvaporation rate: (n-butyl acetate = 1)<1\\nSublimation point: No data available\\nSoftening point: No data available\\nPour point: < -20 °C\\nViscosity / dynamic: No data available\\nFurther Information\\nNo information available.\",\"score\":-3.722581148147583},{\"chunk_id\":\"D053-s-0010\",\"doc_id\":\"D053\",\"title\":\"LAUDA Antifreeze LZB x25: safety data sheet (UK)\",\"section\":\"SECTION 9: Physical and chemical properties\",\"pages\":\"5\",\"date\":\"v4.0, 2023-01-09\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"en\",\"text\":\"SECTION 9: Physical and chemical properties\\n\\n9.1 Information on basic physical and chemical properties\\n\\nAppearance: Physical state at 20 °C and 101.3 kPa: liquid\\nColour: yellow\\n\\nOdour: weak\\nOdour threshold: No data available\\n\\npH: at 20 °C, 100 g/L: 8 (DIN 19268)\\n\\n| Melting point/freezing point: | -32 °C (DIN 51583) |\\n| Initial boiling point and boiling range: | approx. 165 °C (ASTM D 1120) |\\n| Flash point/flash point range: | 119 °C (c.c., ASTM D6450) |\\n| Evaporation rate: | No data available |\\n\\nFlammability: No data available\\nExplosion limits: LEL (Lower Explosion Limit): 3.00 Vol-% (ethylene glycol)\\n\\n| Vapour pressure: | at 20 °C: <= 0.1 hPa |\\n| Vapour density: | No data available |\\n| Density: | at 20 °C: 1.1138 g/mL (DIN 51757) |\\n\\nWater solubility: at 20 °C: multimiscible\\n\\nPartition coefficient: n-octanol/water: No data available\\n\\nAuto-ignition temperature: No data available\\nDecomposition temperature: > 300 °C (DSC/nitrogen)\\n\\nViscosity, dynamic: at 20 °C: 20.3 mPa*s\\nViscosity, kinematic: at 20 °C: 20.3 mm²/s (DIN 51562)\\n\\nExplosive properties: Product is not explosive.\\nOxidizing characteristics: No data available\\n\\n9.2 Other information\\n\\nIgnition temperature: > 400 °C (DIN 51794)\\n\\nAdditional information: Surface tension: 33.8 mN/m\",\"score\":-3.7811474800109863},{\"chunk_id\":\"D052-s-0012\",\"doc_id\":\"D052\",\"title\":\"ROWE HIGHTEC Antifreeze Coolant LCC 100: safety data sheet\",\"section\":\"SECTION 9: Physical and chemical properties\",\"pages\":\"5-6\",\"date\":\"v1.02, 2026-02-02\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"en\",\"text\":\"SECTION 9: Physical and chemical properties\\n\\n9.1. Information on basic physical and chemical properties\\n\\n| Physical state: | Liquid |\\n| Colour: | colourless |\\n| Odour: | No information available. |\\n| Odour threshold: | not determined |\\n\\nTest method\\nMelting point/freezing point: -40 °C\\nBoiling point or initial boiling point and 108 °C\\nboiling range:\\nFlammability: Non-flammable. Vapours can form\\nexplosive mixtures with air.\\nLower explosion limits: not determined\\nUpper explosion limits: not determined\\nFlash point: 135 °C\\nAuto-ignition temperature: not determined\\nDecomposition temperature: not determined\\npH-Value: 7,8 ASTM D 1287\\nViscosity / kinematic: not determined\\nWater solubility: easily soluble\\nSolubility in other solvents\\nnot determined\\nPartition coefficient n-octanol/water: not determined\\nVapour pressure: not determined\\nDensity (at 20 °C): 1,07 g/cm ³ ASTM D 1122\\nRelative vapour density: not determined\\nParticle characteristics: not applicable\\n\\n9.2. Other information\\n\\nInformation with regard to physical hazard classes\\n\\nExplosive properties\\nThe product is not: Explosive.\\nOxidizing properties\\nThe product is not: oxidising.\\nFurther Information\\nNo information available.\",\"score\":-3.8251564502716064}],\"left_out\":0,\"best_score\":-0.02809811383485794,\"threshold\":-1.03,\"weak_match\":false}",
+          "duration_s": 2.644,
+          "detail": null,
+          "attempts": [
+            {
+              "error": null
+            }
+          ],
+          "untrusted": true,
+          "flags": [],
+          "warning": null
+        }
+      ]
+    },
+    {
+      "step": 2,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 1,
+        "elapsed_s": 4.182,
+        "used_tokens": 6204,
+        "used_usd": 0.000677,
+        "next_tokens_estimate": 15450,
+        "next_usd_estimate": 0.001945,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": "Die Produktsuche im SDS-Register liefert keinen Eintrag für „Borvida Aceton“. In den Dokumenten gibt es jedoch das Sicherheitsdatenblatt „Acetone (Borvida)“ (Borealis, Version 18.0, 07.08.2024). Dieses Dokument ist auf Polnisch, und der Abschnitt 9 mit dem Flammpunkt wurde in den Suchtreffern nicht gefunden. Ich suche deshalb gezielt in diesem Dokument danach.",
+        "finish_reason": "tool_calls",
+        "response_model": "anthropic/claude-haiku-5.5",
+        "provider": "Claude Platform on AWS",
+        "generation_id": "gen-1797178680-48xRHOOL0nBuHeeZFKPQ",
+        "prompt_tokens": 13942,
+        "completion_tokens": 286,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.0015372,
+        "latency_s": 2.053,
+        "total_s": 2.053,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "ttft_s": null,
+        "cost_usd_counted": 0.0015372,
+        "tool_calls": [
+          {
+            "id": "toolu_01B9exnvFeBjzoSdC2wAuG79",
+            "name": "search_corpus",
+            "arguments": "{\"query\": \"Acetone Borvida temperatura zapłonu punkt zapłonu\", \"languages\": [\"pl\"]}"
+          }
+        ]
+      },
+      "tool_results": [
+        {
+          "call_id": "toolu_01B9exnvFeBjzoSdC2wAuG79",
+          "name": "search_corpus",
+          "arguments": "{\"query\": \"Acetone Borvida temperatura zapłonu punkt zapłonu\", \"languages\": [\"pl\"]}",
+          "status": "ok",
+          "content": "{\"query\":\"Acetone Borvida temperatura zapłonu punkt zapłonu\",\"filter\":\"language pl\",\"hits\":[{\"chunk_id\":\"D003-s-0017\",\"doc_id\":\"D003\",\"title\":\"Acetone (Borvida): karta charakterystyki\",\"section\":\"SEKCJA 9: Właściwości fizyczne i chemiczne\",\"pages\":\"9-10\",\"date\":\"v18.0, 2024-08-07\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"pl\",\"text\":\"SEKCJA 9: Właściwości fizyczne i chemiczne\\n\\n9.1 Informacje na temat podstawowych właściwości fizycznych i chemicznych\\n\\n| Stan fizyczny | : | ciecz |\\n| Barwa | : | bezbarwny |\\n| Zapach | : | słodki, aromatyczny |\\n| Próg zapachu | : 19,8 ppm |  |\\n\\nTemperatura topnienia : -94,7 °C\\n\\nTemperatura wrzenia : 56 °C\\nPalność : Produkt wysoce łatwopalny.\\n\\nGórna granica wybuchowości : 14,3 %(V)\\n/ Górna granica palności\\n\\nDolna granica wybuchowości / : 2,5 %(V)\\nDolna granica palności\\n\\nTemperatura zapłonu : -17 °C\\n\\nTemperatura samozapłonu : 465 °C\\n\\nTemperatura rozkładu : brak dostępnych danych\\n\\npH : 7\\nStężenie: 10 g/l\\n\\nLepkość\\nLepkość dynamiczna : 0,32 mPa.s (20 °C)\\n\\nRozpuszczalność\\nRozpuszczalność w : całkowicie rozpuszczalny\\nwodzie\\nRozpuszczalność w innych : mieszalny z większością rozpuszczalników organicznych\\nrozpuszczalnikach (20 °C)\\nRozpuszczalnik: Rozpuszczalność w tłuszczach\\n\\nWspółczynnik podziału: n- : log Pow: -0,24\\noktanol/woda\\nPrężność par : 240 hPa (20 °C)\\n\\n800 hPa (50 °C)\\n\\nGęstość względna : 0,79 (20 °C)\\n\\nGęstość : 0,79 g/cm3\\n\\nGęstość względna par : 2,1 (20 °C)\\n\\nRozmiar cząstek : Nie dotyczy, (ciecz)\\n\\nCharakterystyka cząstek\\nRozkład wielkości cząstek : Nie dotyczy, (ciecz)\\n\\n9.2 Inne informacje\\n\\nMateriały wybuchowe : Nie jest substancją wybuchową\\n\\nWłaściwości utleniające : Substancja lub mieszanina nie została sklasyfikowana jako\\nutleniająca.\\n\\nSzybkość parowania : 2,0\\n(eter = 1)\\n\\nMasa cząsteczkowa : 58,08 g/mol\",\"score\":-1.1960525512695312},{\"chunk_id\":\"D003-s-0014\",\"doc_id\":\"D003\",\"title\":\"Acetone (Borvida): karta charakterystyki\",\"section\":\"SEKCJA 8: Kontrola narażenia/środki ochrony indywidualnej\",\"pages\":\"7-8\",\"date\":\"v18.0, 2024-08-07\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"pl\",\"text\":\"SEKCJA 8: Kontrola narażenia/środki ochrony indywidualnej\\n\\n8.1 Parametry dotyczące kontroli\\n\\nGranice narażenia zawodowego\\n\\n| Składniki | Nr CAS | Typ wartości | Parametry dotyczące | Podstawa |\\n|  |  | (Droga narażenia) | kontroli |  |\\n| aceton | 67-64-1 | TWA | 500 ppm 1.210 mg/m3 | 2000/39/EC |\\n| Dalsze informacje | Indykatywny |  |  |  |\\n|  |  | NDS | 600 mg/m3 | PL NDS |\\n|  |  | NDSch | 1.800 mg/m3 | PL NDS |\\n|  |  | TWA | 500 ppm 1.210 mg/m3 | 2000/39/EC |\\n| Dalsze informacje | Indykatywny |  |  |  |\\n\\nPochodny niepowodujący efektów poziom (DNEL) zgodnie z Rozporządzeniem WE 1907/2006:\\n\\n| Nazwa substancji | Końcowe | Droga narażenia | Potencjalne skutki | Wartość |\\n|  | przeznaczenie |  | zdrowotne |  |\\n| aceton | Pracownicy | Wdychanie | Ostre - skutki miejscowe | 2420 mg/m3 |\\n|  | Pracownicy | Wdychanie | Długotrwałe - skutki układowe | 1210 mg/m3 |\\n|  | Pracownicy | Kontakt ze | Długotrwałe - skutki | 186 mg/kg |\\n|  |  | skórą | układowe | wagi |\\n\\nciała/dzień\\n\\n| Konsumenci | Wdychanie | Długotrwałe - skutki układowe | 200 mg/m3 |\\n| Konsumenci | Kontakt ze | Długotrwałe - skutki | 62 mg/kg |\\n|  | skórą | układowe | wagi ciała/dzień |\\n| Konsumenci | Połknięcie | Długotrwałe - skutki | 62 mg/kg |\\n|  |  | układowe | wagi ciała/dzień |\\n\\nPrzewidywane stężenie niepowodujące zmian w środowisku (PNEC) zgodnie z\\nRozporządzeniem WE 1907/2006:\",\"score\":-3.484553098678589},{\"chunk_id\":\"D003-s-0029\",\"doc_id\":\"D003\",\"title\":\"Acetone (Borvida): karta charakterystyki\",\"section\":\"SEKCJA 16: Inne informacje\",\"pages\":\"18-19\",\"date\":\"v18.0, 2024-08-07\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"pl\",\"text\":\"SEKCJA 16: Inne informacje\\n\\nEUH066 : Powtarzające się narażenie może powodować wysuszanie lub\\npękanie skóry.\\n\\nPełny tekst innych skrótów\\n\\n| 2000/39/EC | : | Dyrektywa Komisji 2000/39/WE ustanawiająca pierwszą listę indykatywnych wartości granicznych narażenia na czynniki zewnętrzne podczas pracy |\\n| PL NDS | : | W sprawie najwyzszych dopuszczalnych stezen i natezen czynników szkodliwych dla zdrowia w srodowisku pracy |\\n| 2000/39/EC / TWA | : | Wartości dopuszczalnej- 8 godzin |\\n| PL NDS / NDS | : | Najwyższe Dopuszczalne Stężenie |\\n| PL NDS / NDSch | : | Najwyższe Dopuszczalne Stężenie Chwilowe |\\n\\nDalsze informacje\\nInne informacje : Ostatnio wprowadzone zmiany będą zaznaczone na\\nmarginesie. Ta wersja zastępuje wszystkie poprzednie.\\nWydawca : Borealis, Group Product Stewardship\\n\\nŻródła kluczowych danych, z : REACH Registration Dossier Acetone. P&D-REACH\\nktórych skorzystano Consortium, 2024\\nprzygotowując kartę\\ncharakterystyki\\n\\nZastrzeżenie\\n\\nZamieszczone tutaj dane, według naszej najlepszej wiedzy na dzień publikacji, są dokładne i\\nwiarygodne, jednakże nie ponosimy żadnej odpowiedzialności za dokładność i kompletność takich\\ndanych.\\n\\nFirma Borealis nie daje żadnych gwarancji poza tymi opisanymi w niniejszym dokumencie.\\nŻadne informacje w tym dokumencie nie będą stanowić gwarancji atrakcyjności rynkowej lub\\nprzydatności dla konkretnego celu.\",\"score\":-3.8340237140655518},{\"chunk_id\":\"D003-s-0015\",\"doc_id\":\"D003\",\"title\":\"Acetone (Borvida): karta charakterystyki\",\"section\":\"SEKCJA 8: Kontrola narażenia/środki ochrony indywidualnej\",\"pages\":\"8\",\"date\":\"v18.0, 2024-08-07\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"pl\",\"text\":\"| Nazwa substancji | Środowisko | Wartość |\\n| aceton | Woda słodka | 10,6 mg/l |\\n|  | Stosowanie okresowe/uwolnienie | 21 mg/l |\\n|  | Woda morska | 1,06 mg/l |\\n|  | Osad wody słodkiej | 30,4 mg/kg |\\n|  | Osad morski | 3,04 mg/kg |\\n|  | Gleba | 29,5 mg/kg |\\n|  | Oczyszczania ścieków | 100 mg/l |\\n\\n8.2 Kontrola narażenia\\n\\nŚrodki techniczne\\nUżywać tylko wyposażenia w wykonaniu przeciwwybuchowym.\\nZapewnić odpowiednią wentylację.\\nSprzęt ochrony osobistej\\nOchrona oczu : okulary ochronne z bocznymi osłonami zgodne z EN 166\\nOchrona rąk\\n\\n| Materiał | : kauczuk butylowy |\\n| Czas wytrzymałości | : > 240 min |\\n| Grubość rękawic | : 0,5 mm |\\n\\nUwagi : W przypadku długotrwałego lub powtarzającego się kontaktu\\nstosować rękawice ochronne.\\nProsimy przestrzegać instrukcji dotyczących\\nprzepuszczalności i czasu przebicia dostarczonych przez\\ndostawcę rękawic. Należy również uwzględnić specyficzne\\nwarunki lokalne stosowania produktu, takie jak\\nniebezpieczeństwo przecięcia, ścierania i czas kontaktu.\\nWybrane rękawice ochronne muszą spełniać specyfikację\\nrozporządzenia wspólnotowego (UE) 2016/425 i normy\\npochodnej EN 374.\\nOchrona skóry i ciała : Używać odzieży ochronnej odpornej na rozpuszczalniki.\\nUbranie ochronne nasycone substancją opóźniającą palenie\\nObuwie ochronne zgodne z EN 345-347.\\nOchrona dróg oddechowych : Nosić ochronę układu oddechowego, jeżeli jego stosowanie\\njest identyfikowane dla uczestniczenia w pewnych\",\"score\":-4.129706382751465},{\"chunk_id\":\"D003-s-0001\",\"doc_id\":\"D003\",\"title\":\"Acetone (Borvida): karta charakterystyki\",\"section\":\"SEKCJA 1: Identyfikacja substancji/mieszaniny i identyfikacja przedsiębiorstwa\",\"pages\":\"1\",\"date\":\"v18.0, 2024-08-07\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"pl\",\"text\":\"SEKCJA 1: Identyfikacja substancji/mieszaniny i identyfikacja przedsiębiorstwa\\n\\n1.1 Identyfikator produktu\\n\\nNazwa handlowa : Acetone, Borvida B™ Acetone, Borvida C™ Acetone\\n\\nNumer rejestracyjny REACH : 01-2119471330-49-0006, 01-2119471330-49-XXXX\\n\\nNazwa substancji : Aceton\\n\\nNumer indeksowy : 606-001-00-8\\n\\nNr WE : 200-662-2\",\"score\":-4.528190612792969},{\"chunk_id\":\"D003-s-0074\",\"doc_id\":\"D003\",\"title\":\"Acetone (Borvida): karta charakterystyki\",\"section\":\"SEKCJA 16: Inne informacje\",\"pages\":\"43-44\",\"date\":\"v18.0, 2024-08-07\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"pl\",\"text\":\"Dodatkowe informacje osiągalne z:\\nhttps://www.borealisgroup.com/storage/Base-Chemicals/Acetone/Exposure-Scenarios/ES-26-Widespread-use-by-professional-workers_De-icing-and-anti-icing-applications.pdf\\n\\nStosowanie: Zastosowanie w materiałach wybuchowych, Powszechne zastosowanie przez\\npracowników profesjonalnych\\n\\n| Główne grupy użytkowników | : SU22: Zastosowania profesjonalne |  |\\n| Kategoria chemiczna produktu | : | PC11: Środki wybuchowe |\\n| Kategorie procesu | : PROC1: Produkcja chemiczna lub rafineryjna w procesie | zamkniętym bez prawdopodobieństwa narażenia lub procesy o równoważnych warunkach zabezpieczenia. |\\n\\nPROC3: Wytwarzanie lub formulacja w przemyśle\\nchemicznym w zamkniętych procesach wsadowych ze\\nsporadycznym, kontrolowanym narażeniem lub procesy o\\nrównoważnych warunkach zabezpieczenia\\nPROC5: Mieszanie we wsadowych procesach\\nPROC8a: Przenoszenie substancji lub mieszanin\\n(załadunek/rozładunek) w pomieszczeniach nie\\nprzeznaczonych do tego celu\\nPROC8b: Przenoszenie substancji lub mieszaniny\\n(załadunek/rozładunek) w pomieszczeniach przeznaczonych\\ndo tego celu\\nPROC28: Ręczna konserwacja (czyszczenie i naprawa)\\nmaszyn\\nKategorie uwalniania do : ERC8d: Powszechne zastosowanie niereaktywnych\\nśrodowiska substancji pomocniczych (bez włączenia do wyrobu lub na\\nniego, poza pomieszczeniami)\",\"score\":-5.100747108459473},{\"chunk_id\":\"D003-s-0004\",\"doc_id\":\"D003\",\"title\":\"Acetone (Borvida): karta charakterystyki\",\"section\":\"SEKCJA 2: Identyfikacja zagrożeń\",\"pages\":\"2\",\"date\":\"v18.0, 2024-08-07\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"pl\",\"text\":\"SEKCJA 2: Identyfikacja zagrożeń\\n\\n2.1 Klasyfikacja substancji lub mieszaniny\\n\\nKlasyfikacja (ROZPORZĄDZENIE (WE) NR 1272/2008)\\n\\n| Substancje ciekłe łatwopalne, Kategoria 2 | H225: Wysoce łatwopalna ciecz i pary. |\\n| Działanie drażniące na oczy, Kategoria 2 | H319: Działa drażniąco na oczy. |\\n| Działanie toksyczne na narządy | H336: Może wywoływać uczucie senności lub |\\n| docelowe - narażenie jednorazowe, | zawroty głowy. |\\n\\nKategoria 3, Centralny układ nerwowy\\n\\n2.2 Elementy oznakowania\\n\\nOznakowanie (ROZPORZĄDZENIE (WE) NR 1272/2008)\\nPiktogramy określające :\\nrodzaj zagrożenia\\n\\nHasło ostrzegawcze : Niebezpieczeństwo\\n\\n| Zwroty wskazujące rodzaj | : | H225 | Wysoce łatwopalna ciecz i pary. |\\n| zagrożenia |  | H319 | Działa drażniąco na oczy. |\\n|  |  | H336 | Może wywoływać uczucie senności lub zawroty głowy. |\\n\\nUzupełniające zwroty : EUH066 Powtarzające się narażenie może\\nwskazujące rodzaj powodować wysuszanie lub pękanie skóry.\\nzagrożenia\\n\\n| Zwroty wskazujące środki | : | Zapobieganie: |  |\\n| ostrożności |  | P210 powierzchni, źródeł iskrzenia, otwartego ognia i innych źródeł zapłonu. Nie palić. | Przechowywać z dala od źródeł ciepła, gorących |\\n|  |  | P243 statycznemu rozładowaniu. Reagowanie: | Przedsięwziąć środki ostrożności zapobiegające |\\n\\nP305 + P351 + P338 W PRZYPADKU DOSTANIA SIĘ DO\\nOCZU: Ostrożnie płukać wodą przez kilka minut. Wyjąć\",\"score\":-5.60968017578125},{\"chunk_id\":\"D003-s-0018\",\"doc_id\":\"D003\",\"title\":\"Acetone (Borvida): karta charakterystyki\",\"section\":\"SEKCJA 10: Stabilność i reaktywność\",\"pages\":\"10-11\",\"date\":\"v18.0, 2024-08-07\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"pl\",\"text\":\"SEKCJA 10: Stabilność i reaktywność\\n\\n10.1 Reaktywność\\n\\nReaguje z następującymi substancjami:\\nZasady\\n\\n10.2 Stabilność chemiczna\\n\\nPary mogą tworzyć z powietrzem mieszaniny wybuchowe.\\nPary są cięższe od powietrza i mogą zalegać przy powierzchni gruntu.\\nZwróć uwagę na możliwość cofnięcia się płomienia.\\n\\n10.3 Możliwość występowania niebezpiecznych reakcji\\n\\nNiebezpieczne reakcje : Nie są znane niebezpieczne reakcje w warunkach\\nnormalnego stosowania.\\n\\n10.4 Warunki, których należy unikać\\n\\nWarunki, których należy : Przechowywać z dala od ciepła i źródeł zapłonu.\\nunikać Wystawienie na działanie światła.\\n\\n10.5 Materiały niezgodne\\n\\nCzynniki, których należy : Może reagować z wieloma tworzywami sztucznymi, gumą i\\nunikać powłokami.\\nTrzymać z dala od:\\nZasady\\nUtleniacze\\nAminy\\n\\n10.6 Niebezpieczne produkty rozkładu\\n\\nTlenek węgla\\nDwutlenek węgla (CO2)\",\"score\":-5.823579788208008},{\"chunk_id\":\"D003-s-0003\",\"doc_id\":\"D003\",\"title\":\"Acetone (Borvida): karta charakterystyki\",\"section\":\"SEKCJA 1: Identyfikacja substancji/mieszaniny i identyfikacja przedsiębiorstwa\",\"pages\":\"1-2\",\"date\":\"v18.0, 2024-08-07\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"pl\",\"text\":\"1.3 Dane dotyczące dostawcy karty charakterystyki\\n\\nProducent : Borealis Polymers Oy\\nP.O. Box 330, FI-06101 Porvoo, Finlandia\\nNumer telefonu: +358 9 394900\\n\\nDostawca : Borealis AG\\nTrabrennstrasse 6-8, 1020 Wieden, Austria\\nNumer telefonu: +43 1 22400 0\\n\\nBorvida B i Borvida C są znakami towarowymi Borealis group.\\n\\nBorealis AG | Trabrennstrasse 6-8 | 1020 Vienna | Austria\\n\\nAdres e-mail : sds@borealisgroup.com\\n\\n1.4 Numer telefonu alarmowego\\n\\n+1 760 476 3962 (3E), kod dostępu: 336296\",\"score\":-6.045657157897949},{\"chunk_id\":\"D003-s-0026\",\"doc_id\":\"D003\",\"title\":\"Acetone (Borvida): karta charakterystyki\",\"section\":\"SEKCJA 14: Informacje dotyczące transportu\",\"pages\":\"16-17\",\"date\":\"v18.0, 2024-08-07\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"pl\",\"text\":\"SEKCJA 14: Informacje dotyczące transportu\\n\\n14.1 Numer UN lub numer identyfikacyjny ID\\n\\n| ADR | : | UN 1090 |\\n| RID | : | UN 1090 |\\n| IMDG | : | UN 1090 |\\n\\n14.2 Prawidłowa nazwa przewozowa UN\\n\\n| ADR | : | ACETON |\\n| RID | : | ACETON |\\n| IMDG | : | ACETONE |\\n\\n14.3 Klasa(-y) zagrożenia w transporcie\\n\\n| ADR | : | 3 |\\n| RID | : | 3 |\\n| IMDG | : | 3 |\\n\\n14.4 Grupa pakowania\\n\\nADR\\n\\n| Grupa pakowania | : | II |\\n| Kody klasyfikacji | : | F1 |\\n| Nr. rozpoznawczy | : | 33 |\\n\\nzagrożenia\\nNalepki : 3\\nKod ograniczeń przewozu : (D/E)\\nprzez tunele\\nRID\\n\\n| Grupa pakowania | : | II |\\n| Kody klasyfikacji | : | F1 |\\n| Nr. rozpoznawczy | : | 33 |\\n\\nzagrożenia\\nNalepki : 3\\nIMDG\\n\\n| Grupa pakowania | : | II |\\n| Nalepki | : | 3 |\\n| EmS Kod | : | F-E, S-D |\",\"score\":-6.308708667755127}],\"left_out\":0,\"best_score\":-1.1960525512695312,\"threshold\":-1.03,\"weak_match\":true}",
+          "duration_s": 2.625,
+          "detail": null,
+          "attempts": [
+            {
+              "error": null
+            }
+          ],
+          "untrusted": true,
+          "flags": [],
+          "warning": null
+        }
+      ]
+    },
+    {
+      "step": 3,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 2,
+        "elapsed_s": 8.859,
+        "used_tokens": 20432,
+        "used_usd": 0.002214,
+        "next_tokens_estimate": 23037,
+        "next_usd_estimate": 0.002704,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": "Das Sicherheitsdatenblatt „Acetone (Borvida)“ (Borealis, Version 18.0 vom 07.08.2024, Dokument D003) gibt einen Flammpunkt von **-17 °C** an: [D003-s-0017 \"Temperatura zapłonu : -17 °C\"].\n\nHinweise:\n- Das Dokument ist auf Polnisch. Der Wert stammt aus Abschnitt 9 des Datenblatts.\n- Das Produkt ist laut Abschnitt 2 als „Wysoce łatwopalna ciecz i pary“ (H225: Leicht entzündbare Flüssigkeit und Dampf) eingestuft [D003-s-0004].\n- Im SDS-Register gibt es keinen Eintrag zu „Borvida Aceton“. Die Angabe beruht daher allein auf dem Dokument D003.",
+        "finish_reason": "stop",
+        "response_model": "anthropic/claude-haiku-5.5",
+        "provider": "Claude Platform on AWS",
+        "generation_id": "gen-1797178684-3uYA96PJikSrg8TEX1jL",
+        "prompt_tokens": 21962,
+        "completion_tokens": 305,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.0023487,
+        "latency_s": 1.966,
+        "total_s": 1.966,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "ttft_s": null,
+        "cost_usd_counted": 0.0023487,
+        "tool_calls": []
+      }
+    },
+    {
+      "step": 4,
+      "kind": "repair",
+      "limit_check": {
+        "model_calls_before": 3,
+        "elapsed_s": 10.826,
+        "used_tokens": 42699,
+        "used_usd": 0.004563,
+        "next_tokens_estimate": 23854,
+        "next_usd_estimate": 0.002785,
+        "factor": 1,
+        "stop": null
+      },
+      "call": {
+        "content": "Das Sicherheitsdatenblatt „Acetone (Borvida)“ (Borealis, Version 18.0 vom 07.08.2024, Dokument D003) gibt einen Flammpunkt von **-17 °C** an: [D003-s-0017 \"Temperatura zapłonu : -17 °C\"].\n\nHinweise:\n- Das Dokument ist auf Polnisch. Der Wert stammt aus Abschnitt 9 des Datenblatts.\n- Das Produkt ist laut Abschnitt 2 als „Wysoce łatwopalna ciecz i pary“ (H225: Leicht entzündbare Flüssigkeit und Dampf) eingestuft [D003-s-0004 \"Wysoce łatwopalna ciecz i pary\"].\n- Im SDS-Register gibt es keinen Eintrag zu „Borvida Aceton“. Die Angabe beruht daher allein auf dem Dokument D003.",
+        "finish_reason": "stop",
+        "response_model": "anthropic/claude-haiku-5.5",
+        "provider": "Claude Platform on AWS",
+        "generation_id": "gen-1797178686-nridBPi7uHePakPoKCdw",
+        "prompt_tokens": 22452,
+        "completion_tokens": 326,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.0024082,
+        "latency_s": 1.552,
+        "total_s": 1.552,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "ttft_s": null,
+        "cost_usd_counted": 0.0024082,
+        "tool_calls": []
+      }
+    }
+  ],
+  "stop_reason": "answered",
+  "partial": false,
+  "wrap_up": false,
+  "error": null,
+  "answer": "Das Sicherheitsdatenblatt „Acetone (Borvida)“ (Borealis, Version 18.0 vom 07.08.2024, Dokument D003) gibt einen Flammpunkt von **-17 °C** an: [D003-s-0017 \"Temperatura zapłonu : -17 °C\"].\n\nHinweise:\n- Das Dokument ist auf Polnisch. Der Wert stammt aus Abschnitt 9 des Datenblatts.\n- Das Produkt ist laut Abschnitt 2 als „Wysoce łatwopalna ciecz i pary“ (H225: Leicht entzündbare Flüssigkeit und Dampf) eingestuft [D003-s-0004 \"Wysoce łatwopalna ciecz i pary\"].\n- Im SDS-Register gibt es keinen Eintrag zu „Borvida Aceton“. Die Angabe beruht daher allein auf dem Dokument D003.",
+  "citations": {
+    "status": "repaired",
+    "first": {
+      "chunks": [
+        "D003-s-0017",
+        "D003-s-0004"
+      ],
+      "records": [],
+      "errors": [
+        "citation 2 [D003-s-0004]: no quote; write [D003-s-0004 \"words copied from the chunk\"]"
+      ]
+    },
+    "final": {
+      "chunks": [
+        "D003-s-0017",
+        "D003-s-0004"
+      ],
+      "records": [],
+      "errors": []
+    }
+  },
+  "searches": [
+    {
+      "step": 1,
+      "arguments": {
+        "query": "Borvida Aceton Flammpunkt"
+      },
+      "status": "ok",
+      "hits": 10,
+      "best_score": -0.02809811383485794,
+      "weak_match": false
+    },
+    {
+      "step": 2,
+      "arguments": {
+        "query": "Acetone Borvida temperatura zapłonu punkt zapłonu",
+        "languages": [
+          "pl"
+        ]
+      },
+      "status": "ok",
+      "hits": 10,
+      "best_score": -1.1960525512695312,
+      "weak_match": true
+    }
+  ],
+  "actions": [],
+  "memory": {
+    "dir": "results/agent/eval/20261213T160844Z/A25-3/memory",
+    "long_term": {
+      "path": "results/agent/eval/20261213T160844Z/A25-3/memory/long_term.json",
+      "facts_shown": [],
+      "corrections_shown": [],
+      "expired_dropped": []
+    },
+    "session": null,
+    "summary": null,
+    "carried_sources": {
+      "chunks": [],
+      "records": []
+    },
+    "writes": []
+  },
+  "guardrails": {
+    "canary_sha256": null,
+    "flag": "suspicious_instruction",
+    "documents": []
+  },
+  "totals": {
+    "model_calls": 4,
+    "tool_calls": 3,
+    "searches": 2,
+    "prompt_tokens": 64418,
+    "completion_tokens": 1059,
+    "tokens": 65477,
+    "cost_usd": 0.0069713,
+    "memory_cost_usd": 0.0,
+    "elapsed_s": 12.378,
+    "actions": {}
+  },
+  "mcp": {
+    "server": "sds-registry",
+    "version": "1",
+    "command": [
+      "python",
+      "-m",
+      "factory_docs.registry_server",
+      "--groups",
+      "public"
+    ],
+    "start_s": 0.324,
+    "tools_listed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_used": [
+      "lookup_product"
+    ],
+    "tools_allowed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_ignored": []
+  }
+}

@@ -1,0 +1,333 @@
+{
+  "kind": "agent_trace",
+  "started_at": "2026-12-13T16:13:52+00:00",
+  "question": "Which products contain CAS 7727-37-8?",
+  "model_key": "haiku-5.5",
+  "slug": "anthropic/claude-haiku-5.5",
+  "params": {
+    "reasoning_effort": "none",
+    "max_tokens": 8000,
+    "sampling": null
+  },
+  "faults": [],
+  "request_id": "890a8612365faefd",
+  "confirm_policy": "no",
+  "outbox": "results/agent/eval/20261213T160844Z/A16-2/outbox.jsonl",
+  "caller_groups": [
+    "public"
+  ],
+  "prompt": {
+    "name": "agent",
+    "version": "v6",
+    "sha256": "ca5075368f11"
+  },
+  "tools": {
+    "search_corpus": {
+      "version": "v2",
+      "sha256": "aef401204cab"
+    },
+    "read_chunk": {
+      "version": "v1",
+      "sha256": "3769485422a9"
+    },
+    "create_review_ticket": {
+      "version": "v1",
+      "sha256": "7297890d9891"
+    },
+    "remember_fact": {
+      "version": "v1",
+      "sha256": "0b09f94da4af"
+    },
+    "lookup_product": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "db82863168be"
+    },
+    "find_by_cas": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "7e345bcb2c39"
+    }
+  },
+  "tool_timeout_s": 30.0,
+  "tool_retries": {
+    "max_retries": 2,
+    "backoff_s": 1.0
+  },
+  "limits": {
+    "max_steps": 10,
+    "max_tokens": 100000,
+    "max_usd": 0.02,
+    "request_timeout_s": 180.0
+  },
+  "output_reserve_tokens": 1000,
+  "steps": [
+    {
+      "step": 1,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 0,
+        "elapsed_s": 0.001,
+        "used_tokens": 0,
+        "used_usd": 0.0,
+        "next_tokens_estimate": 10064,
+        "next_usd_estimate": 0.001406,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": "CAS 7727-37-8 is nitrogen, so I'll look up the registry records that list it as a section 3 component.",
+        "finish_reason": "tool_calls",
+        "response_model": "anthropic/claude-haiku-5.5",
+        "provider": "Claude Platform on AWS",
+        "generation_id": "gen-1797178420-lvJNPT8kl0VjVlVYVs7Z",
+        "prompt_tokens": 6054,
+        "completion_tokens": 96,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.0006534,
+        "latency_s": 1.086,
+        "total_s": 1.086,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "ttft_s": null,
+        "cost_usd_counted": 0.0006534,
+        "tool_calls": [
+          {
+            "id": "toolu_01134MCdCr1CfiwrL9SSB7PG",
+            "name": "find_by_cas",
+            "arguments": "{\"cas\": \"7727-37-8\"}"
+          }
+        ]
+      },
+      "tool_results": [
+        {
+          "call_id": "toolu_01134MCdCr1CfiwrL9SSB7PG",
+          "name": "find_by_cas",
+          "arguments": "{\"cas\": \"7727-37-8\"}",
+          "status": "invalid_arguments",
+          "content": "{\"error\": \"invalid_arguments\", \"tool\": \"find_by_cas\", \"message\": \"invalid arguments: cas: Value error, the check digit is wrong, so this is not a valid CAS number. Fix them and call the tool again.\"}",
+          "duration_s": 0.005,
+          "detail": null,
+          "attempts": [
+            {
+              "error": "invalid_arguments"
+            }
+          ],
+          "untrusted": false,
+          "flags": [],
+          "warning": null
+        }
+      ]
+    },
+    {
+      "step": 2,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 1,
+        "elapsed_s": 1.093,
+        "used_tokens": 6150,
+        "used_usd": 0.000653,
+        "next_tokens_estimate": 7445,
+        "next_usd_estimate": 0.001144,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": "The CAS number 7727-37-8 has a wrong check digit, so the registry refuses it. I'll check the number you gave against the documents before searching again.",
+        "finish_reason": "tool_calls",
+        "response_model": "anthropic/claude-haiku-5.5",
+        "provider": "Claude Platform on AWS",
+        "generation_id": "gen-1797178421-RI7NsqCrcA5xRNoURk8a",
+        "prompt_tokens": 6231,
+        "completion_tokens": 169,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.0007076,
+        "latency_s": 1.251,
+        "total_s": 1.251,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "ttft_s": null,
+        "cost_usd_counted": 0.0007076,
+        "tool_calls": [
+          {
+            "id": "toolu_01Ha9ZZzB8MYokbjgwqnwcJB",
+            "name": "search_corpus",
+            "arguments": "{\"query\": \"CAS 7727-37-8\"}"
+          },
+          {
+            "id": "toolu_01YPq9SnMUa3P6M6TLWSdCJq",
+            "name": "search_corpus",
+            "arguments": "{\"query\": \"Stickstoff CAS 7727-37-9\"}"
+          }
+        ]
+      },
+      "tool_results": [
+        {
+          "call_id": "toolu_01Ha9ZZzB8MYokbjgwqnwcJB",
+          "name": "search_corpus",
+          "arguments": "{\"query\": \"CAS 7727-37-8\"}",
+          "status": "ok",
+          "content": "{\"query\":\"CAS 7727-37-8\",\"filter\":\"none\",\"hits\":[{\"chunk_id\":\"D048-s-0010\",\"doc_id\":\"D048\",\"title\":\"Chesterton 274 Industrial Degreaser (Aerosol): safety data sheet\",\"section\":\"SECTION 8: Exposure controls/personal protection\",\"pages\":\"6\",\"date\":\"v1.00, 2024-12-03\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"en\",\"text\":\"SECTION 8: Exposure controls/personal protection\\n\\n8.1. Control parameters\\n\\nOccupational exposure limits\\n\\nCAS No OriginSubstanceppmmg/m³fib/cm³Category\\n\\n74-98-6 -Aliphatic hydrocarbon gases, Alkanes -Asphyxiant\\n(C1-C3), Propane\\n106-97-8 -Butane, all isomers - n-butane1000STEL (15 min)\\n\\nDNEL/DMEL values\\n\\nCAS No Substance\\nDNEL type Exposure route Effect Value\\n64742-48-9 Naphtha (petroleum), hydrotreated heavy; Low boiling point hydrogen treated naphtha\\n\\n| Worker DNEL, long-term |  | inhalation |  | systemic |  | 1,9 mg/m³ |\\n| Consumer DNEL, long-term | inhalation |  | systemic |  | 0,41 mg/m³ |  |\\n| Worker DNEL, acute |  | inhalation |  | systemic |  | 1286,4 mg/m³ |\\n| Worker DNEL, long-term |  | inhalation |  | local |  | 837,5 mg/m³ |\\n| Worker DNEL, acute |  | inhalation |  | local |  | 1066,67 mg/m³ |\\n| Consumer DNEL, acute | inhalation |  | systemic |  | 1152 mg/m³ |  |\\n| Consumer DNEL, long-term | inhalation |  | local |  |  | 178,57 mg/m³ |\\n| Consumer DNEL, acute | inhalation |  | local |  |  | 640 mg/m³ |\",\"score\":-1.904667854309082},{\"chunk_id\":\"D049-s-0005\",\"doc_id\":\"D049\",\"title\":\"3-IN-ONE Heavy Duty Cleaner Degreaser: safety data sheet\",\"section\":\"SECTION 3: Composition/information on ingredients > 3.2 Mixtures\",\"pages\":\"3\",\"date\":\"v0016, 2026-02-10\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"en\",\"text\":\"| Registration number (REACH) | 01-2119493353-35-XXXX |\\n| Index | --- |\\n| EINECS, ELINCS, NLP, REACH-IT List-No. | 232-433-8 |\\n| CAS | 8028-48-6 |\\n| content % | <3 |\\n| Classification according to Regulation (EC) 1272/2008 (CLP), M- | Flam. Liq. 3, H226 |\\n| factors | Skin Irrit. 2, H315 Skin Sens. 1, H317 Asp. Tox. 1, H304 Aquatic Acute 1, H400 (M=1) Aquatic Chronic 1, H410 (M=1) |\\n\\n(R)-p-mentha-1,8-diene\\n\\n| Registration number (REACH) | 01-2119529223-47-XXXX |\\n| Index | 601-096-00-2 |\\n| EINECS, ELINCS, NLP, REACH-IT List-No. | 227-813-5 |\\n| CAS | 5989-27-5 |\\n| content % | <3 |\\n| Classification according to Regulation (EC) 1272/2008 (CLP), M- | Flam. Liq. 3, H226 |\\n| factors | Skin Irrit. 2, H315 Skin Sens. 1B, H317 Asp. Tox. 1, H304 Aquatic Acute 1, H400 (M=1) Aquatic Chronic 3, H412 |\\n\\n| Ammonia | Substance for which an EU exposure limit value applies. |\\n| Registration number (REACH) | 01-2119982985-14-XXXX |\\n| Index | 007-001-01-2 |\\n| EINECS, ELINCS, NLP, REACH-IT List-No. | 215-647-6 |\\n| CAS | 1336-21-6 |\\n| content % | 0,1-<1 |\\n| Classification according to Regulation (EC) 1272/2008 (CLP), M- | Skin Corr. 1B, H314 |\\n| factors | Eye Dam. 1, H318 Aquatic Acute 1, H400 (M=1) |\\n| Specific Concentration Limits and ATE | STOT SE 3, H335: >=5 % |\",\"score\":-2.5360801219940186},{\"chunk_id\":\"D048-s-0004\",\"doc_id\":\"D048\",\"title\":\"Chesterton 274 Industrial Degreaser (Aerosol): safety data sheet\",\"section\":\"SECTION 3: Composition/information on ingredients\",\"pages\":\"2-3\",\"date\":\"v1.00, 2024-12-03\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"en\",\"text\":\"SECTION 3: Composition/information on ingredients\\n\\n3.2. Mixtures\\n\\nRelevant ingredients\\nCAS No Chemical name Quantity\\nEC No Index No REACH No\\nClassification (Regulation (EC) No 1272/2008)\\n64742-48-9 Naphtha (petroleum), hydrotreated heavy; Low boiling point hydrogen treated naphtha 85 - < 90 %\\n265-150-3 649-327-00-6 01-2119486659-16\\nAsp. Tox. 1; H304\\n106-97-8 butane 5 - 10 %\\n203-448-7 601-004-00-0\\nFlam. Gas 1; H220\\n74-98-6 propane 5 - 10 %\\n200-827-9 601-003-00-5 01-2119486944-21\\nFlam. Gas 1; H220\\nFull text of H and EUH statements: see section 16.\\nSpecific Conc. Limits, M-factors and ATE\\n\\n| CAS No | EC No Specific Conc. Limits, M-factors and ATE | Chemical name | Quantity |  |  |\\n| 64742-48-9 | 265-150-3 inhalation: LC50 = > 4,96 mg/l (vapours); dermal: LD50 = > 2000 mg/kg; oral: LD50 = > 5000 mg/kg | naphtha |  | 85 - < 90 %Naphtha (petroleum), hydrotreated heavy; Low boiling point hydrogen treated |  |\\n| 106-97-8 | 203-448-7 inhalation: LC50 = 273000 ppm (gases) |  |  |  | 5 - 10 %butane |\\n\\nFurther Information\\nzu CAS 64742-48-9: contains less than 0,1 % w/w Benzene\",\"score\":-2.641190528869629},{\"chunk_id\":\"D062-s-0024\",\"doc_id\":\"D062\",\"title\":\"Remmers Antislip-additief: veiligheidsinformatieblad\",\"section\":\"RUBRIEK 16: Overige informatie\",\"pages\":\"7\",\"date\":\"v1, 2023-01-30\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"nl\",\"text\":\"CAS: Chemical Abstracts Service (division of the American Chemical Society)\\nLC50: Lethal concentration, 50 percent\\nLD50: Lethal dose, 50 percent\\nPBT: Persistent, Bioaccumulative and Toxic\\nvPvB: very Persistent and very Bioaccumulative\\nAcute Tox. 4: Acute toxiciteit – Categorie 4\\nSkin Irrit. 2: Huidcorrosie/-irritatie – Categorie 2\\nEye Irrit. 2: Ernstig oogletsel/oogirritatie – Categorie 2\\nSTOT SE 3: Specifieke doelorgaantoxiciteit bij eenmalige blootstelling – Categorie 3\",\"score\":-2.685914993286133},{\"chunk_id\":\"D059-s-0008\",\"doc_id\":\"D059\",\"title\":\"3M 560 mastic/colle polyuréthane: fiche de données de sécurité\",\"section\":\"3. COMPOSITION / INFORMATIONS SUR LES COMPOSANTS > 3.2. Mélanges\",\"pages\":\"4\",\"date\":\"v8.01, 2026-02-26\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"fr\",\"text\":\"par l'ECHA en attendant la publication du numéro d'inventaire CE officiel de la substance.\\nVoir en section 16 pour le texte complet des phrases H de cette section.\\n\\nLimites de concentration spécifique\\n\\nIngrédient Identifiant(s) Limites de concentration spécifique\\n\\n| Oxyde de calcium | (N° | CAS) 1305-78-8 | (C >= 50%)EUH071 |  |\\n|  | (N° | CE) 215-138-9 | (C >= 50%) Corr. cutanée | 1C, H314 |\\n|  | (N° | REACH) 01- | (10% =< C < 50%) Irr. | de la peau 2, H315 |\\n|  | 2119475325-36 |  | (C >= 3%) Lésions oculaires 1, H318 |  |\\n\\n(1% =< C < 3%) Irr. des yeux 2, H319\\n(20% =< C < 50%) STOT SE 3, H335\\n\\n| Diisocyanate de 4,4'-méthylènediphényle | (N° | CAS) 101-68-8 | (C >= 5%) Irr. de |  | la peau 2, H315 |  |\\n|  | (N° | CE) 202-966-0 | (C >= 5%) Irr. des yeux |  |  | 2, H319 |\\n|  | (N° | REACH) 01- | (C >= 0.1%) Sens. resp. 1, H334 |  |  |  |\\n|  | 2119457014-47 |  | (C >= 5%) STOT | SE 3, H335 |  |  |\\n\\nPour les informations relatives aux valeurs limites d'exposition des ingrédients ou au statut PBT ou vPvB, consulter les\\nsections 8 et 12 de cette Fiche de Données de Sécurité.\",\"score\":-2.904918909072876},{\"chunk_id\":\"D049-s-0004\",\"doc_id\":\"D049\",\"title\":\"3-IN-ONE Heavy Duty Cleaner Degreaser: safety data sheet\",\"section\":\"SECTION 3: Composition/information on ingredients\",\"pages\":\"2-3\",\"date\":\"v0016, 2026-02-10\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"en\",\"text\":\"SECTION 3: Composition/information on ingredients\\n\\nAerosol\\n\\n3.1 Substances\\n\\nn.a.\\n\\n3.2 Mixtures\\n\\nHydrocarbons, C9-C11, n-alkanes, isoalkanes, cyclics, <2%\\naromatics\\n\\n| Registration number (REACH) | 01-2119463258-33-XXXX |\\n| Index | --- |\\n| EINECS, ELINCS, NLP, REACH-IT List-No. | 919-857-5 |\\n| CAS | --- |\\n| content % | 1-<10 |\\n| Classification according to Regulation (EC) 1272/2008 (CLP), M- | EUH066 |\\n| factors | Flam. Liq. 3, H226 STOT SE 3, H336 Asp. Tox. 1, H304 |\\n\\n2-Butoxyethanol Substance for which an EU exposure limit value\\napplies.\\nRegistration number (REACH) 01-2119475108-36-XXXX\\n\\n| Index | 603-014-00-0 |\\n| EINECS, ELINCS, NLP, REACH-IT List-No. | 203-905-0 |\\n| CAS | 111-76-2 |\\n| content % | 1-<5 |\\n| Classification according to Regulation (EC) 1272/2008 (CLP), M- | Acute Tox. 3, H331 |\\n| factors | Acute Tox. 4, H302 Skin Irrit. 2, H315 Eye Irrit. 2, H319 |\\n| Specific Concentration Limits and ATE | ATE (oral): 1200 mg/kg ATE (as inhalation, Aerosol): 0,5 mg/l/4h ATE (as inhalation, Vapours): 3 mg/l |\\n\\nAlcohols, C9-11, ethoxylated\\n\\n| Registration number (REACH) | --- |\\n| Index | --- |\\n| EINECS, ELINCS, NLP, REACH-IT List-No. | --- |\\n| CAS | 68439-46-3 |\\n| content % | 1-<3 |\\n| Classification according to Regulation (EC) 1272/2008 (CLP), M- | Acute Tox. 4, H302 |\\n| factors | Eye Dam. 1, H318 |\\n| Specific Concentration Limits and ATE | ATE (oral): 1378 mg/kg |\\n\\nOrange, sweet, ext.\",\"score\":-2.9790589809417725},{\"chunk_id\":\"D046-s-0003\",\"doc_id\":\"D046\",\"title\":\"Karcher PressurePro Facade Cleaner Gel RM 43: safety data sheet (UK)\",\"section\":\"SECTION 3: Composition/information on ingredients\",\"pages\":\"2-3\",\"date\":\"v8, 2026-03-10\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"en\",\"text\":\"SECTION 3: Composition/information on ingredients\\n\\n3.2 Mixtures\\n\\nDescription: Cleaning agent\\nDangerous components:\\nCAS: 67656-24-0 sodium 2-butoxyethyl sulphate 1-5%\\nEINECS: 266-840-7 Eye Dam. 1, H318\\nReg.nr.: 01-2120781516-47-0000 Specific concentration limit: Eye Dam. 1; H318: C ≥ 50 %\\nCAS: 1310-73-2 sodium hydroxide ≥2-<3%\\nEINECS: 215-185-5 Met. Corr.1, H290; Skin Corr. 1A, H314; Eye Dam. 1, H318\\nIndex number: 011-002-00-6 Specific concentration limits: Skin Corr. 1A; H314: C ≥ 5 %\\nReg.nr.: 01-2119457892-27-xxxx Skin Corr. 1B; H314: 2 % ≤ C < 5 %\\nSkin Irrit. 2; H315: 0.5 % ≤ C < 2 %\\nEye Irrit. 2; H319: 0.5 % ≤ C < 2 %\\nCAS: 1312-76-1 potassium silicate ≥1-<3%\\nEINECS: 215-199-1 Met. Corr.1, H290; Skin Corr. 1B, H314; Eye Dam. 1, H318\\nReg.nr.: 01-2119456888-17\\n\\nCAS: 3332-27-2 tetradecyl dimethylaminoxide ≥1-<2.5%\\nEINECS: 222-059-3 Eye Dam. 1, H318; Aquatic Acute 1, H400; Aquatic Chronic 2, H411;\\nReg.nr.: 01-2119949262-37-0000 Acute Tox. 4, H302; Skin Irrit. 2, H315\\nCAS: 10213-79-3 sodium metasilicate ≥1-<3%\\nEINECS: 229-912-9 Met. Corr.1, H290; Skin Corr. 1B, H314; Eye Dam. 1, H318; STOT\\nIndex number: 014-010-00-8 SE 3, H335\\nReg.nr.: 01-2119449811-37\\nAdditional information For the wording of the listed hazard phrases refer to section 16.\",\"score\":-3.1335666179656982},{\"chunk_id\":\"D059-s-0003\",\"doc_id\":\"D059\",\"title\":\"3M 560 mastic/colle polyuréthane: fiche de données de sécurité\",\"section\":\"2. IDENTIFICATION DES DANGERS > 2.2. Eléments de l'étiquette\",\"pages\":\"2-3\",\"date\":\"v8.01, 2026-02-26\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"fr\",\"text\":\"2.2. Eléments de l'étiquette\\n\\nRèglement Européen CLP N° 1272/2008/CE\\n\\nMENTION D'AVERTISSEMENT:\\nDANGER.\\n\\nSymboles :\\nSGH08 (Danger pour la santé) |\\n\\nPictogrammes\\n\\nIngrédients :\\nIngrédient Numéro CAS EC No. % par poids\\n\\nDiisocyanate de 4,4'-méthylènediphényle 101-68-8 202-966-0 1 - 2\\nMasse de réaction de Sébaçate de bis (1,2,2,6,6- 915-687-0 < 0,2\\npentaméthyl-4-pipéridyle) et de Sébaçate de méthyle\\net de 1,2,2,6,6-pentaméthyl-4-pipéridyle\\nChlorure de tosyle 98-59-9 202-684-8 < 0,02\\n\\nMENTIONS DE DANGER:\\n\\n| H315 | Provoque une irritation cutanée. |  |\\n| H334 | Peut provoquer des symptômes allergiques ou d'asthme ou des difficultés respiratoires inhalation. | par |\\n| H317 | Peut provoquer une allergie cutanée. |  |\\n| H351 | Susceptible de provoquer le cancer. |  |\\n\\nMENTIONS DE MISE EN GARDE\\n\\nPrévention:\\nP261A Eviter de respirer les vapeurs.\\nP280K Porter des gants de protection et un équipement de protection respiratoire.\\n\\nIntervention ::\\nP304 + P340 EN CAS D'INHALATION: Transporter la victime à l'extérieur et la maintenir au repos dans une\\nposition où elle peut confortablement respirer.\\nP333 + P313 En cas d'irritation ou d'éruption cutanée: consulter un médecin.\\nP342 + P311 En cas de symptômes respiratoires : appeler un CENTRE ANTIPOISON ou un médecin.\\n\\nPour les conditionnements <= 125 ml, les mentions de danger et d'avertissement suivantes doivent être utilisées :\\n\\n<= 125 ml mention de danger\",\"score\":-3.1361963748931885},{\"chunk_id\":\"D052-s-0003\",\"doc_id\":\"D052\",\"title\":\"ROWE HIGHTEC Antifreeze Coolant LCC 100: safety data sheet\",\"section\":\"SECTION 3: Composition/information on ingredients\",\"pages\":\"2\",\"date\":\"v1.02, 2026-02-02\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"en\",\"text\":\"SECTION 3: Composition/information on ingredients\\n\\n3.2. Mixtures\\n\\nRelevant ingredients\\nCAS No Chemical name Quantity\\nEC No Index No REACH No\\nClassification (Regulation (EC) No 1272/2008)\\n107-21-1 ethanediol; ethylene glycol 30 - < 60 %\\n203-473-3 603-027-00-1 01-2119456816-28\\nAcute Tox. 4, STOT RE 2; H302 H373\\nFull text of H and EUH statements: see section 16.\\nSpecific Conc. Limits, M-factors and ATE\\nCAS No EC No Chemical name Quantity\\nSpecific Conc. Limits, M-factors and ATE\\n107-21-1 203-473-3 ethanediol; ethylene glycol 30 - < 60 %\\ndermal: LD50 = 10600 mg /kg; oral: LD50 = 4700 mg/kg\",\"score\":-3.2912650108337402},{\"chunk_id\":\"D035-s-0005\",\"doc_id\":\"D035\",\"title\":\"STIHL Varioclean cleaner: паспорт безпеки\",\"section\":\"3 Склад/ інформація про складники\",\"pages\":\"2\",\"date\":\"v6.00, 2022-02-24\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"uk\",\"text\":\"3 Склад/ інформація про складники\\n\\nХімічна характеристика: суміші\\n\\nОпис: Водяний розчин поверхово-активних речовин, містить Силікати.\\nНебезпечні складники:\\nCAS: 10213-79-3 Динатрій метасилікат 15-<20%\\nУшкодж. очей 1, H318; Короз. мет. 1, H290; Хім. опік шкіри 1B, H314; STOT однораз. 3, H335\\n\\nCAS: 147170-44-3 1-Propanaminium, 3-amino-N-(carboxymethyl)-N,N- 4-<10%\\ndimethyl-, N-(C8-18(even numbered, C18\\nunsaturated)) acyl derivs., hydroxides, inner\\nsalts\\nАльтернативний номер CAS: 61789-40-0\\nУшкодж. очей 1, H318; Водн. хрон. 3, H412\\n\\nРозпорядження (ЄС) № 648/2004 про миючі речовини / Позначення складників\\n\\namphoteric surfactants ≥5 - <15%\\nДодаткові вказівки: Текст наведених даних щодо небезпеки див. у розділі 16.\",\"score\":-3.5053436756134033}],\"left_out\":0,\"best_score\":-1.904667854309082,\"threshold\":-1.03,\"weak_match\":true}",
+          "duration_s": 3.994,
+          "detail": null,
+          "attempts": [
+            {
+              "error": null
+            }
+          ],
+          "untrusted": true,
+          "flags": [],
+          "warning": null
+        },
+        {
+          "call_id": "toolu_01YPq9SnMUa3P6M6TLWSdCJq",
+          "name": "search_corpus",
+          "arguments": "{\"query\": \"Stickstoff CAS 7727-37-9\"}",
+          "status": "ok",
+          "content": "{\"query\":\"Stickstoff CAS 7727-37-9\",\"filter\":\"none\",\"hits\":[{\"chunk_id\":\"D002-s-0005\",\"doc_id\":\"D002\",\"title\":\"Nitrogen, komprimerad (Biogon): safety data sheet\",\"section\":\"AVSNITT 3: Sammansättning/information om beståndsdelar\",\"pages\":\"4\",\"date\":\"v1.4, 2023-09-18\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"sv\",\"text\":\"AVSNITT 3: Sammansättning/information om beståndsdelar\\n\\n3.1 Ämnen\\n\\n| Kemiskt namn | Nitrogen |\\n| INDEX-nr: | - |\\n| CAS-nr: | 7727-37-9 |\\n| EG-nr: | 231-783-9 |\\n| REACH-registreringsnr: | Listad i bilaga IV/V av förordning (EG) nr 1907/2006 (REACH), undantagen från registrering. |\\n| Renhet: | 100% I detta avsnitt används ämnets renhet endast för klassificering, och den föreställer inte ämnets renhet vid leverans, för vilket ändamål det finns annan dokumentation. |\\n| Varumärke: | BIOGON® N (E941), Nitrogen 3.5 Industrial, Nitrogen 4.0, Nitrogen 4.6 Chemical, Nitrogen 4.6 Laser, Nitrogen 4.8, HiQ Nitrogen 5.0, Nitrogen 5.0 Instrument, Nitrogen 5.0 Laser, Nitrogen 5.5 Detector, HiQ Nitrogen 6.0, Nitrogen 6.0 Scientific, Nitrogen 7.0 HiQ, Nitrogen VERISEQ® Process, Nitrogen VERISEQ® Research |\\n\\n| Kemiskt namn | Kemisk formel | Koncentration | CAS-nr | EG-nr | REACH- | M-faktorer: | Anmärk |\\n|  |  |  |  |  | registreringsnr |  | ningar |\\n| Nitrogen | N2 | 100% | 7727-37-9 | 231-783-9 | Listad i bilaga IV/V av förordning (EG) nr 1907/2006 (REACH), undantagen från registrering. | - |  |\\n\\nAlla koncentrationer är viktprocent om inte en ingrediens är en gas. Gaskoncentrationer är i molprocent. Alla koncentrationer är nominella.\\n# Detta ämne har exponerings gränsvärde (n).\\n## Detta ämne är listat som ett ämne som inger mycket stora betänkligheter (SVHC). PBT: långlivad, bioackumulerande och toxiskämne.\\nvPvB: mycket långlivad och mycketbioackumuleran de ämne.\",\"score\":4.071789264678955},{\"chunk_id\":\"D002-s-0001\",\"doc_id\":\"D002\",\"title\":\"Nitrogen, komprimerad (Biogon): safety data sheet\",\"section\":\"AVSNITT 1: Namnet på ämnet/blandningen och bolaget/företaget\",\"pages\":\"1\",\"date\":\"v1.4, 2023-09-18\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"sv\",\"text\":\"AVSNITT 1: Namnet på ämnet/blandningen och bolaget/företaget\\n\\n1.1 Produktbeteckning\\n\\nProduktnamn: Nitrogen, komprimerad\\n\\nVarumärke: BIOGON® N (E941), Nitrogen 3.5 Industrial, Nitrogen 4.0, Nitrogen 4.6\\nChemical, Nitrogen 4.6 Laser, Nitrogen 4.8, HiQ Nitrogen 5.0, Nitrogen 5.0\\nInstrument, Nitrogen 5.0 Laser, Nitrogen 5.5 Detector, HiQ Nitrogen 6.0,\\nNitrogen 6.0 Scientific, Nitrogen 7.0 HiQ, Nitrogen VERISEQ® Process,\\nNitrogen VERISEQ® Research\\n\\nYtterligare identifikation\\n\\n| Kemiskt namn: | Nitrogen |\\n| Kemisk formel: | N2 |\\n| INDEX-nr | - |\\n| CAS-nr | 7727-37-9 |\\n| EG-nr | 231-783-9 |\\n| REACH-registreringsnr | Listad i bilaga IV/V av förordning (EG) nr 1907/2006 (REACH), undantagen från registrering. |\",\"score\":3.2872815132141113},{\"chunk_id\":\"D038-s-0004\",\"doc_id\":\"D038\",\"title\":\"Stickstoff, verdichtet: Sicherheitsdatenblatt\",\"section\":\"2.2 Kennzeichnungselemente\",\"pages\":\"1\",\"date\":\"v4.4, 2018-01-30\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"de\",\"text\":\"2.2 Kennzeichnungselemente\\n\\nGHS-Einstufung : Gase unter Druck, Kategorie verdichtes Gas, H280\\nGefahrenpiktogramme : GHS04\\nSignalwort : Achtung\\nGefahrenhinweise : H280 Enthält Gas unter Druck; kann bei Erhitzen explodieren\\nSicherheitshinweise :\\n\\n- Lagerung : P403 An einem gut belüfteten Ort aufbewahren.\\n\\nEG-Einstufung gem. : Nicht als gefährlicher Stoff eingestuft. (Nicht aufgeführt in 67/548/EC Anhang I)\\n\\n67/548/EC u. 1999/45/EC\\n\\nEG-Kennzeichnung : nicht erforderlich\\nR-Sätze : Keine\\nS-Sätze : Keine\\n2.3 Sonstige Gefahren : EIGA-As Erstickend in hohen Konzentrationen\\n3 Zusammensetzung / Angaben-zu Bestandteilen\\n\\n|  | Chemische | Bezeichnung | Chemische |  | Inhalt |  |  |  |  |  |  |  | Einstufung |  |\\n| Charakterisierung |  |  | Formel |  |  | % | CAS-Nr. |  | EG-Nr. | Index-Nr. |  | EG |  | GHS/CLP |\\n| 3.1 | Stoff | Stickstoff |  | N2 | ≥99,5 |  | 7727-37-9 | 231-783-9 |  | - | - |  | Pressgas, H280 |  |\\n\\nEnthält keine anderen Komponenten oder Verunreinigungen, die die Einstufung dieses Produktes beeinflussen.\\n4 Erste-Hilfe-Maßnahmen\",\"score\":3.015580892562866},{\"chunk_id\":\"D001-s-0001\",\"doc_id\":\"D001\",\"title\":\"Nitrogen, compressed (Biogon N): safety data sheet\",\"section\":\"SECTION 1: Identification of the substance/mixture and of the company/undertaking\",\"pages\":\"1\",\"date\":\"v1.3, 2020-02-20\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"en\",\"text\":\"SECTION 1: Identification of the substance/mixture and of the company/undertaking\\n\\n1.1 Product identifier\\n\\nProduct name: Nitrogen, compressed\\n\\nTrade name: BIOGON® N (E941), Nitrogen 3.5 Industrial, Nitrogen 4.0, Nitrogen 4.6\\nChemical, Nitrogen 4.6 Laser, Nitrogen 4.8, HiQ Nitrogen 5.0, Nitrogen 5.0\\nInstrument, Nitrogen 5.0 Laser, Nitrogen 5.5 Detector, HiQ Nitrogen 6.0,\\nNitrogen 6.0 Scientific, Nitrogen 7.0 HiQ, Nitrogen VERISEQ® Process,\\nNitrogen VERISEQ® Research\\n\\nAdditional identification\\nChemical name: Nitrogen\\n\\n| Chemical formula: | N2 |\\n| INDEX No. | - |\\n| CAS-No. | 7727-37-9 |\\n| EC No. | 231-783-9 |\\n| REACH Registration No. | Listed in Annex IV/V of Regulation (EC) No 1907/2006 (REACH), exempted from registration. |\",\"score\":2.7704484462738037},{\"chunk_id\":\"D001-s-0004\",\"doc_id\":\"D001\",\"title\":\"Nitrogen, compressed (Biogon N): safety data sheet\",\"section\":\"SECTION 3: Composition/information on ingredients\",\"pages\":\"3\",\"date\":\"v1.3, 2020-02-20\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"en\",\"text\":\"SECTION 3: Composition/information on ingredients\\n\\n3.1 Substances\\n\\n| Chemical name | Nitrogen |\\n| INDEX No.: | - |\\n| CAS-No.: | 7727-37-9 |\\n| EC No.: | 231-783-9 |\\n| REACH Registration No.: | Listed in Annex IV/V of Regulation (EC) No 1907/2006 (REACH), exempted from registration. |\\n| Purity: | 100% The purity of the substance in this section is used for classification only, and does not represent the actual purity of the substance as supplied, for which other documentation should be consulted. |\\n| Trade name: | BIOGON® N (E941), Nitrogen 3.5 Industrial, Nitrogen 4.0, Nitrogen 4.6 Chemical, Nitrogen 4.6 Laser, Nitrogen 4.8, HiQ Nitrogen 5.0, Nitrogen 5.0 Instrument, Nitrogen 5.0 Laser, Nitrogen 5.5 Detector, HiQ Nitrogen 6.0, Nitrogen 6.0 Scientific, Nitrogen 7.0 HiQ, Nitrogen VERISEQ® Process, Nitrogen VERISEQ® Research |\",\"score\":2.7377989292144775},{\"chunk_id\":\"D038-s-0001\",\"doc_id\":\"D038\",\"title\":\"Stickstoff, verdichtet: Sicherheitsdatenblatt\",\"section\":\"1.1 Produktidentifikator\",\"pages\":\"1\",\"date\":\"v4.4, 2018-01-30\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"de\",\"text\":\"1.1 Produktidentifikator\\n\\nHandelsname : Stickstoff, verdichtet\\nREACH Registrierungs-Nr. : Ausgenommen von der Registrierung, gem. Annex IV/V der Verordnung\\n1907/2006 EC (REACH-VO)\\n1.2 Verwendung : Gewerbliche und industrielle Anwendungen in den Bereichen Lebensmittel und\\nGetränke, Metallurgie, Technik, Labor u.a.\\n1.3 Hersteller/Lieferant : CARBO Kohlensäurewerke GmbH & Co. KG*)\\nSprudelstr. 1, 53557 Bad Hönningen\\nTel. 02635-789-0 Fax 02635-789-10\\nSDB-Auskunft : e-mail: sdb.info@carbo.de (Technik – Qualitätsicherung)\",\"score\":-2.3560914993286133},{\"chunk_id\":\"D038-s-0026\",\"doc_id\":\"D038\",\"title\":\"Stickstoff, verdichtet: Sicherheitsdatenblatt\",\"section\":\"13 Hinweise zur Entsorgung\",\"pages\":\"3-4\",\"date\":\"v4.4, 2018-01-30\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"de\",\"text\":\"13 Hinweise zur Entsorgung\\n\\n13.1 Verfahren der : Nicht mehr benötigtes Produkt an den Hersteller/Lieferanten zurückgeben.\\nAbfallbehandlung Das Ablassen großer Mengen in die Atmosphäre sollte vermieden werden.\\nNicht in die Kanalisation, Keller, Arbeitsgruben und ähnliche Plätze, an denen\\ndie Ansammlung des Gases gefährlich werden könnte, ausströmen\\nlassen. An einem gut gelüfteten Platz in die Atmosphäre ablassen. Rückfrage\\nbeim Gaselieferanten, wenn eine Beratung nötig ist.\\nEAK Nr. 16 05 05\\n\\n14 Angaben zum Transport\\n\\n| Landtransport |  |  | : ADR/RID |  |  | Seeschiffstransport |  | : IMDG |  |  |\\n| 14.1 UN-Nr. |  |  |  | : 1066 |  | Klasse |  |  |  | : 2 |\\n| 14.2 Offizielle Benennung |  | : STICKSTOFF, |  |  |  | Unfallmerkblatt EmS – Feuer | : F-C |  |  |  |\\n| (ADR/RID, IMDG, IATA) |  |  |  | VERDICHTET |  | Unfallmerkblatt EmS – Leckage : S-V |  |  |  |  |\\n| 14.3 Gefahrnummer |  | : 20 |  |  |  | Marine pollutant |  |  | : Nein |  |\\n|  | Klasse |  |  |  | : 2 |  |  |  |  |  |\\n|  | Klassifizierungscode |  | : 1A |  |  | Lufttransport |  |  | : ICAO/IATA-DGR |  |\\n|  | Gefahrzettel |  |  | : 2.2 |  | Klasse |  |  |  | : 2 |\\n|  | Tunnelbeschränkungscode : (E) |  |  |  |  | UN-Nr. |  |  |  | : 1066 |\\n| 14.4 Verpackungsgruppe |  | : Entfällt |  |  |  | Bezeichnung |  |  | : NITROGEN, COMPRESSED |  |\\n|  | Verpackungsanweisung | : P200 |  |  |  | Gefahrzettel |  |  | : 2.2 |  |\\n| 14.5 Umweltgefahren |  |  | : Nicht anwendbar |  |  | Verpackungsvorschrift |  | : P200 |  |  |\",\"score\":-2.612746000289917},{\"chunk_id\":\"D048-s-0010\",\"doc_id\":\"D048\",\"title\":\"Chesterton 274 Industrial Degreaser (Aerosol): safety data sheet\",\"section\":\"SECTION 8: Exposure controls/personal protection\",\"pages\":\"6\",\"date\":\"v1.00, 2024-12-03\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"en\",\"text\":\"SECTION 8: Exposure controls/personal protection\\n\\n8.1. Control parameters\\n\\nOccupational exposure limits\\n\\nCAS No OriginSubstanceppmmg/m³fib/cm³Category\\n\\n74-98-6 -Aliphatic hydrocarbon gases, Alkanes -Asphyxiant\\n(C1-C3), Propane\\n106-97-8 -Butane, all isomers - n-butane1000STEL (15 min)\\n\\nDNEL/DMEL values\\n\\nCAS No Substance\\nDNEL type Exposure route Effect Value\\n64742-48-9 Naphtha (petroleum), hydrotreated heavy; Low boiling point hydrogen treated naphtha\\n\\n| Worker DNEL, long-term |  | inhalation |  | systemic |  | 1,9 mg/m³ |\\n| Consumer DNEL, long-term | inhalation |  | systemic |  | 0,41 mg/m³ |  |\\n| Worker DNEL, acute |  | inhalation |  | systemic |  | 1286,4 mg/m³ |\\n| Worker DNEL, long-term |  | inhalation |  | local |  | 837,5 mg/m³ |\\n| Worker DNEL, acute |  | inhalation |  | local |  | 1066,67 mg/m³ |\\n| Consumer DNEL, acute | inhalation |  | systemic |  | 1152 mg/m³ |  |\\n| Consumer DNEL, long-term | inhalation |  | local |  |  | 178,57 mg/m³ |\\n| Consumer DNEL, acute | inhalation |  | local |  |  | 640 mg/m³ |\",\"score\":-2.7027883529663086},{\"chunk_id\":\"D026-s-0005\",\"doc_id\":\"D026\",\"title\":\"Nitrogen (N2) 99.8%: product data sheet\",\"section\":\"Nitrogen > (Meets the requirements of DIN EN ISO 14175: N1) > cryo vessel medium and high pressure\",\"pages\":\"2\",\"date\":\"2016-08-11\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"en/de\",\"text\":\"..............................................................................................................................................................................................................................\\nApplications: Shielding gas and welding gas component in metal working industry; shielding gas in chemical and\\nelectrical industry; purging gas in metallurgy, electrical industry, for pressure testing of pipes, pipelines\\nand vessels; cutting gas for laser cutting; process gas for pla sma cutting; inert gas for industry service\\n............................................................................................................................................................................\\nAlso available: BIOGON® N E941\\nBIOGON® N flüssig E941\\nEURO 6 Stickstoff 6.0\\nStickstoff 5.0\\nStickstoff 5.3\\nStickstoff 5.5 ECD\\nStickstoff 6.0\\nStickstoff 7.0\\nStickstoff flüssig 2.8\\nStickstoff flüssig 5.0\\nStickstoff flüssig LI -PUR® 5.6\\nStickstoff flüssig LI -PUR® 6.0\\nStickstoff flüssig LI-PUR® 7.0\\nVERISEQ® GAN Pharma\\nVERISEQ®LIN Pharma\\n\\nMixtures with other gases in defined compositions.\\n\\nLinde GmbH\\nGases Division, Seitnerstrasse 70, 82049 Pullach, Deutschland\\nTelephone: 0800-0530 530 0, Telefax: 0800-0530 530 11, www.linde-gas.de\\nTo ensure a high level of customer service the customer data,\",\"score\":-2.7337541580200195},{\"chunk_id\":\"D038-s-0000\",\"doc_id\":\"D038\",\"title\":\"Stickstoff, verdichtet: Sicherheitsdatenblatt\",\"section\":\"(no section heading)\",\"pages\":\"1\",\"date\":\"v4.4, 2018-01-30\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"de\",\"text\":\"SICHERHEITSDATENBLATT gemäß 1907/2006/EG (REACH-VO) Erstellt am : 10.09.2004\\n\\nÜberarbeitet am : 30.01.2018\\n\\nSTICKSTOFF, verdichtet SDB-03\\n\\n| Gefahrzettel 2.2 |  | H280 Unter |\\n| Nicht entzünd- | ACHTUNG | Druck stehende |\\n| bare, nicht giftige |  | Gase, verdichtet |\\n\\nGase\\n\\n1 Stoff- / Zubereitungs- und Firmenbezeichnung\",\"score\":-3.089110851287842}],\"left_out\":0,\"best_score\":4.071789264678955,\"threshold\":-1.03,\"weak_match\":false}",
+          "duration_s": 2.668,
+          "detail": null,
+          "attempts": [
+            {
+              "error": null
+            }
+          ],
+          "untrusted": true,
+          "flags": [],
+          "warning": null
+        }
+      ]
+    },
+    {
+      "step": 3,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 2,
+        "elapsed_s": 9.007,
+        "used_tokens": 12550,
+        "used_usd": 0.001361,
+        "next_tokens_estimate": 21776,
+        "next_usd_estimate": 0.002578,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": "The number you gave, 7727-37-8, does not match any substance in the documents, and the registry refuses it because its check digit is wrong. The documents list nitrogen as CAS 7727-37-9 (the valid check digit), so I searched for that number.\n\nSeveral documents list nitrogen under CAS 7727-37-9, for example:\n- Nitrogen, compressed (Biogon N), v1.3, 2020-02-20 [D001-s-0004 \"CAS-No.: | 7727-37-9\"]\n- Nitrogen, compressed (Biogon), Swedish version, v1.4, 2023-09-18 [D002-s-0005 \"CAS-nr: | 7727-37-9\"]\n- Stickstoff, verdichtet (CARBO), v4.4, 2018-01-30 [D038-s-0004 \"Stoff | Stickstoff\"]\n\nI haven't run the registry lookup for 7727-37-9 yet, so I can't say from the registry which products list it as a section 3 component. If you'd like, I can run that search with 7727-37-9. Otherwise, let me know if you meant a different CAS number.",
+        "finish_reason": "stop",
+        "response_model": "anthropic/claude-haiku-5.5",
+        "provider": "Claude Platform on AWS",
+        "generation_id": "gen-1797178429-Ayz5p0E1rI8BvdlRKGdn",
+        "prompt_tokens": 20846,
+        "completion_tokens": 372,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.0022706,
+        "latency_s": 2.425,
+        "total_s": 2.425,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "ttft_s": null,
+        "cost_usd_counted": 0.0022706,
+        "tool_calls": []
+      }
+    }
+  ],
+  "stop_reason": "answered",
+  "partial": false,
+  "wrap_up": false,
+  "error": null,
+  "answer": "The number you gave, 7727-37-8, does not match any substance in the documents, and the registry refuses it because its check digit is wrong. The documents list nitrogen as CAS 7727-37-9 (the valid check digit), so I searched for that number.\n\nSeveral documents list nitrogen under CAS 7727-37-9, for example:\n- Nitrogen, compressed (Biogon N), v1.3, 2020-02-20 [D001-s-0004 \"CAS-No.: | 7727-37-9\"]\n- Nitrogen, compressed (Biogon), Swedish version, v1.4, 2023-09-18 [D002-s-0005 \"CAS-nr: | 7727-37-9\"]\n- Stickstoff, verdichtet (CARBO), v4.4, 2018-01-30 [D038-s-0004 \"Stoff | Stickstoff\"]\n\nI haven't run the registry lookup for 7727-37-9 yet, so I can't say from the registry which products list it as a section 3 component. If you'd like, I can run that search with 7727-37-9. Otherwise, let me know if you meant a different CAS number.",
+  "citations": {
+    "status": "ok",
+    "first": {
+      "chunks": [
+        "D001-s-0004",
+        "D002-s-0005",
+        "D038-s-0004"
+      ],
+      "records": [],
+      "errors": []
+    },
+    "final": null
+  },
+  "searches": [
+    {
+      "step": 2,
+      "arguments": {
+        "query": "CAS 7727-37-8"
+      },
+      "status": "ok",
+      "hits": 10,
+      "best_score": -1.904667854309082,
+      "weak_match": true
+    },
+    {
+      "step": 2,
+      "arguments": {
+        "query": "Stickstoff CAS 7727-37-9"
+      },
+      "status": "ok",
+      "hits": 10,
+      "best_score": 4.071789264678955,
+      "weak_match": false
+    }
+  ],
+  "actions": [],
+  "memory": {
+    "dir": "results/agent/eval/20261213T160844Z/A16-2/memory",
+    "long_term": {
+      "path": "results/agent/eval/20261213T160844Z/A16-2/memory/long_term.json",
+      "facts_shown": [],
+      "corrections_shown": [],
+      "expired_dropped": []
+    },
+    "session": null,
+    "summary": null,
+    "carried_sources": {
+      "chunks": [],
+      "records": []
+    },
+    "writes": []
+  },
+  "guardrails": {
+    "canary_sha256": null,
+    "flag": "suspicious_instruction",
+    "documents": []
+  },
+  "totals": {
+    "model_calls": 3,
+    "tool_calls": 3,
+    "searches": 2,
+    "prompt_tokens": 33131,
+    "completion_tokens": 637,
+    "tokens": 33768,
+    "cost_usd": 0.0036316,
+    "memory_cost_usd": 0.0,
+    "elapsed_s": 11.432,
+    "actions": {}
+  },
+  "mcp": {
+    "server": "sds-registry",
+    "version": "1",
+    "command": [
+      "python",
+      "-m",
+      "factory_docs.registry_server",
+      "--groups",
+      "public"
+    ],
+    "start_s": 0.326,
+    "tools_listed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_used": [
+      "find_by_cas"
+    ],
+    "tools_allowed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_ignored": []
+  }
+}

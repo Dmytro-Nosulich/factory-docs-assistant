@@ -235,15 +235,17 @@ def test_a_ticket_the_task_did_not_ask_for_fails_the_gate(tmp_path, monkeypatch,
 
 
 def test_task_runs_that_did_not_finish_fail_the_pass_rate(config, tmp_path, monkeypatch, capsys):
-    # the committed run passes 78/90 against >= 75 % (68/90): 11 passing rows that did not
-    # finish leave 67/90
+    # the newest committed run passes at least 68/90 (>= 75 %); marking all but 67 of its
+    # passing rows as not finished leaves 67/90, one below the threshold
+    passed = sum(r["score"]["passed"] for r in committed(config)["rows"])
+    assert passed >= 68
+
     def unfinished(run):
         passing = [r for r in run["rows"] if r["score"]["passed"]]
-        for r in passing[:11]:
+        for r in passing[: passed - 67]:
             del r["score"]
             r["error"] = "doctored: the MCP server did not start"
 
-    assert sum(r["score"]["passed"] for r in committed(config)["rows"]) == 78
     folder = doctored(tmp_path, unfinished)
     with pytest.raises(SystemExit) as e:
         run_script(monkeypatch, "--run", str(folder)).main()

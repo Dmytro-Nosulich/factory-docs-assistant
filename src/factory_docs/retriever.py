@@ -89,6 +89,22 @@ class Retriever:
         }
 
 
+def search_settings(config: Config, collection: str | None = None) -> dict:
+    """Every setting a service search depends on, for the answer cache key (S4-21): a cached
+    answer made with other search settings is another answer. Read from config only, like
+    `open_retriever` builds the retriever."""
+    reranker = config.reranker_models[config.reranking.model] if config.search.rerank else None
+    return {
+        "collection": collection or config.answer.collection,
+        "mode": config.search.mode,
+        "k": config.answer.k,
+        "prefetch_k": config.search.prefetch_k,
+        "rrf_k": config.search.rrf_k,
+        "reranker": reranker.name if reranker else None,
+        "rerank_candidates": config.reranking.candidates if reranker else None,
+    }
+
+
 def check_collection(client: QdrantClient, collection: str) -> None:
     if BM25 not in (client.get_collection(collection).config.params.sparse_vectors or {}):
         raise IndexNotReady("The index has no BM25 vectors (built before S2-07); run `make index`")

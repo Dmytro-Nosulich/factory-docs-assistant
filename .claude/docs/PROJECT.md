@@ -265,6 +265,12 @@ Each stage builds on the previous one. Do not design later stages in detail unti
       - `[agent_gate]`: pass rate >= 0.75 (68/90), required tools >= 0.83 (20/24), actions without permission <= 0. The committed runs scored 78/90 and 73/90 (21/24 and 0 in both), and the uncommitted S3-18 run scored 70/90.
       - `make agent-gate` checks the newest run of every task. It must be complete and made at HEAD, as in stage 2; `RUN=<folder>` checks a named run. The run is rescored with the current task file. A task run that did not finish counts as failed.
       - Not in `make run-agent` or CI. Rules in `docs/METRICS.md`.
+    - **Optimization (S4-21, 2026-12-13, user's choices):** one step, rerank 15 candidates instead of 30 (`[reranking] candidates`), aimed at latency (the rerank took 74 % of a request in S4-20; cost is $0.003 a request).
+      - The count comes from the latency target, not from any eval set.
+      - The other candidates are in the REPORT.md plan, estimated and not built: prompt caching (cost), a long-lived MCP server, and sorting the rerank pairs by length.
+      - `make optimization-report` writes the before/after table from the runs named in `evals/optimization.toml`, with both gates on each side.
+      - The answer cache key now holds the search settings (`retriever.search_settings`), so answers found with 30 candidates are not served after the change.
+      - Result: the sequential e2e mean went from 16.43 s to 10.01 s (−39.1 %), and both gates passed at the same thresholds (stage 2 8/8, stage 3 76/90). The 20-at-once phase did not improve: the one shared retriever is the limit there.
   - **Stage 4 budget (decision 42):** a separate $5 guard over the service logs and benchmark runs.
     - **Built in S4-05 (2026-12-10, user's choice: now):** `[api] stop_at_usd = 5.0` over every log under `results/service/`, counted like the stage 3 guard (`agent.spent_in`). It is read at startup and grows with each request's cost. Over it, `/v1/ask` is 503 `budget_exhausted`, and `/readyz` shows `budget: false`. The total is in one process; S4-09 moves spending into Redis.
     - **Moved to Redis in S4-09 (2026-12-10, user's choice):** the total is `fd:_guard:spent_usd`. It is seeded from the `results/service/` logs with `SET NX` when Redis has none, and each request's cost is added in the same transaction as the key's daily spend. So the API and the S4-10 worker share one total.

@@ -205,7 +205,17 @@ S4-20 (benchmark) done 2026-12-13:
   - with 20 at once, 44 of 47 corpus calls timed out behind the one retriever, so 17 of 20 answered with no search result.
 - `make test` (2707) and `make lint` pass.
 
-Next: S4-21 (optimization by 30 %).
+S4-21 (optimization by 30 %) done 2026-12-13:
+- User's choices: one step, rerank 15 candidates instead of 30, with the count fixed by the latency target (not tuned).
+- The answer cache key now holds the search settings.
+- `make optimization-report` writes the plan, the before/after table and both gates into REPORT.md.
+- Result: sequential e2e mean 16.43 s → 10.01 s (−39.1 %), with both gates green at the same thresholds:
+  - stage 2: 8/8, MRR@10 0.628, test set 18/24;
+  - stage 3: 76/90, 0 actions without permission.
+- The 20-at-once phase did not improve (p50 67 → 95 s; the one shared retriever is the limit). REPORT.md says so.
+- Live runs: $0.55. `make test` (2720) and `make lint` pass.
+
+Next: S4-22 (one-command run).
 
 ## Stage 3 history (2026-12-01)
 Stage 3 is SUBMITTED (S3-19, 2026-12-01). The assignment (Homework 3, "Agent System", 40 points; deadline 02.12 at 23:59, checkpoint already passed) was read in Chrome and summarized in `course-materials/Stage3/homework-3-summary.md`.

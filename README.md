@@ -243,6 +243,7 @@ A cached answer must be one that a fresh run would also give. So the cache key i
 - the question, with case and spacing ignored. Punctuation counts, so "-17" and "17" are different questions;
 - the model, the prompt version and its file hash, and the version and file hash of every tool description;
 - the index build and the registry file;
+- the search settings (collection, mode, k, fusion, the reranker and its number of candidates), so a change such as the S4-21 cut from 30 to 15 candidates does not serve answers found the old way;
 - the key's access groups, because an `ehs` key sees records that a `public` key does not;
 - the memory the prompt would show (stored facts and corrections). After you rate an answer down, your next request runs again and sees your correction.
 
@@ -946,7 +947,7 @@ PDF / HTML / DOCX / Markdown -> parse -> clean -> chunk -> index (vectors + BM25
 | Clean | Repeated headers and footers, hyphenated line breaks, encoding problems and HTML navigation are removed, with a report of what was removed per document. Exact duplicates are found by content hash. | `make clean-corpus` | `src/factory_docs/cleaning.py` |
 | Chunk | Structure-aware chunks inside one section, plus a fixed-size baseline (next section). | `make ingest` | `src/factory_docs/chunking.py` |
 | Index | Each chunk is embedded and also gets BM25 term weights, both in a local Qdrant store with the chunk metadata. | `make index` | `src/factory_docs/index.py`, `embedding.py`, `lexical.py` |
-| Search | Vector search and BM25 search, merged by reciprocal rank fusion, then a cross-encoder reranks the first 30 hits. Filters (type, language, date, latest version) run inside Qdrant. | `make search` | `src/factory_docs/index.py`, `rerank.py`, `retriever.py` |
+| Search | Vector search and BM25 search, merged by reciprocal rank fusion, then a cross-encoder reranks the first 15 hits (30 until S4-21). Filters (type, language, date, latest version) run inside Qdrant. | `make search` | `src/factory_docs/index.py`, `rerank.py`, `retriever.py` |
 | Score gate | When the best reranker score is below a threshold, the question is refused with no model call. | `make ask` | `src/factory_docs/answer.py` |
 | Context budget | The best 10 hits go into the prompt in rank order until the next one would pass the token budget. | `make ask` | `src/factory_docs/answer.py` |
 | Answer | The model answers in structured JSON: a status and claims, each citing a chunk ID with a quote. | `make ask` | `src/factory_docs/answer_schema.py`, `prompts/answer_v2.md` |
@@ -984,7 +985,7 @@ Retrieval-augmented answers depend on what a chunk is. A chunk is what search ra
 | Chunks that start lowercase (cut mid-sentence) | 70 (3 %) | 1112 (62 %) |
 | Chunks under 100 characters | 89 (4 %) | 0 (0 %) |
 | Retrieval, hybrid+rerank: recall@5 | 13/15 | 14/15 |
-| Retrieval, hybrid+rerank: MRR@10 | 0.615 | 0.703 |
+| Retrieval, hybrid+rerank: MRR@10 | 0.628 | 0.711 |
 | Gold answers whose chunks all carry the right section label | 15/15 | 4/15 |
 | (chunk, block) pairs with the right section label | 13028 of 13028 (100.0 %) | 6981 of 16249 (43.0 %) |
 | Chunks whose label is right for every block | 2434 (100 %) | 812 (45 %) |

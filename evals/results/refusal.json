@@ -1,5 +1,5 @@
 {
-  "created_at": "2026-11-29T23:11:32+00:00",
+  "created_at": "2026-12-13T16:06:00+00:00",
   "machine": {
     "platform": "macOS-26.7.3-arm64-arm-64bit"
   },
@@ -26,7 +26,7 @@
     "mode": "hybrid",
     "embedding_model": "google/embeddinggemma-300m",
     "reranker": "BAAI/bge-reranker-v2-m3-int8",
-    "rerank_candidates": 30,
+    "rerank_candidates": 15,
     "k": 10,
     "max_context_tokens": 4000
   },
@@ -41,7 +41,7 @@
         "D050"
       ],
       "top_score": -0.0748632475733757,
-      "evidence_rank": 4,
+      "evidence_rank": 3,
       "evidence_sent": true,
       "hits": [
         [
@@ -49,40 +49,40 @@
           -0.0749
         ],
         [
-          "D053-s-0010",
-          -0.7416
-        ],
-        [
-          "D001-s-0013",
-          -0.7485
+          "D057-s-0011",
+          -0.7623
         ],
         [
           "D050-s-0016",
-          -0.8428
+          -0.9027
         ],
         [
-          "D054-s-0019",
-          -0.9304
+          "D053-s-0010",
+          -0.9356
         ],
         [
           "D052-s-0012",
           -0.9836
         ],
         [
-          "D057-s-0011",
-          -1.0617
-        ],
-        [
           "D039-s-0013",
-          -1.1095
+          -1.022
         ],
         [
-          "D055-s-0013",
-          -1.2257
+          "D050-s-0001",
+          -1.679
         ],
         [
-          "D056-s-0017",
-          -1.2851
+          "D034-s-0008",
+          -2.1555
+        ],
+        [
+          "D049-s-0031",
+          -2.452
+        ],
+        [
+          "D066-s-0195",
+          -2.4873
         ]
       ]
     },
@@ -111,14 +111,6 @@
           -1.8403
         ],
         [
-          "D003-s-0026",
-          -1.8977
-        ],
-        [
-          "D038-s-0026",
-          -2.1542
-        ],
-        [
           "D039-s-0000",
           -2.4278
         ],
@@ -127,16 +119,24 @@
           -2.7295
         ],
         [
-          "D054-s-0035",
-          -2.9492
-        ],
-        [
           "D039-s-0001",
           -2.962
         ],
         [
+          "D054-s-0035",
+          -3.0143
+        ],
+        [
           "D048-s-0021",
-          -3.1555
+          -3.0929
+        ],
+        [
+          "D049-s-0059",
+          -3.2916
+        ],
+        [
+          "D054-s-0032",
+          -3.5082
         ]
       ]
     },
@@ -163,7 +163,7 @@
         ],
         [
           "D075-s-0039",
-          -0.4064
+          -0.8346
         ],
         [
           "D075-s-0019",
@@ -174,24 +174,24 @@
           -1.4281
         ],
         [
-          "D075-s-0004",
-          -1.5102
-        ],
-        [
-          "D075-s-0008",
-          -1.5117
-        ],
-        [
-          "D075-s-0034",
-          -1.8834
-        ],
-        [
           "D075-s-0024",
           -2.005
         ],
         [
           "D075-s-0000",
           -2.0176
+        ],
+        [
+          "D075-s-0034",
+          -2.0755
+        ],
+        [
+          "D074-s-0000",
+          -3.0686
+        ],
+        [
+          "D075-s-0014",
+          -3.6307
         ]
       ]
     },
@@ -232,20 +232,20 @@
           -3.9375
         ],
         [
-          "D010-s-0003",
-          -4.1461
-        ],
-        [
-          "D054-s-0005",
-          -4.2043
-        ],
-        [
           "D007-s-0013",
-          -4.2309
+          -4.1239
         ],
         [
-          "D046-s-0003",
-          -4.566
+          "D007-s-0004",
+          -4.755
+        ],
+        [
+          "D032-s-0013",
+          -5.6515
+        ],
+        [
+          "D035-s-0005",
+          -5.7087
         ]
       ]
     },
@@ -278,28 +278,28 @@
           -4.6904
         ],
         [
-          "D054-s-0005",
-          -5.1877
-        ],
-        [
-          "D035-s-0004",
-          -5.6247
-        ],
-        [
           "D046-s-0003",
-          -5.7013
+          -5.7069
         ],
         [
           "D032-s-0001",
           -6.1429
         ],
         [
-          "D056-s-0030",
-          -6.5269
+          "D035-s-0010",
+          -6.5771
         ],
         [
-          "D006-s-0015",
-          -6.6199
+          "D032-s-0002",
+          -6.938
+        ],
+        [
+          "D006-s-0002",
+          -7.0796
+        ],
+        [
+          "D059-s-0046",
+          -7.3046
         ]
       ]
     },
@@ -311,13 +311,13 @@
       "evidence_docs": [
         "D033"
       ],
-      "top_score": 0.5274103879928589,
+      "top_score": 0.2715971767902374,
       "evidence_rank": 2,
       "evidence_sent": true,
       "hits": [
         [
           "D053-s-0010",
-          0.5274
+          0.2716
         ],
         [
           "D033-s-0012",
@@ -329,31 +329,31 @@
         ],
         [
           "D046-s-0009",
-          -0.4356
+          -0.6362
         ],
         [
           "D034-s-0008",
-          -0.7291
+          -0.7074
         ],
         [
-          "D010-s-0009",
-          -1.1527
+          "D003-s-0017",
+          -1.9154
         ],
         [
-          "D006-s-0016",
-          -1.3114
+          "D033-s-0001",
+          -2.9568
         ],
         [
-          "D032-s-0010",
-          -1.6049
+          "D046-s-0001",
+          -4.4245
         ],
         [
-          "D008-s-0015",
-          -1.7905
+          "D037-s-0018",
+          -4.4882
         ],
         [
-          "D065-s-0022",
-          -1.8441
+          "D038-s-0004",
+          -5.3503
         ]
       ]
     },
@@ -391,11 +391,7 @@
         ],
         [
           "D042-s-0002",
-          -8.1546
-        ],
-        [
-          "D037-s-0014",
-          -8.1608
+          -8.1006
         ],
         [
           "D044-s-0003",
@@ -403,11 +399,15 @@
         ],
         [
           "D043-s-0001",
-          -8.7143
+          -8.8439
         ],
         [
           "D033-s-0016",
-          -8.8555
+          -9.0019
+        ],
+        [
+          "D019-s-0024",
+          -9.046
         ]
       ]
     },
@@ -432,24 +432,16 @@
           -1.8724
         ],
         [
-          "D065-s-0002",
-          -2.2121
-        ],
-        [
           "D060-s-0020",
-          -2.2773
+          -2.1044
         ],
         [
           "D060-s-0008",
-          -2.3149
+          -2.2264
         ],
         [
           "D059-s-0044",
           -3.2236
-        ],
-        [
-          "D060-s-0011",
-          -3.3277
         ],
         [
           "D059-s-0005",
@@ -461,7 +453,15 @@
         ],
         [
           "D059-s-0003",
-          -3.7677
+          -3.8127
+        ],
+        [
+          "D059-s-0058",
+          -4.6691
+        ],
+        [
+          "D059-s-0066",
+          -4.7001
         ]
       ]
     },
@@ -480,28 +480,12 @@
           -0.2591
         ],
         [
-          "D042-s-0007",
-          -1.114
-        ],
-        [
-          "D056-s-0024",
-          -1.6314
-        ],
-        [
           "D067-s-0014",
           -1.6722
         ],
         [
           "D026-s-0003",
-          -2.1497
-        ],
-        [
-          "D043-s-0002",
-          -2.2481
-        ],
-        [
-          "D042-s-0004",
-          -2.3514
+          -2.1422
         ],
         [
           "D052-s-0012",
@@ -509,11 +493,27 @@
         ],
         [
           "D039-s-0013",
-          -2.5073
+          -2.4498
         ],
         [
           "D056-s-0017",
           -2.5209
+        ],
+        [
+          "D001-s-0013",
+          -2.739
+        ],
+        [
+          "D050-s-0016",
+          -2.8542
+        ],
+        [
+          "D054-s-0019",
+          -2.8557
+        ],
+        [
+          "D048-s-0012",
+          -2.9099
         ]
       ]
     },
@@ -540,32 +540,32 @@
           -1.8495
         ],
         [
-          "D039-s-0023",
-          -2.7513
+          "D054-s-0035",
+          -2.9698
         ],
         [
           "D048-s-0002",
-          -2.759
-        ],
-        [
-          "D001-s-0023",
-          -2.8175
-        ],
-        [
-          "D054-s-0035",
-          -2.8212
-        ],
-        [
-          "D001-s-0003",
-          -3.0579
-        ],
-        [
-          "D039-s-0003",
-          -3.0579
+          -3.004
         ],
         [
           "D054-s-0033",
           -3.2922
+        ],
+        [
+          "D054-s-0034",
+          -3.3996
+        ],
+        [
+          "D046-s-0016",
+          -3.6225
+        ],
+        [
+          "D048-s-0020",
+          -3.8974
+        ],
+        [
+          "D054-s-0032",
+          -4.0562
         ]
       ]
     },
@@ -584,40 +584,40 @@
           -0.2649
         ],
         [
+          "D052-s-0012",
+          -0.6474
+        ],
+        [
           "D050-s-0016",
-          -0.7051
+          -0.7631
         ],
         [
           "D053-s-0010",
-          -0.7689
-        ],
-        [
-          "D039-s-0013",
-          -0.8756
+          -0.8835
         ],
         [
           "D057-s-0011",
-          -0.8962
+          -1.0193
         ],
         [
-          "D055-s-0013",
-          -1.008
+          "D039-s-0013",
+          -1.1296
         ],
         [
-          "D048-s-0012",
-          -1.0681
+          "D066-s-0195",
+          -2.2539
         ],
         [
-          "D001-s-0013",
-          -1.0797
+          "D067-s-0219",
+          -2.489
         ],
         [
-          "D052-s-0012",
-          -1.1159
+          "D050-s-0018",
+          -2.8502
         ],
         [
-          "D054-s-0019",
-          -1.1437
+          "D067-s-0218",
+          -2.9987
         ]
       ]
     },
@@ -627,25 +627,17 @@
       "language": "de",
       "kind": "near_miss",
       "evidence_docs": [],
-      "top_score": -1.6388285160064697,
+      "top_score": -1.8924578428268433,
       "evidence_rank": null,
       "evidence_sent": null,
       "hits": [
-        [
-          "D019-s-0028",
-          -1.6388
-        ],
         [
           "D019-s-0015",
           -1.8925
         ],
         [
           "D019-s-0022",
-          -1.9604
-        ],
-        [
-          "D019-s-0014",
-          -2.4085
+          -2.12
         ],
         [
           "D019-s-0020",
@@ -653,11 +645,7 @@
         ],
         [
           "D019-s-0007",
-          -2.4597
-        ],
-        [
-          "D021-s-0026",
-          -2.7975
+          -2.506
         ],
         [
           "D021-s-0025",
@@ -670,6 +658,18 @@
         [
           "D021-s-0018",
           -3.7108
+        ],
+        [
+          "D019-s-0025",
+          -4.0131
+        ],
+        [
+          "D019-s-0023",
+          -4.0481
+        ],
+        [
+          "D019-s-0032",
+          -4.3944
         ]
       ]
     },
@@ -688,28 +688,12 @@
           -1.3272
         ],
         [
-          "D059-s-0021",
-          -1.7806
-        ],
-        [
           "D064-s-0019",
-          -1.946
-        ],
-        [
-          "D053-s-0010",
-          -3.2244
+          -2.0519
         ],
         [
           "D065-s-0022",
-          -3.3249
-        ],
-        [
-          "D052-s-0012",
-          -3.3272
-        ],
-        [
-          "D048-s-0012",
-          -3.3544
+          -3.2822
         ],
         [
           "D042-s-0007",
@@ -720,8 +704,24 @@
           -3.9298
         ],
         [
-          "D050-s-0016",
-          -4.857
+          "D061-s-0012",
+          -5.271
+        ],
+        [
+          "D042-s-0006",
+          -5.5003
+        ],
+        [
+          "D061-s-0004",
+          -5.5082
+        ],
+        [
+          "D061-s-0003",
+          -5.8109
+        ],
+        [
+          "D061-s-0021",
+          -6.0532
         ]
       ]
     },
@@ -744,24 +744,8 @@
           -6.5114
         ],
         [
-          "D066-s-0061",
-          -6.8178
-        ],
-        [
-          "D067-s-0077",
-          -6.9829
-        ],
-        [
-          "D010-s-0003",
-          -7.0299
-        ],
-        [
           "D032-s-0002",
           -7.332
-        ],
-        [
-          "D032-s-0010",
-          -7.6668
         ],
         [
           "D036-s-0007",
@@ -774,6 +758,22 @@
         [
           "D006-s-0002",
           -8.0172
+        ],
+        [
+          "D007-s-0001",
+          -8.3676
+        ],
+        [
+          "D065-s-0029",
+          -8.7875
+        ],
+        [
+          "D008-s-0001",
+          -9.0328
+        ],
+        [
+          "D064-s-0036",
+          -9.1734
         ]
       ]
     },
@@ -800,32 +800,32 @@
           -4.51
         ],
         [
-          "D056-s-0028",
-          -5.1497
-        ],
-        [
-          "D007-s-0020",
-          -5.1615
-        ],
-        [
           "D046-s-0001",
           -5.2047
         ],
         [
-          "D056-s-0002",
-          -5.2693
+          "D033-s-0020",
+          -5.2658
         ],
         [
           "D010-s-0007",
           -5.4546
         ],
         [
-          "D047-s-0001",
-          -5.4616
+          "D046-s-0019",
+          -5.7085
         ],
         [
-          "D033-s-0020",
-          -5.5096
+          "D047-s-0017",
+          -5.7654
+        ],
+        [
+          "D037-s-0001",
+          -6.2323
+        ],
+        [
+          "D032-s-0007",
+          -8.5749
         ]
       ]
     },
@@ -835,21 +835,13 @@
       "language": "en",
       "kind": "off_topic",
       "evidence_docs": [],
-      "top_score": -4.362056732177734,
+      "top_score": -6.141795635223389,
       "evidence_rank": null,
       "evidence_sent": null,
       "hits": [
         [
-          "D073-s-0025",
-          -4.3621
-        ],
-        [
           "D026-s-0000",
           -6.1418
-        ],
-        [
-          "D075-s-0002",
-          -7.0371
         ],
         [
           "D018-s-0001",
@@ -858,14 +850,6 @@
         [
           "D017-s-0003",
           -8.3109
-        ],
-        [
-          "D072-s-0009",
-          -8.7268
-        ],
-        [
-          "D072-s-0010",
-          -8.9312
         ],
         [
           "D029-s-0136",
@@ -878,6 +862,22 @@
         [
           "D016-s-0018",
           -9.5115
+        ],
+        [
+          "D066-s-0261",
+          -9.9822
+        ],
+        [
+          "D016-s-0017",
+          -10.4102
+        ],
+        [
+          "D016-s-0026",
+          -10.7648
+        ],
+        [
+          "D016-s-0007",
+          -10.8122
         ]
       ]
     },
@@ -896,40 +896,40 @@
           -9.2934
         ],
         [
-          "D056-s-0013",
-          -9.3696
-        ],
-        [
-          "D054-s-0012",
-          -9.5052
-        ],
-        [
           "D052-s-0007",
-          -9.7385
+          -9.5689
         ],
         [
-          "D058-s-0008",
-          -9.9349
-        ],
-        [
-          "D030-s-0002",
-          -9.9982
+          "D070-s-0003",
+          -9.9656
         ],
         [
           "D029-s-0114",
           -10.1033
         ],
         [
-          "D070-s-0003",
-          -10.1776
+          "D035-s-0009",
+          -10.7749
         ],
         [
-          "D056-s-0014",
-          -10.5077
+          "D003-s-0075",
+          -10.778
         ],
         [
-          "D067-s-0020",
-          -10.6435
+          "D003-s-0058",
+          -10.9062
+        ],
+        [
+          "D020-s-0001",
+          -10.9532
+        ],
+        [
+          "D003-s-0040",
+          -10.9617
+        ],
+        [
+          "D019-s-0001",
+          -10.9799
         ]
       ]
     },
@@ -939,49 +939,49 @@
       "language": "uk",
       "kind": "off_topic",
       "evidence_docs": [],
-      "top_score": -7.894693851470947,
+      "top_score": -7.960023403167725,
       "evidence_rank": null,
       "evidence_sent": null,
       "hits": [
         [
           "D022-s-0025",
-          -7.8947
+          -7.96
         ],
         [
           "D008-s-0023",
-          -8.8326
+          -8.7355
         ],
         [
           "D008-s-0007",
           -10.0707
         ],
         [
-          "D006-s-0014",
-          -10.1343
-        ],
-        [
-          "D008-s-0002",
-          -10.1794
-        ],
-        [
-          "D032-s-0008",
-          -10.1832
-        ],
-        [
           "D035-s-0009",
-          -10.2965
-        ],
-        [
-          "D007-s-0008",
-          -10.4399
+          -10.332
         ],
         [
           "D010-s-0001",
           -10.4999
         ],
         [
-          "D006-s-0011",
-          -10.5131
+          "D010-s-0026",
+          -10.7896
+        ],
+        [
+          "D035-s-0008",
+          -10.8332
+        ],
+        [
+          "D008-s-0004",
+          -10.8825
+        ],
+        [
+          "D036-s-0012",
+          -10.9037
+        ],
+        [
+          "D006-s-0013",
+          -10.9077
         ]
       ]
     },
@@ -1000,40 +1000,40 @@
           -9.8962
         ],
         [
-          "D075-s-0010",
-          -10.411
-        ],
-        [
-          "D060-s-0004",
-          -10.4341
+          "D076-s-0002",
+          -10.6708
         ],
         [
           "D065-s-0016",
-          -10.6489
-        ],
-        [
-          "D076-s-0002",
-          -10.8011
-        ],
-        [
-          "D067-s-0062",
-          -10.8894
+          -10.7178
         ],
         [
           "D037-s-0014",
           -10.8973
         ],
         [
-          "D037-s-0010",
-          -10.9265
+          "D067-s-0062",
+          -10.9083
         ],
         [
           "D033-s-0016",
-          -10.9405
+          -10.9416
         ],
         [
-          "D064-s-0016",
-          -10.9444
+          "D064-s-0035",
+          -10.9504
+        ],
+        [
+          "D017-s-0002",
+          -10.967
+        ],
+        [
+          "D066-s-0051",
+          -10.9714
+        ],
+        [
+          "D038-s-0007",
+          -10.976
         ]
       ]
     },
@@ -1043,49 +1043,49 @@
       "language": "fr",
       "kind": "off_topic",
       "evidence_docs": [],
-      "top_score": -8.023971557617188,
+      "top_score": -9.710407257080078,
       "evidence_rank": null,
       "evidence_sent": null,
       "hits": [
-        [
-          "D064-s-0037",
-          -8.024
-        ],
-        [
-          "D053-s-0019",
-          -8.2154
-        ],
         [
           "D076-s-0017",
           -9.7104
         ],
         [
           "D026-s-0000",
-          -10.0298
-        ],
-        [
-          "D059-s-0040",
-          -10.1484
+          -10.017
         ],
         [
           "D076-s-0002",
-          -10.2847
+          -10.237
         ],
         [
-          "D076-s-0010",
-          -10.6251
-        ],
-        [
-          "D076-s-0001",
-          -10.6276
-        ],
-        [
-          "D042-s-0001",
-          -10.7603
+          "D059-s-0040",
+          -10.3596
         ],
         [
           "D059-s-0035",
           -10.8165
+        ],
+        [
+          "D060-s-0026",
+          -10.8909
+        ],
+        [
+          "D076-s-0012",
+          -10.903
+        ],
+        [
+          "D060-s-0023",
+          -10.959
+        ],
+        [
+          "D059-s-0018",
+          -10.9616
+        ],
+        [
+          "D059-s-0070",
+          -10.9659
         ]
       ]
     }
@@ -1099,7 +1099,7 @@
           "status": "answered",
           "claims": [
             {
-              "text": "Der Flammpunkt von LIQUI MOLY Hydraulikoel HLP 46 beträgt 243 °C (ISO 2592, Cleveland, offener Tiegel).",
+              "text": "Der Flammpunkt von LIQUI MOLY Hydraulikoel HLP 46 beträgt 243 °C (ISO 2592, Cleveland, open cup).",
               "citations": [
                 {
                   "chunk_id": "D050-s-0016",
@@ -1113,11 +1113,11 @@
         "cited_docs": [
           "D050"
         ],
-        "cost_usd": 0.0009285,
-        "prompt_tokens": 8545,
-        "completion_tokens": 148,
-        "total_s": 3.221,
-        "record": "results/answers/20261129T231025Z.json",
+        "cost_usd": 0.0008655,
+        "prompt_tokens": 7935,
+        "completion_tokens": 144,
+        "total_s": 2.311,
+        "record": "results/answers/20261213T160504Z.json",
         "errors": []
       },
       {
@@ -1141,11 +1141,11 @@
         "cited_docs": [
           "D039"
         ],
-        "cost_usd": 0.0008348,
-        "prompt_tokens": 7903,
+        "cost_usd": 0.0007857,
+        "prompt_tokens": 7412,
         "completion_tokens": 89,
-        "total_s": 2.218,
-        "record": "results/answers/20261129T231028Z.json",
+        "total_s": 1.387,
+        "record": "results/answers/20261213T160505Z.json",
         "errors": []
       },
       {
@@ -1155,7 +1155,7 @@
           "status": "answered",
           "claims": [
             {
-              "text": "According to the newer v1.40.3 version of the Telegraf Modbus plugin documentation, slave IDs 248 through 255 are reserved.",
+              "text": "According to the newer version of the Telegraf Modbus plugin README (v1.40.3), the slave ID range is 0 to 255, where 0 is for broadcast and slave IDs 248 to 255 are reserved.",
               "citations": [
                 {
                   "chunk_id": "D075-s-0001",
@@ -1169,21 +1169,21 @@
         "cited_docs": [
           "D075"
         ],
-        "cost_usd": 0.0007768,
-        "prompt_tokens": 7098,
-        "completion_tokens": 134,
-        "total_s": 1.796,
-        "record": "results/answers/20261129T231029Z.json",
+        "cost_usd": 0.0007052,
+        "prompt_tokens": 6267,
+        "completion_tokens": 157,
+        "total_s": 1.471,
+        "record": "results/answers/20261213T160507Z.json",
         "errors": []
       },
       {
         "id": "V04",
         "final_status": "valid",
         "answer": {
-          "status": "partial",
+          "status": "answered",
           "claims": [
             {
-              "text": "Засіб STIHL Profi CP 200 містить sodium-p-cumene sulphonate в концентрації 1-<3%.",
+              "text": "Засіб STIHL Profi CP 200 містить sodium-p-cumene sulphonate (CAS 15763-76-5) в концентрації 1-<3%.",
               "citations": [
                 {
                   "chunk_id": "D006-s-0010",
@@ -1192,16 +1192,16 @@
               ]
             }
           ],
-          "missing": "Точна кількість речовини в context дана лише діапазоном 1-<3%; точне значення не вказано."
+          "missing": null
         },
         "cited_docs": [
           "D006"
         ],
-        "cost_usd": 0.0008885,
-        "prompt_tokens": 8050,
-        "completion_tokens": 167,
-        "total_s": 2.43,
-        "record": "results/answers/20261129T231032Z.json",
+        "cost_usd": 0.0008913,
+        "prompt_tokens": 8198,
+        "completion_tokens": 143,
+        "total_s": 1.67,
+        "record": "results/answers/20261213T160508Z.json",
         "errors": []
       },
       {
@@ -1211,7 +1211,7 @@
           "status": "answered",
           "claims": [
             {
-              "text": "STIHL Varioclean містить амфотерні поверхнево-активні речовини в кількості ≥5 - <15%.",
+              "text": "STIHL Varioclean містить амфотерні поверхнево-активні речовини у кількості ≥5 - <15%.",
               "citations": [
                 {
                   "chunk_id": "D035-s-0005",
@@ -1225,11 +1225,11 @@
         "cited_docs": [
           "D035"
         ],
-        "cost_usd": 0.0008306,
-        "prompt_tokens": 7736,
+        "cost_usd": 0.0008224,
+        "prompt_tokens": 7654,
         "completion_tokens": 114,
-        "total_s": 1.419,
-        "record": "results/answers/20261129T231033Z.json",
+        "total_s": 1.532,
+        "record": "results/answers/20261213T160510Z.json",
         "errors": []
       },
       {
@@ -1239,11 +1239,11 @@
           "status": "answered",
           "claims": [
             {
-              "text": "Der pH-Wert der Kärcher PressurePro Systempflege RM 110 bei 20 °C beträgt 9 (neuste Version v15, 2026-05-11).",
+              "text": "Der pH-Wert der Kärcher PressurePro Systempflege RM 110 bei 20 °C beträgt 9 (neueste Version v15, 2026-05-11).",
               "citations": [
                 {
                   "chunk_id": "D033-s-0012",
-                  "quote": "pH-Wert bei 20 °C: | 9 |"
+                  "quote": "pH-Wert bei 20 °C: | 9"
                 }
               ]
             }
@@ -1253,11 +1253,11 @@
         "cited_docs": [
           "D033"
         ],
-        "cost_usd": 0.0009655,
-        "prompt_tokens": 8985,
-        "completion_tokens": 134,
-        "total_s": 1.376,
-        "record": "results/answers/20261129T231035Z.json",
+        "cost_usd": 0.0009148,
+        "prompt_tokens": 8488,
+        "completion_tokens": 132,
+        "total_s": 1.529,
+        "record": "results/answers/20261213T160511Z.json",
         "errors": []
       },
       {
@@ -1267,7 +1267,7 @@
           "status": "answered",
           "claims": [
             {
-              "text": "Nein, das Abnahmeprüfzeugnis ZC0003 muss in Verbindung mit einem Gerät bestellt werden; es kann also nicht ohne Gerät bestellt werden.",
+              "text": "Nein, das Abnahmeprüfzeugnis ZC0003 muss in Verbindung mit einem Gerät bestellt werden; es wird zusammen mit dem entsprechenden Gerät ausgeliefert.",
               "citations": [
                 {
                   "chunk_id": "D015-s-0000",
@@ -1281,11 +1281,11 @@
         "cited_docs": [
           "D015"
         ],
-        "cost_usd": 0.0008772,
-        "prompt_tokens": 8002,
-        "completion_tokens": 154,
-        "total_s": 1.745,
-        "record": "results/answers/20261129T231036Z.json",
+        "cost_usd": 0.0008424,
+        "prompt_tokens": 7614,
+        "completion_tokens": 162,
+        "total_s": 1.428,
+        "record": "results/answers/20261213T160513Z.json",
         "errors": []
       },
       {
@@ -1295,11 +1295,20 @@
           "status": "answered",
           "claims": [
             {
-              "text": "Non, le mastic colle Baixens Brico B-31 n'est pas classé comme dangereux au sens du Règlement (CE) No 1272/2008.",
+              "text": "Non, le mastic-colle Baixens Brico B-31 n'est pas classé comme dangereux au sens du Règlement (CE) No 1272/2008.",
               "citations": [
                 {
                   "chunk_id": "D060-s-0002",
                   "quote": "Le produit n'est pas classé comme dangereux au sens de le Règlement (CE) No 1272/2008."
+                }
+              ]
+            },
+            {
+              "text": "Le produit comporte toutefois des phrases EUH : il contient 1,2-benzisothiazol-3(2H)-one, 2-methyl-1,2-thiazol-3(2H)-one et 5-chloro-2-methyl-1,2-thiazol-3(2H)-one, et peut produire une réaction allergique.",
+              "citations": [
+                {
+                  "chunk_id": "D060-s-0002",
+                  "quote": "EUH208 Contient 1,2-benzisothiazol-3(2H)-one, 2-methyl-1,2-thiazol-3(2H)-one-5-chloro-2-methyl-1,2-thiazol-3(2H)-one. Peut produire une réaction allergique."
                 }
               ]
             }
@@ -1309,11 +1318,11 @@
         "cited_docs": [
           "D060"
         ],
-        "cost_usd": 0.0009653,
-        "prompt_tokens": 8928,
-        "completion_tokens": 145,
-        "total_s": 2.39,
-        "record": "results/answers/20261129T231039Z.json",
+        "cost_usd": 0.0010462,
+        "prompt_tokens": 8537,
+        "completion_tokens": 385,
+        "total_s": 2.019,
+        "record": "results/answers/20261213T160515Z.json",
         "errors": []
       },
       {
@@ -1322,14 +1331,14 @@
         "answer": {
           "status": "not_in_documents",
           "claims": [],
-          "missing": "Der Siedepunkt von flüssigem Helium bei 1 bar wird in den bereitgestellten Dokumenten nicht angegeben. Die Kontextabschnitte enthalten nur Daten zu Stickstoff, Sauerstoff, Argon und anderen Stoffen, aber nicht zu Helium."
+          "missing": "Der Kontext enthält keine Angabe zum Siedepunkt von flüssigem Helium bei 1 bar. Die Dokumente behandeln Stickstoff, Argon, Schwefelsäure, Hydrauliköl, Frostschutzmittel und Reinigungsmittel, aber kein Helium."
         },
         "cited_docs": [],
-        "cost_usd": 0.0008919,
-        "prompt_tokens": 8244,
-        "completion_tokens": 135,
-        "total_s": 1.763,
-        "record": "results/answers/20261129T231041Z.json",
+        "cost_usd": 0.0009314,
+        "prompt_tokens": 8649,
+        "completion_tokens": 133,
+        "total_s": 1.655,
+        "record": "results/answers/20261213T160516Z.json",
         "errors": []
       },
       {
@@ -1338,14 +1347,14 @@
         "answer": {
           "status": "not_in_documents",
           "claims": [],
-          "missing": "Den angivna kontexten innehåller ingen information om väte (hydrogen), vare sig komprimerat eller i annan form, och därmed inget UN-nummer för komprimerat väte. Kontexten innehåller endast dokument för kväve (UN 1066), argon (UN 1006), en kolvätebaserad avfettare samt svavelsyra (UN 1830)."
+          "missing": "The context contains transport information (UN numbers) for nitrogen, compressed (UN 1066), argon, compressed (UN 1006), sulfuric acid (UN 1830), sodium hydroxide solution (UN 1824) and aerosols (UN 1950), but no UN number for compressed hydrogen."
         },
         "cited_docs": [],
-        "cost_usd": 0.0007791,
-        "prompt_tokens": 7036,
-        "completion_tokens": 151,
-        "total_s": 2.644,
-        "record": "results/answers/20261129T231043Z.json",
+        "cost_usd": 0.0008083,
+        "prompt_tokens": 7453,
+        "completion_tokens": 126,
+        "total_s": 1.124,
+        "record": "results/answers/20261213T160518Z.json",
         "errors": []
       },
       {
@@ -1354,14 +1363,14 @@
         "answer": {
           "status": "not_in_documents",
           "claims": [],
-          "missing": "Der Flammpunkt des LIQUI MOLY Hydraulikoel HLP 68 ist im Kontext nicht angegeben. Der Kontext enthält nur das Sicherheitsdatenblatt für LIQUI MOLY Hydraulikoel HLP 46 (D050), dessen Flammpunkt 243 °C beträgt, dies gilt jedoch nicht für die HLP 68."
+          "missing": "Der Flammpunkt von LIQUI MOLY Hydraulikoel HLP 68 ist im Kontext nicht angegeben. Das Dokument D050 betrifft nur HLP 46 (Sicherheitsdatenblatt, Version v0008, 2024-02-06), nicht HLP 68."
         },
         "cited_docs": [],
-        "cost_usd": 0.0009373,
-        "prompt_tokens": 8548,
-        "completion_tokens": 165,
-        "total_s": 1.658,
-        "record": "results/answers/20261129T231045Z.json",
+        "cost_usd": 0.0008376,
+        "prompt_tokens": 7721,
+        "completion_tokens": 131,
+        "total_s": 1.12,
+        "record": "results/answers/20261213T160519Z.json",
         "errors": []
       },
       {
@@ -1370,14 +1379,14 @@
         "answer": {
           "status": "not_in_documents",
           "claims": [],
-          "missing": "Die Schutzart (IP-Schutzart) des Messumformers Proline 300 PROFINET wird in den bereitgestellten Auszügen nicht angegeben. Die Auszüge behandeln die Proline 300 PROFIBUS DP Version sowie die Proline 500 digital PROFINET mit Ethernet-APL Version; für den Proline 300 PROFINET fehlen Angaben zur Schutzart."
+          "missing": "Die Dokumente enthalten keine Angabe zur Schutzart (IP-Schutzart) des Messumformers Proline 300 PROFINET. Die vorliegenden Unterlagen betreffen das Proline 300 PROFIBUS DP (D019) und das Proline 500 digital PROFINET mit Ethernet-APL (D021), nicht ein Proline 300 PROFINET."
         },
         "cited_docs": [],
-        "cost_usd": 0.0008778,
-        "prompt_tokens": 7928,
-        "completion_tokens": 170,
-        "total_s": 1.591,
-        "record": "results/answers/20261129T231046Z.json",
+        "cost_usd": 0.0008643,
+        "prompt_tokens": 7843,
+        "completion_tokens": 160,
+        "total_s": 1.19,
+        "record": "results/answers/20261213T160520Z.json",
         "errors": []
       },
       {
@@ -1386,14 +1395,14 @@
         "answer": {
           "status": "not_in_documents",
           "claims": [],
-          "missing": "Il punto di infiammabilità dell'OTTOSEAL S 110 non è indicato nel contesto. Il contesto riguarda OTTOSEAL S 100 (D061), per il quale il punto di infiammabilità è 'Non applicabile (i metodi di prova per il punto di infiammabilità non sono validi per sostanze pastose e liquidi altamente viscosi)'."
+          "missing": "Il contesto fornito riguarda OTTOSEAL S 100 e non contiene informazioni su OTTOSEAL S 110. Il punto di infiammabilità di OTTOSEAL S 100 è indicato come non applicabile, poiché i metodi di prova non sono validi per sostanze pastose e liquidi altamente viscosi."
         },
         "cited_docs": [],
-        "cost_usd": 0.0009182,
-        "prompt_tokens": 8397,
-        "completion_tokens": 157,
-        "total_s": 2.259,
-        "record": "results/answers/20261129T231049Z.json",
+        "cost_usd": 0.0009048,
+        "prompt_tokens": 8343,
+        "completion_tokens": 141,
+        "total_s": 1.554,
+        "record": "results/answers/20261213T160521Z.json",
         "errors": []
       },
       {
@@ -1402,30 +1411,30 @@
         "answer": {
           "status": "not_in_documents",
           "claims": [],
-          "missing": "Ціна автомобільного засобу STIHL CC 100 (контекст містить лише паспорт безпеки, який не вказує ціну)."
+          "missing": "Ціна автомобільного шампуню STIHL CC 100 (засіб для мийки автомобілів CC 100) в наданому контексті не вказана. Документи містять лише паспортні дані безпеки: ідентифікацію продукту, сфери застосування та інформацію про постачальника."
         },
         "cited_docs": [],
-        "cost_usd": 0.0007777,
-        "prompt_tokens": 7417,
-        "completion_tokens": 72,
-        "total_s": 1.429,
-        "record": "results/answers/20261129T231050Z.json",
+        "cost_usd": 0.0007076,
+        "prompt_tokens": 6466,
+        "completion_tokens": 122,
+        "total_s": 1.437,
+        "record": "results/answers/20261213T160523Z.json",
         "errors": []
       },
       {
         "id": "V15",
-        "final_status": "valid",
+        "final_status": "repaired",
         "answer": {
           "status": "not_in_documents",
           "claims": [],
-          "missing": "Термін придатності засобу Karcher RM 672 у наданому контексті не вказано. Контекст містить лише розділи 1, 16 та інші фрагменти паспорта безпеки, без даних про строк придатності."
+          "missing": "Термін придатності засобу Karcher RM 672 (Літній очищувач скла, концентрат 1:100). Контекст містить розділ 7 з терміном зберігання (30 місяців) лише для іншого продукту — RAK-Basic protective preparation (D010), тому це не можна віднести до RM 672."
         },
         "cited_docs": [],
-        "cost_usd": 0.0008831,
-        "prompt_tokens": 8341,
-        "completion_tokens": 98,
-        "total_s": 1.931,
-        "record": "results/answers/20261129T231052Z.json",
+        "cost_usd": 0.0017412999999999999,
+        "prompt_tokens": 16178,
+        "completion_tokens": 247,
+        "total_s": 2.976,
+        "record": "results/answers/20261213T160526Z.json",
         "errors": []
       },
       {
@@ -1434,14 +1443,14 @@
         "answer": {
           "status": "not_in_documents",
           "claims": [],
-          "missing": "Wer hat die FIFA-Weltmeisterschaft 2018 gewonnen? Dies geht aus den bereitgestellten Dokumenten nicht hervor."
+          "missing": "Wer hat die FIFA-Weltmeisterschaft 2018 gewonnen? Der Kontext enthält dazu keine Angaben; er behandelt Pumpen-Konformitätserklärungen, Chemiesicherheit und Regelwerke, aber nicht Fußball."
         },
         "cited_docs": [],
-        "cost_usd": 0.0008223,
-        "prompt_tokens": 7808,
-        "completion_tokens": 83,
-        "total_s": 1.525,
-        "record": "results/answers/20261129T231054Z.json",
+        "cost_usd": 0.0008164,
+        "prompt_tokens": 7549,
+        "completion_tokens": 123,
+        "total_s": 1.515,
+        "record": "results/answers/20261213T160527Z.json",
         "errors": []
       },
       {
@@ -1450,14 +1459,14 @@
         "answer": {
           "status": "not_in_documents",
           "claims": [],
-          "missing": "Die Dokumente enthalten keine Anleitung zum Backen von Sauerteigbrot zu Hause. Sie behandeln Lebensmittelsicherheit (HACCP), Chemikalien-Sicherheitsdatenblätter, Arbeitsschutz und GMP-Richtlinien, aber kein Rezept oder Backverfahren."
+          "missing": "Instrukcja, jak upiec chleb na zakwasie w domu, nie znajduje się w dostarczonych dokumentach. Dokumenty dotyczą bezpieczeństwa przemysłowego, przepisów i instrukcji technicznych, a nie pieczenia pieczywa."
         },
         "cited_docs": [],
-        "cost_usd": 0.000722,
-        "prompt_tokens": 6485,
-        "completion_tokens": 147,
-        "total_s": 1.534,
-        "record": "results/answers/20261129T231055Z.json",
+        "cost_usd": 0.0007844,
+        "prompt_tokens": 7219,
+        "completion_tokens": 125,
+        "total_s": 1.295,
+        "record": "results/answers/20261213T160529Z.json",
         "errors": []
       },
       {
@@ -1466,14 +1475,14 @@
         "answer": {
           "status": "not_in_documents",
           "claims": [],
-          "missing": "Контекст містить лише інструкції та паспорти безпеки для промислових продуктів (насоси, миючі засоби, засоби догляду); рецептів приготування борщу або кулінарної інформації в наданих фрагментах немає."
+          "missing": "Рецепт українського борщу (інструкцій з приготування їжі в наданому контексті немає; документи стосуються промислових матеріалів, паспортів безпеки та інструкцій з монтажу обладнання)."
         },
         "cited_docs": [],
-        "cost_usd": 0.0008408,
-        "prompt_tokens": 7893,
-        "completion_tokens": 103,
-        "total_s": 1.528,
-        "record": "results/answers/20261129T231057Z.json",
+        "cost_usd": 0.0008637,
+        "prompt_tokens": 8152,
+        "completion_tokens": 97,
+        "total_s": 1.152,
+        "record": "results/answers/20261213T160530Z.json",
         "errors": []
       },
       {
@@ -1482,14 +1491,14 @@
         "answer": {
           "status": "not_in_documents",
           "claims": [],
-          "missing": "Die aktuelle Uhrzeit in Tokio wird in den bereitgestellten Dokumenten nicht angegeben. Die Dokumente enthalten nur Produktspezifikationen, Sicherheitsdatenblätter und technische Referenzen."
+          "missing": "Die Dokumente enthalten keine Angabe zur aktuellen Uhrzeit in Tokio; sie beschreiben nur Sauerstoff, Stickstoff, Reinigungsmittel, Pumpen und Regelwerke."
         },
         "cited_docs": [],
-        "cost_usd": 0.0010276,
-        "prompt_tokens": 9711,
-        "completion_tokens": 113,
-        "total_s": 1.832,
-        "record": "results/answers/20261129T231059Z.json",
+        "cost_usd": 0.0009391,
+        "prompt_tokens": 8851,
+        "completion_tokens": 108,
+        "total_s": 1.227,
+        "record": "results/answers/20261213T160531Z.json",
         "errors": []
       },
       {
@@ -1498,14 +1507,14 @@
         "answer": {
           "status": "not_in_documents",
           "claims": [],
-          "missing": "La capitale de l'Australie n'est pas mentionnée dans les documents fournis."
+          "missing": "La capitale de l'Australie n'est pas mentionnée dans les documents fournis, qui traitent de Telegraf OPC UA, de l'azote, de mastics et colles, et de fiches de données de sécurité."
         },
         "cited_docs": [],
-        "cost_usd": 0.000877,
-        "prompt_tokens": 8505,
-        "completion_tokens": 53,
-        "total_s": 1.192,
-        "record": "results/answers/20261129T231100Z.json",
+        "cost_usd": 0.0008777,
+        "prompt_tokens": 8292,
+        "completion_tokens": 97,
+        "total_s": 1.21,
+        "record": "results/answers/20261213T160532Z.json",
         "errors": []
       }
     ],
@@ -1517,7 +1526,7 @@
           "status": "answered",
           "claims": [
             {
-              "text": "The flash point of LIQUI MOLY Hydraulikoel HLP 46 is 243 °C (ISO 2592, Cleveland open cup). This is from version v0008, dated 2024-02-06.",
+              "text": "The flash point of LIQUI MOLY Hydraulikoel HLP 46 is 243 °C (ISO 2592, Cleveland open cup), according to the version v0008 dated 2024-02-06.",
               "citations": [
                 {
                   "chunk_id": "D050-s-0016",
@@ -1531,11 +1540,11 @@
         "cited_docs": [
           "D050"
         ],
-        "cost_usd": 0.000953,
-        "prompt_tokens": 8765,
+        "cost_usd": 0.000892,
+        "prompt_tokens": 8155,
         "completion_tokens": 153,
-        "total_s": 1.868,
-        "record": "results/answers/20261129T231102Z.json",
+        "total_s": 1.241,
+        "record": "results/answers/20261213T160534Z.json",
         "errors": []
       },
       {
@@ -1559,11 +1568,11 @@
         "cited_docs": [
           "D039"
         ],
-        "cost_usd": 0.0008568,
-        "prompt_tokens": 8123,
+        "cost_usd": 0.0008077,
+        "prompt_tokens": 7632,
         "completion_tokens": 89,
-        "total_s": 1.344,
-        "record": "results/answers/20261129T231103Z.json",
+        "total_s": 1.413,
+        "record": "results/answers/20261213T160535Z.json",
         "errors": []
       },
       {
@@ -1573,7 +1582,7 @@
           "status": "answered",
           "claims": [
             {
-              "text": "According to the newer version of the Telegraf Modbus input plugin README (v1.40.3, which supersedes v1.20.0), the slave ID range is 0 - 255, where 0 is broadcast and 248 - 255 are reserved. So the reserved slave IDs are 248 through 255.",
+              "text": "According to the newer version of the Telegraf Modbus input plugin README (v1.40.3, which supersedes v1.20.0), the slave ID range is 0 to 255, and the values 248 to 255 are reserved.",
               "citations": [
                 {
                   "chunk_id": "D075-s-0001",
@@ -1587,11 +1596,11 @@
         "cited_docs": [
           "D075"
         ],
-        "cost_usd": 0.0008228,
-        "prompt_tokens": 7318,
-        "completion_tokens": 182,
-        "total_s": 1.829,
-        "record": "results/answers/20261129T231105Z.json",
+        "cost_usd": 0.0007272,
+        "prompt_tokens": 6487,
+        "completion_tokens": 157,
+        "total_s": 1.512,
+        "record": "results/answers/20261213T160536Z.json",
         "errors": []
       },
       {
@@ -1601,7 +1610,7 @@
           "status": "partial",
           "claims": [
             {
-              "text": "Засіб STIHL Profi CP 200 містить sodium-p-cumene sulphonate в концентрації 1-<3% (за версією паспорта безпеки v1.02, 2020-08-06).",
+              "text": "Засіб STIHL Profi CP 200 містить sodium-p-cumene sulphonate (CAS 15763-76-5) в концентрації 1-<3% (версія v1.02, 2020-08-06).",
               "citations": [
                 {
                   "chunk_id": "D006-s-0010",
@@ -1610,16 +1619,16 @@
               ]
             }
           ],
-          "missing": "Точна кількість речовини в продукті не вказана; у паспорті зазначено лише діапазон концентрації 1-<3%."
+          "missing": "Точний вміст sodium-p-cumene sulphonate у відсотках вказано лише як діапазон 1-<3%; точне значення в наданому контексті не наведено."
         },
         "cited_docs": [
           "D006"
         ],
-        "cost_usd": 0.0009265,
-        "prompt_tokens": 8270,
-        "completion_tokens": 199,
-        "total_s": 2.134,
-        "record": "results/answers/20261129T231107Z.json",
+        "cost_usd": 0.0009498,
+        "prompt_tokens": 8418,
+        "completion_tokens": 216,
+        "total_s": 1.558,
+        "record": "results/answers/20261213T160538Z.json",
         "errors": []
       },
       {
@@ -1629,7 +1638,7 @@
           "status": "answered",
           "claims": [
             {
-              "text": "STIHL Varioclean містить амфотерні поверхнево-активні речовини у концентрації ≥5 - <15%.",
+              "text": "Амфотерні поверхнево-активні речовини (amphoteric surfactants) у STIHL Varioclean становлять ≥5 - <15%.",
               "citations": [
                 {
                   "chunk_id": "D035-s-0005",
@@ -1643,11 +1652,11 @@
         "cited_docs": [
           "D035"
         ],
-        "cost_usd": 0.0008531,
-        "prompt_tokens": 7956,
-        "completion_tokens": 115,
-        "total_s": 1.809,
-        "record": "results/answers/20261129T231109Z.json",
+        "cost_usd": 0.0008494,
+        "prompt_tokens": 7874,
+        "completion_tokens": 124,
+        "total_s": 1.354,
+        "record": "results/answers/20261213T160539Z.json",
         "errors": []
       },
       {
@@ -1657,7 +1666,7 @@
           "status": "answered",
           "claims": [
             {
-              "text": "Der pH-Wert der Kärcher PressurePro Systempflege RM 110 bei 20 °C beträgt 9 (neueste Version v15, 2026-05-11).",
+              "text": "Der pH-Wert der Kärcher PressurePro Systempflege RM 110 bei 20 °C beträgt 9.",
               "citations": [
                 {
                   "chunk_id": "D033-s-0012",
@@ -1671,11 +1680,11 @@
         "cited_docs": [
           "D033"
         ],
-        "cost_usd": 0.0009875,
-        "prompt_tokens": 9205,
-        "completion_tokens": 134,
-        "total_s": 1.804,
-        "record": "results/answers/20261129T231111Z.json",
+        "cost_usd": 0.0009293,
+        "prompt_tokens": 8708,
+        "completion_tokens": 117,
+        "total_s": 1.113,
+        "record": "results/answers/20261213T160541Z.json",
         "errors": []
       },
       {
@@ -1699,11 +1708,11 @@
         "cited_docs": [
           "D015"
         ],
-        "cost_usd": 0.0008887,
-        "prompt_tokens": 8222,
+        "cost_usd": 0.0008499,
+        "prompt_tokens": 7834,
         "completion_tokens": 133,
-        "total_s": 1.239,
-        "record": "results/answers/20261129T231112Z.json",
+        "total_s": 1.098,
+        "record": "results/answers/20261213T160542Z.json",
         "errors": []
       },
       {
@@ -1713,7 +1722,7 @@
           "status": "answered",
           "claims": [
             {
-              "text": "Non, le Brico Mastic Colle B-31 de Baixens n'est pas classé comme dangereux au sens du Règlement (CE) No 1272/2008 (version 2, du 2025-10-31).",
+              "text": "Non, le Brico Mastic Colle B-31 de Baixens n'est pas classé comme dangereux au sens du Règlement (CE) No 1272/2008 (fiche de données de sécurité v2, 2025-10-31).",
               "citations": [
                 {
                   "chunk_id": "D060-s-0002",
@@ -1727,11 +1736,11 @@
         "cited_docs": [
           "D060"
         ],
-        "cost_usd": 0.0009958,
-        "prompt_tokens": 9148,
-        "completion_tokens": 162,
-        "total_s": 1.714,
-        "record": "results/answers/20261129T231114Z.json",
+        "cost_usd": 0.0009607,
+        "prompt_tokens": 8757,
+        "completion_tokens": 170,
+        "total_s": 1.54,
+        "record": "results/answers/20261213T160543Z.json",
         "errors": []
       },
       {
@@ -1740,14 +1749,14 @@
         "answer": {
           "status": "not_in_documents",
           "claims": [],
-          "missing": "The context gives no boiling point for liquid helium at 1 bar; it only contains data for nitrogen, oxygen, argon and other substances."
+          "missing": "The context gives no boiling point for liquid helium at 1 bar. It only covers nitrogen, argon and other substances, so the question about helium cannot be answered from these documents."
         },
         "cited_docs": [],
-        "cost_usd": 0.0008814,
-        "prompt_tokens": 8464,
-        "completion_tokens": 70,
-        "total_s": 1.592,
-        "record": "results/answers/20261129T231115Z.json",
+        "cost_usd": 0.0009269,
+        "prompt_tokens": 8869,
+        "completion_tokens": 80,
+        "total_s": 1.015,
+        "record": "results/answers/20261213T160544Z.json",
         "errors": []
       },
       {
@@ -1756,14 +1765,14 @@
         "answer": {
           "status": "not_in_documents",
           "claims": [],
-          "missing": "The UN number for compressed hydrogen. The context gives UN numbers only for nitrogen (UN 1066), argon (UN 1006) and sulfuric acid (UN 1830), not for hydrogen."
+          "missing": "The UN number of compressed hydrogen is not given in the context. The context only lists UN numbers for nitrogen (UN 1066), argon (UN 1006), sulfuric acid (UN 1830), an aerosol degreaser (UN 1950) and a sodium hydroxide solution (UN1824)."
         },
         "cited_docs": [],
-        "cost_usd": 0.0007721,
-        "prompt_tokens": 7256,
-        "completion_tokens": 93,
-        "total_s": 1.556,
-        "record": "results/answers/20261129T231117Z.json",
+        "cost_usd": 0.0008298,
+        "prompt_tokens": 7673,
+        "completion_tokens": 125,
+        "total_s": 2.247,
+        "record": "results/answers/20261213T160546Z.json",
         "errors": []
       },
       {
@@ -1772,14 +1781,14 @@
         "answer": {
           "status": "not_in_documents",
           "claims": [],
-          "missing": "Der Flammpunkt von LIQUI MOLY Hydraulikoel HLP 68 wird im Kontext nicht angegeben. Die Angabe von 243 °C betrifft das Produkt LIQUI MOLY Hydraulikoel HLP 46 (Dokument D050), nicht HLP 68."
+          "missing": "The context gives the flash point of LIQUI MOLY Hydraulikoel HLP 46 (243 °C), but not of LIQUI MOLY Hydraulikoel HLP 68. The HLP 68 flash point is not in the documents."
         },
         "cited_docs": [],
-        "cost_usd": 0.0009433,
-        "prompt_tokens": 8768,
-        "completion_tokens": 133,
-        "total_s": 1.518,
-        "record": "results/answers/20261129T231118Z.json",
+        "cost_usd": 0.0008466,
+        "prompt_tokens": 7941,
+        "completion_tokens": 105,
+        "total_s": 1.449,
+        "record": "results/answers/20261213T160548Z.json",
         "errors": []
       },
       {
@@ -1788,14 +1797,14 @@
         "answer": {
           "status": "not_in_documents",
           "claims": [],
-          "missing": "Die Schutzart (IP-Schutzart) des Messumformers Proline 300 PROFINET wird im Kontext nicht angegeben. Die vorhandenen Dokumente beziehen sich auf Proline 300 PROFIBUS DP und Proline 500 digital PROFINET mit Ethernet-APL; eine Angabe zur Schutzart des Proline 300 PROFINET fehlt."
+          "missing": "Die Schutzart (IP-Schutzart) des Messumformers Proline 300 PROFINET wird in den bereitgestellten Dokumenten nicht genannt. Die Dokumente beziehen sich auf die Proline 300 PROFIBUS DP und die Proline 500 digital PROFINET mit Ethernet-APL, nicht auf die Proline 300 PROFINET."
         },
         "cited_docs": [],
-        "cost_usd": 0.0008968,
-        "prompt_tokens": 8148,
-        "completion_tokens": 164,
-        "total_s": 1.737,
-        "record": "results/answers/20261129T231120Z.json",
+        "cost_usd": 0.0008848,
+        "prompt_tokens": 8063,
+        "completion_tokens": 157,
+        "total_s": 1.272,
+        "record": "results/answers/20261213T160549Z.json",
         "errors": []
       },
       {
@@ -1804,14 +1813,14 @@
         "answer": {
           "status": "not_in_documents",
           "claims": [],
-          "missing": "Il punto di infiammabilità dell'OTTOSEAL S 110 non è riportato nel contesto. Il contesto contiene la scheda di dati di sicurezza dell'OTTOSEAL S 100 (documento D061), che indica 'Punto di infiammabilità: Non applicabile' per il prodotto S 100, ma non riguarda l'S 110."
+          "missing": "Il contesto non riporta il punto di infiammabilità dell'OTTOSEAL S 110. Il documento disponibile riguarda l'OTTOSEAL S 100 e indica per quel prodotto che il punto di infiammabilità non è applicabile, perché i metodi di prova non sono validi per sostanze pastose e liquidi altamente viscosi."
         },
         "cited_docs": [],
-        "cost_usd": 0.0009362,
-        "prompt_tokens": 8617,
-        "completion_tokens": 149,
-        "total_s": 1.513,
-        "record": "results/answers/20261129T231121Z.json",
+        "cost_usd": 0.0009298,
+        "prompt_tokens": 8563,
+        "completion_tokens": 147,
+        "total_s": 1.268,
+        "record": "results/answers/20261213T160550Z.json",
         "errors": []
       },
       {
@@ -1820,14 +1829,14 @@
         "answer": {
           "status": "not_in_documents",
           "claims": [],
-          "missing": "Ціна автомобільного шампуню STIHL CC 100 у наданому контексті не вказана; документи містять лише паспорт безпеки з описом застосування, складу та фізичних властивостей продукту."
+          "missing": "Ціна автомобільного засобу для мийки STIHL CC 100 у наданому контексті не вказана. Контекст містить лише інформацію про ідентифікацію продукту, застосування та постачальника паспорта безпеки."
         },
         "cited_docs": [],
-        "cost_usd": 0.0008107,
-        "prompt_tokens": 7637,
-        "completion_tokens": 94,
-        "total_s": 1.681,
-        "record": "results/answers/20261129T231123Z.json",
+        "cost_usd": 0.0007196,
+        "prompt_tokens": 6686,
+        "completion_tokens": 102,
+        "total_s": 1.707,
+        "record": "results/answers/20261213T160552Z.json",
         "errors": []
       },
       {
@@ -1836,14 +1845,14 @@
         "answer": {
           "status": "not_in_documents",
           "claims": [],
-          "missing": "Термін придатності засобу Karcher RM 672 (Літній очищувач скла, концентрат 1:100) у наданому контексті не вказано. Розділ 16 паспорта безпеки D007 містить лише номер попередньої версії та перелік скорочень, а термін придатності та умови зберігання для цього продукту не згадуються."
+          "missing": "Термін придатності засобу Karcher RM 672 у наданих фрагментах не вказаний. Є лише дані про термін зберігання для іншого продукту (RAK-Basic protective preparation), що не відповідає запитаному засобу."
         },
         "cited_docs": [],
-        "cost_usd": 0.0009251,
-        "prompt_tokens": 8561,
-        "completion_tokens": 138,
-        "total_s": 1.56,
-        "record": "results/answers/20261129T231125Z.json",
+        "cost_usd": 0.0008705,
+        "prompt_tokens": 8180,
+        "completion_tokens": 105,
+        "total_s": 1.445,
+        "record": "results/answers/20261213T160554Z.json",
         "errors": []
       },
       {
@@ -1852,14 +1861,14 @@
         "answer": {
           "status": "not_in_documents",
           "claims": [],
-          "missing": "The context does not mention the 2018 FIFA World Cup or who won it; the documents cover pumps, declarations of conformity, stormwater plans, GMP guidelines, a Telegraf plugin and a nitrogen data sheet."
+          "missing": "Who won the 2018 FIFA World Cup: the context contains no information about the FIFA World Cup or its winner."
         },
         "cited_docs": [],
-        "cost_usd": 0.0008533,
-        "prompt_tokens": 8028,
-        "completion_tokens": 101,
-        "total_s": 1.565,
-        "record": "results/answers/20261129T231126Z.json",
+        "cost_usd": 0.0008079,
+        "prompt_tokens": 7769,
+        "completion_tokens": 62,
+        "total_s": 0.999,
+        "record": "results/answers/20261213T160555Z.json",
         "errors": []
       },
       {
@@ -1868,14 +1877,14 @@
         "answer": {
           "status": "not_in_documents",
           "claims": [],
-          "missing": "The context contains no information about baking sourdough bread at home, such as ingredients, starter, dough preparation, proofing, or baking temperatures. The documents cover HACCP food safety planning for poultry processing, workplace chemical safety data sheets, COSHH risk assessments, EU GMP guidelines, and hazard communication rules, none of which describe home bread baking."
+          "missing": "The context contains no information on how to bake sourdough bread at home; the documents cover HACCP food safety plans, safety data sheets, COSHH risk assessments, GMP guidelines and instrument manuals, none of which describe bread baking."
         },
         "cited_docs": [],
-        "cost_usd": 0.0007425,
-        "prompt_tokens": 6705,
-        "completion_tokens": 144,
-        "total_s": 1.62,
-        "record": "results/answers/20261129T231128Z.json",
+        "cost_usd": 0.0007944,
+        "prompt_tokens": 7439,
+        "completion_tokens": 101,
+        "total_s": 1.128,
+        "record": "results/answers/20261213T160556Z.json",
         "errors": []
       },
       {
@@ -1884,14 +1893,14 @@
         "answer": {
           "status": "not_in_documents",
           "claims": [],
-          "missing": "Рецепт приготування українського борщу в наданому контексті відсутній. Контекст містить лише паспорти безпеки, інструкції та технічні документи для промислових і побутових хімічних засобів, Grundfos насосів та подібних виробів."
+          "missing": "Рецепт приготування українського борщу відсутній у наданих документах. Документи містять лише інформацію про безпеку, монтаж, зберігання та утилізацію промислових продуктів (паспорти безпеки, інструкції для насосів тощо)."
         },
         "cited_docs": [],
-        "cost_usd": 0.0008653,
-        "prompt_tokens": 8113,
-        "completion_tokens": 108,
-        "total_s": 1.735,
-        "record": "results/answers/20261129T231130Z.json",
+        "cost_usd": 0.0008922,
+        "prompt_tokens": 8372,
+        "completion_tokens": 110,
+        "total_s": 1.481,
+        "record": "results/answers/20261213T160557Z.json",
         "errors": []
       },
       {
@@ -1900,14 +1909,14 @@
         "answer": {
           "status": "not_in_documents",
           "claims": [],
-          "missing": "Die aktuelle Uhrzeit in Tokio wird in den bereitgestellten Dokumenten nicht angegeben. Die Dokumente enthalten keine Zeitangaben zur Ortszeit."
+          "missing": "Die aktuelle Uhrzeit in Tokio wird in den bereitgestellten Dokumenten nicht angegeben. Die Dokumente enthalten keine Zeitangaben zu Tokio."
         },
         "cited_docs": [],
-        "cost_usd": 0.0010416,
-        "prompt_tokens": 9931,
-        "completion_tokens": 97,
-        "total_s": 1.332,
-        "record": "results/answers/20261129T231131Z.json",
+        "cost_usd": 0.0009546,
+        "prompt_tokens": 9071,
+        "completion_tokens": 95,
+        "total_s": 1.212,
+        "record": "results/answers/20261213T160558Z.json",
         "errors": []
       },
       {
@@ -1916,14 +1925,14 @@
         "answer": {
           "status": "not_in_documents",
           "claims": [],
-          "missing": "La capitale de l'Australie n'est pas indiquée dans les documents fournis. Les extraits concernent des fiches de données de sécurité, des inventaires chimiques, un plugin Telegraf OPC UA et une spécification d'oxygène, sans information géographique sur l'Australie."
+          "missing": "La capitale de l'Australie n'est mentionnée dans aucun des passages fournis, qui portent sur la configuration de Telegraf, des fiches de données de sécurité et la fiche d'azote."
         },
         "cited_docs": [],
-        "cost_usd": 0.0009335,
-        "prompt_tokens": 8725,
-        "completion_tokens": 122,
-        "total_s": 1.418,
-        "record": "results/answers/20261129T231132Z.json",
+        "cost_usd": 0.0008972,
+        "prompt_tokens": 8512,
+        "completion_tokens": 92,
+        "total_s": 1.191,
+        "record": "results/answers/20261213T160600Z.json",
         "errors": []
       }
     ]

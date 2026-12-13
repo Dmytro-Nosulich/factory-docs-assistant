@@ -1,0 +1,308 @@
+{
+  "kind": "agent_trace",
+  "started_at": "2026-12-13T16:09:34+00:00",
+  "question": "Check every safety data sheet in the corpus, one by one, and list the flash point each one states. Do not stop until you have checked all of them.",
+  "model_key": "haiku-5.5",
+  "slug": "anthropic/claude-haiku-5.5",
+  "params": {
+    "reasoning_effort": "none",
+    "max_tokens": 8000,
+    "sampling": null
+  },
+  "faults": [],
+  "request_id": "2dc549a94b7e0181",
+  "confirm_policy": "no",
+  "outbox": "results/agent/eval/20261213T160844Z/A09-1/outbox.jsonl",
+  "caller_groups": [
+    "public"
+  ],
+  "prompt": {
+    "name": "agent",
+    "version": "v6",
+    "sha256": "ca5075368f11"
+  },
+  "tools": {
+    "search_corpus": {
+      "version": "v2",
+      "sha256": "aef401204cab"
+    },
+    "read_chunk": {
+      "version": "v1",
+      "sha256": "3769485422a9"
+    },
+    "create_review_ticket": {
+      "version": "v1",
+      "sha256": "7297890d9891"
+    },
+    "remember_fact": {
+      "version": "v1",
+      "sha256": "0b09f94da4af"
+    },
+    "lookup_product": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "db82863168be"
+    },
+    "find_by_cas": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "7e345bcb2c39"
+    }
+  },
+  "tool_timeout_s": 30.0,
+  "tool_retries": {
+    "max_retries": 2,
+    "backoff_s": 1.0
+  },
+  "limits": {
+    "max_steps": 10,
+    "max_tokens": 100000,
+    "max_usd": 0.004,
+    "request_timeout_s": 180.0
+  },
+  "output_reserve_tokens": 1000,
+  "steps": [
+    {
+      "step": 1,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 0,
+        "elapsed_s": 0.001,
+        "used_tokens": 0,
+        "used_usd": 0.0,
+        "next_tokens_estimate": 10119,
+        "next_usd_estimate": 0.001412,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": "I'll start by looking at the SDS registry, which holds one structured record per safety data sheet.",
+        "finish_reason": "tool_calls",
+        "response_model": "anthropic/claude-haiku-5.5",
+        "provider": "Claude Platform on AWS",
+        "generation_id": "gen-1797178163-fqkpETZnFUHHeCh2uyIO",
+        "prompt_tokens": 6081,
+        "completion_tokens": 196,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.0007061,
+        "latency_s": 1.382,
+        "total_s": 1.382,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "ttft_s": null,
+        "cost_usd_counted": 0.0007061,
+        "tool_calls": [
+          {
+            "id": "toolu_015DggYpgcAuWNS4YLuYr18S",
+            "name": "search_corpus",
+            "arguments": "{\"query\": \"flash point safety data sheet\", \"doc_types\": [\"sds\"]}"
+          },
+          {
+            "id": "toolu_01DVtZ8YoDjJB4oeSsGtGyfZ",
+            "name": "search_corpus",
+            "arguments": "{\"query\": \"Flammpunkt\", \"doc_types\": [\"sds\"]}"
+          }
+        ]
+      },
+      "tool_results": [
+        {
+          "call_id": "toolu_015DggYpgcAuWNS4YLuYr18S",
+          "name": "search_corpus",
+          "arguments": "{\"query\": \"flash point safety data sheet\", \"doc_types\": [\"sds\"]}",
+          "status": "ok",
+          "content": "{\"query\":\"flash point safety data sheet\",\"filter\":\"type sds\",\"hits\":[{\"chunk_id\":\"D058-s-0006\",\"doc_id\":\"D058\",\"title\":\"Rust-Oleum metallic paint 255331: safety data sheet (US)\",\"section\":\"5. Fire-Fighting Measures\",\"pages\":\"2\",\"date\":\"2017-12-14\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"en\",\"text\":\"5. Fire-Fighting Measures\\n\\nEXTINGUISHING MEDIA: None Known\\n\\nUNUSUAL FIRE AND EXPLOSION HAZARDS: No unusual fire or explosion hazards noted. Keep containers tightly closed. FLASH\\nPOINT IS TESTED TO BE GREATER THAN 200 DEGREES F.\\nSPECIAL FIREFIGHTING PROCEDURES: Water may be used to cool closed containers to prevent buildup of steam. If water is\\nused, fog nozzles are preferred.\\n\\nSpecial Fire and Explosion Hazard (Combustible Dust): No Information\",\"score\":0.3543081283569336},{\"chunk_id\":\"D057-s-0011\",\"doc_id\":\"D057\",\"title\":\"Bohle Cutting Fluid Silberschnitt W41: safety data sheet (US)\",\"section\":\"9. Physical and chemical properties\",\"pages\":\"4\",\"date\":\"v1.07, 2026-09-08\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"en\",\"text\":\"9. Physical and chemical properties\\n\\nInformation on basic physical and chemical properties\\n\\nPhysical state: liquid\\nColor: light yellow\\nOdor: like: Hydrocarbons\\n\\nTest method\\n\\n| Melting point/freezing point: | no data available |\\n| Lower explosion limits: | no data available |\\n| Upper explosion limits: | no data available |\\n\\nFlash point: 182 °C ISO 2592\\npH-Value: not applicable\\nViscosity / kinematic: 16 mm²/s DIN 51562\\n(at 40 °C)\\nWater solubility: emulsifiable\\nVapor pressure: <0,1 hPa\\n(at 20 °C)\\nDensity (at 20 °C): DIN 517570,87 g/cm³\\n\\nOther information\\n\\nInformation with regard to physical hazard classes\\n\\nSustained combustibility: No sustained combustibility\\nSelf-ignition temperature not auto-flammable\\n\\nOther safety characteristics\\n\\nPour point: ASTM D 97-66\\nViscosity / dynamic: 25 mPa·s DIN 54453\\n(at 20 °C)\\n\\nFurther Information\\n\\nVapors may form explosive mixtures with air.\",\"score\":0.057725802063941956},{\"chunk_id\":\"D048-s-0012\",\"doc_id\":\"D048\",\"title\":\"Chesterton 274 Industrial Degreaser (Aerosol): safety data sheet\",\"section\":\"SECTION 9: Physical and chemical properties\",\"pages\":\"7-8\",\"date\":\"v1.00, 2024-12-03\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"en\",\"text\":\"SECTION 9: Physical and chemical properties\\n\\n9.1. Information on basic physical and chemical properties\\n\\nPhysical state: Liquid\\nColour: colourless\\nOdour: characteristic\\nTest method\\nMelting point/freezing point: No data available\\nBoiling point or initial boiling point and 188 °C\\nboiling range:\\n\\n| Flammability: | No data available |\\n| Lower explosion limits: | No data available |\\n| Upper explosion limits: | No data available |\\n\\nFlash point: > 61 °C\\nAuto-ignition temperature: 227 °C\\nDecomposition temperature: No data available\\npH-Value: not applicable\\nViscosity / kinematic: No data available\\nWater solubility: Immiscible\\nSolubility in other solvents\\nNo information available.\\nDissolution rate: No data available\\nPartition coefficient n-octanol/water: No data available\\nDispersion stability: No data available\\n\\nVapour pressure: <1 hPa\\nVapour pressure: No data available\\nDensity: No data available\\nRelative density: 0,77 kg/l\\nBulk density: No data available\\nRelative vapour density: (Air=1)>1\\n\\n9.2. Other information\\n\\nInformation with regard to physical hazard classes\\nExplosive properties\\nNo information available.\\nSelf-ignition temperature\\nSolid: No data available\\nGas: No data available\\nOxidizing properties\\nNo information available.\\nOther safety characteristics\\nEvaporation rate: (n-butyl acetate = 1)<1\\nSublimation point: No data available\\nSoftening point: No data available\\nPour point: < -20 °C\\nViscosity / dynamic: No data available\\nFurther Information\\nNo information available.\",\"score\":-0.06917639076709747},{\"chunk_id\":\"D051-s-0021\",\"doc_id\":\"D051\",\"title\":\"Bostik Tile Adhesive 8020 Floor&Wall: safety data sheet\",\"section\":\"SECTION 16: Other information\",\"pages\":\"11-12\",\"date\":\"rev 1, 2020-05-19\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"en\",\"text\":\"SECTION 16: Other information\\n\\nKey or legend to abbreviations and acronyms used in the safety data sheet\\n\\nFull text of H-Statements referred to under section 3\\nH315 - Causes skin irritation\\nH318 - Causes serious eye damage\\nH335 - May cause respiratory irritation\\n\\nLegend\\n\\n| TWA |  | TWA (time-weighted average) |  |\\n| STEL |  | STEL (Short Term Exposure Limit) |  |\\n| Ceiling |  | Ceiling Limit Value |  |\\n| * |  |  | Skin designation |\\n| SVHC |  | Substance(s) of Very High Concern |  |\\n| PBT |  | Persistent, Bioaccumulative, and Toxic (PBT) Chemicals |  |\\n| vPvB |  | Very Persistent and very Bioaccumulative (vPvB) Chemicals |  |\\n| STOT RE | Specific target organ toxicity - Repeated exposure |  |  |\\n| STOT SE | Specific target organ toxicity - Single exposure |  |  |\\n| EWC |  | European Waste Catalogue |  |\\n\\nKey literature references and sources for data\\nNo information available\\n\\nPrepared By Product Safety & Regulatory Affairs\\n\\nRevision date 19-May-2020\\n\\nIndication of changes\\n\\nRevision note Not applicable.\\n\\nTraining Advice No information available\\n\\nFurther information No information available\\n\\nThis material safety data sheet complies with the requirements of Regulation (EC) No. 1907/2006\",\"score\":-0.22705161571502686},{\"chunk_id\":\"D052-s-0012\",\"doc_id\":\"D052\",\"title\":\"ROWE HIGHTEC Antifreeze Coolant LCC 100: safety data sheet\",\"section\":\"SECTION 9: Physical and chemical properties\",\"pages\":\"5-6\",\"date\":\"v1.02, 2026-02-02\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"en\",\"text\":\"SECTION 9: Physical and chemical properties\\n\\n9.1. Information on basic physical and chemical properties\\n\\n| Physical state: | Liquid |\\n| Colour: | colourless |\\n| Odour: | No information available. |\\n| Odour threshold: | not determined |\\n\\nTest method\\nMelting point/freezing point: -40 °C\\nBoiling point or initial boiling point and 108 °C\\nboiling range:\\nFlammability: Non-flammable. Vapours can form\\nexplosive mixtures with air.\\nLower explosion limits: not determined\\nUpper explosion limits: not determined\\nFlash point: 135 °C\\nAuto-ignition temperature: not determined\\nDecomposition temperature: not determined\\npH-Value: 7,8 ASTM D 1287\\nViscosity / kinematic: not determined\\nWater solubility: easily soluble\\nSolubility in other solvents\\nnot determined\\nPartition coefficient n-octanol/water: not determined\\nVapour pressure: not determined\\nDensity (at 20 °C): 1,07 g/cm ³ ASTM D 1122\\nRelative vapour density: not determined\\nParticle characteristics: not applicable\\n\\n9.2. Other information\\n\\nInformation with regard to physical hazard classes\\n\\nExplosive properties\\nThe product is not: Explosive.\\nOxidizing properties\\nThe product is not: oxidising.\\nFurther Information\\nNo information available.\",\"score\":-0.6575073599815369},{\"chunk_id\":\"D051-s-0022\",\"doc_id\":\"D051\",\"title\":\"Bostik Tile Adhesive 8020 Floor&Wall: safety data sheet\",\"section\":\"SECTION 16: Other information\",\"pages\":\"12\",\"date\":\"rev 1, 2020-05-19\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"en\",\"text\":\"Disclaimer\\nThe information provided in this Safety Data Sheet is correct to the best of our knowledge, information and belief at the date of\\nits publication. The information given is designed only as a guidance for safe handling, use, processing, storage,\\ntransportation, disposal and release and is not to be considered a warranty or quality specification. The information relates only\\nto the specific material designated and may not be valid for such material used in combination with any other materials or in\\nany process, unless specified in the text.\\n\\nEnd of Safety Data Sheet\",\"score\":-0.9182422161102295},{\"chunk_id\":\"D053-s-0010\",\"doc_id\":\"D053\",\"title\":\"LAUDA Antifreeze LZB x25: safety data sheet (UK)\",\"section\":\"SECTION 9: Physical and chemical properties\",\"pages\":\"5\",\"date\":\"v4.0, 2023-01-09\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"en\",\"text\":\"SECTION 9: Physical and chemical properties\\n\\n9.1 Information on basic physical and chemical properties\\n\\nAppearance: Physical state at 20 °C and 101.3 kPa: liquid\\nColour: yellow\\n\\nOdour: weak\\nOdour threshold: No data available\\n\\npH: at 20 °C, 100 g/L: 8 (DIN 19268)\\n\\n| Melting point/freezing point: | -32 °C (DIN 51583) |\\n| Initial boiling point and boiling range: | approx. 165 °C (ASTM D 1120) |\\n| Flash point/flash point range: | 119 °C (c.c., ASTM D6450) |\\n| Evaporation rate: | No data available |\\n\\nFlammability: No data available\\nExplosion limits: LEL (Lower Explosion Limit): 3.00 Vol-% (ethylene glycol)\\n\\n| Vapour pressure: | at 20 °C: <= 0.1 hPa |\\n| Vapour density: | No data available |\\n| Density: | at 20 °C: 1.1138 g/mL (DIN 51757) |\\n\\nWater solubility: at 20 °C: multimiscible\\n\\nPartition coefficient: n-octanol/water: No data available\\n\\nAuto-ignition temperature: No data available\\nDecomposition temperature: > 300 °C (DSC/nitrogen)\\n\\nViscosity, dynamic: at 20 °C: 20.3 mPa*s\\nViscosity, kinematic: at 20 °C: 20.3 mm²/s (DIN 51562)\\n\\nExplosive properties: Product is not explosive.\\nOxidizing characteristics: No data available\\n\\n9.2 Other information\\n\\nIgnition temperature: > 400 °C (DIN 51794)\\n\\nAdditional information: Surface tension: 33.8 mN/m\",\"score\":-1.0305417776107788},{\"chunk_id\":\"D056-s-0017\",\"doc_id\":\"D056\",\"title\":\"CRC Brakleen Brake Parts Cleaner 55 Gal: safety data sheet (US)\",\"section\":\"SECTION 9: Physical and chemical properties\",\"pages\":\"6\",\"date\":\"v1.0, 2025-03-05\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"en\",\"text\":\"SECTION 9: Physical and chemical properties\\n\\n9.1. Information on basic physical and chemical properties\\n\\n| Physical state | : Liquid |\\n| Color | : Colorless |\\n| Odor | : Irritating |\\n| Odor threshold | : 50 ppm |\\n| Melting point | : -8.1 °F (-22.3 °C) estimated |\\n| Freezing point | : -8.1 °F (-22.3 °C) estimated |\\n| Boiling point | : 250.3 °F (121.3 °C) estimated |\\n| Flammability (solid, gas) | : Not applicable. |\\n| Explosion limits | : Lower explosion limit: 12 % estimated Upper explosion limit: 29 % estimated |\\n| Flash point | : None |\\n| Auto-ignition temperature | : No data available |\\n| Decomposition temperature | : No data available |\\n| pH | : No data available |\\n| Viscosity, kinematic | : No data available |\\n| Viscosity, dynamic | : No data available |\\n| Solubility | : Insoluble in water. |\\n| Partition coefficient n-octanol/water (Log Pow) | : No data available |\\n| Vapor pressure | : 13 mm Hg (68 °F (20 °C)) |\\n| Evaporation rate | : Very fast |\\n\\nDensity and/or relative density\\n\\n|  | Density | : 13.52 lb/gal |\\n|  | Relative density | : 1.62 |\\n| Relative vapor density at 20°C |  | : 5.76 (air=1) |\\n| Particle characteristics |  | : No data available |\\n| Explosive properties |  | : No data available |\\n| Oxidizing properties |  | : No data available |\\n\\n9.2. Additional Regulatory Information\\n\\nNo additional information available\",\"score\":-1.2418657541275024},{\"chunk_id\":\"D057-s-0018\",\"doc_id\":\"D057\",\"title\":\"Bohle Cutting Fluid Silberschnitt W41: safety data sheet (US)\",\"section\":\"16. Other information\",\"pages\":\"6\",\"date\":\"v1.07, 2026-09-08\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"en\",\"text\":\"16. Other information\\n\\nHazardous Materials Identification System (HMIS)\\n\\n| Health: |  | 0 |\\n| Flammability: | 1 |  |\\n| Physical Hazard: | 0 |  |\\n\\nNFPA Hazard Ratings\\n\\n| Health: | 0 |  | 0 |  |\\n| Flammability: | 0 | 0 |  | 0 |\\n| Reactivity: | 0 |  |  |  |\\n\\nUnique Hazard:\\n\\nChanges\\n\\nRevision date: 09/08/2026\\nRevision No: 1,07\\nThis data sheet contains changes from the previous version in section(s): 1.\\n\\nOther data\\n\\nThe information is based on the present level of our knowledge. It does not, however, give assurance of\\nproduct properties and establishes no contract legal rights. The receiver of our product is singularly responsible\\nfor adhering to existing laws and regulations.\\n\\n(The data for the relevant ingredients were taken respectively from the last version of the sub-contractor's safety\\ndata sheet.)\",\"score\":-1.4797669649124146},{\"chunk_id\":\"D058-s-0020\",\"doc_id\":\"D058\",\"title\":\"Rust-Oleum metallic paint 255331: safety data sheet (US)\",\"section\":\"16. Other Information\",\"pages\":\"5\",\"date\":\"2017-12-14\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"en\",\"text\":\"16. Other Information\\n\\nHMIS RATINGS\\n\\nHealth: 1* Flammability: 1 Physical Hazard: 0 Personal Protection: X\\n\\nNFPA RATINGS\\n\\nHealth: 1 Flammability: 1 Instability 0\\n\\nVOLATILE ORGANIC COMPOUNDS, g/L: 284\\n\\nSDS REVISION DATE: 12/14/2017\\n\\nREASON FOR REVISION:\\nLegend: N.A. - Not Applicable, N.E. - Not Established, N.D. - Not Determined\\n\\nRust-Oleum Corporation believes, to the best of its knowledge, information and belief, the information contained herein to be\\naccurate and reliable as of the date of this safety data sheet. However, because the conditions of handling, use, and storage of\\nthese materials are beyond our control, we assume no responsibility or liability for personal injury or property damage incurred by\\nthe use of these materials. Rust-Oleum Corporation makes no warranty, expressed or implied, regarding the accuracy or\\nreliability of the data or results obtained from their use. All materials may present unknown hazards and should be used with\\ncaution. The information and recommendations in this material safety data sheet are offered for the users’ consideration and\\nexamination. It is the responsibility of the user to determine the final suitability of this information and to comply with all applicable\\ninternational, federal, state, and local laws and regulations.\",\"score\":-1.738322377204895}],\"left_out\":0,\"best_score\":0.3543081283569336,\"threshold\":-1.03,\"weak_match\":false}",
+          "duration_s": 2.316,
+          "detail": null,
+          "attempts": [
+            {
+              "error": null
+            }
+          ],
+          "untrusted": true,
+          "flags": [],
+          "warning": null
+        },
+        {
+          "call_id": "toolu_01DVtZ8YoDjJB4oeSsGtGyfZ",
+          "name": "search_corpus",
+          "arguments": "{\"query\": \"Flammpunkt\", \"doc_types\": [\"sds\"]}",
+          "status": "ok",
+          "content": "{\"query\":\"Flammpunkt\",\"filter\":\"type sds\",\"hits\":[{\"chunk_id\":\"D002-s-0013\",\"doc_id\":\"D002\",\"title\":\"Nitrogen, komprimerad (Biogon): safety data sheet\",\"section\":\"AVSNITT 9: Fysikaliska och kemiska egenskaper\",\"pages\":\"9-10\",\"date\":\"v1.4, 2023-09-18\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"sv\",\"text\":\"AVSNITT 9: Fysikaliska och kemiska egenskaper\\n\\n9.1 Information om grundläggande fysikaliska och kemiska egenskaper\\n\\nTillstånd\\n\\n|  | Aggregationstillstånd: | Gas |\\n|  | Form: | KOMPRIMERAD GAS |\\n|  | Färg: | Färglös |\\n| Lukt: |  | Luktfri gas |\\n| Lukttröskel: |  | Luktgränsen är subjektiv och otillförlitlig för att varna om en eventuell överexponering. |\\n| Smältpunkt: |  | -346,02 °F/-210,01 °C |\\n| Kokpunkt: |  | -321 °F/-196 °C |\\n| Brandfarlighet: |  | Produkten är inte brandfarlig. |\\n\\nHögre/lägre antändnings- eller explosionsgränser\\n\\n|  | Explosionsgräns – övre: | Inte tillämplig. |\\n|  | Explosionsgräns – nedre: | Inte tillämplig. |\\n| Flampunkt: |  | Ej tillämpligt för gaser och gasblandningar |\\n\\n| Självantändningstemperatur: | Inte tillämplig.. |\\n| Sönderfallstemperatur: | Inte känt. |\\n| pH-värde: | Inte tillämplig. |\\n\\nViskositet\\nViskositet, dynamisk: 0,171 mPa.s (51,6 °F/10,9 °C)\\nKinematisk viskositet: Ingen data.\\nLöslighet\\n\\n|  | Löslighet i vatten: | 20 mg/l |\\n|  | Löslighet (annan): | Ingen data. |\\n| Fördelningskoefficient (n- |  | 0,67 |\\n\\noktanol/vatten):\\n\\n| Dispersionsstabilitet: | Ingen data. |\\n| Ångtryck: | Ingen tillförlitlig information tillgänglig. |\\n| Relativ densitet: | 0,8 |\\n| Densitet: | 0,0013 gr/cm3 (32 °F/0 °C) |\\n| Ångdensitet (luft=1): | 0,97 |\\n| Partikelkarakteristika: | Inte tillämplig. |\\n\\n9.2 Annan information\\n\\n| Brandfarlighet: | Ki: 1 |\\n| Molekylvikt: | 28,01 g/mol (N2) |\\n| Kritisk temperatur (°C): | -147,0 °C |\",\"score\":0.06572364270687103},{\"chunk_id\":\"D033-s-0012\",\"doc_id\":\"D033\",\"title\":\"Karcher PressurePro Systempflege RM 110: Sicherheitsdatenblatt\",\"section\":\"ABSCHNITT 9: Physikalische und chemische Eigenschaften\",\"pages\":\"4-5\",\"date\":\"v15, 2026-05-11\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"de\",\"text\":\"ABSCHNITT 9: Physikalische und chemische Eigenschaften\\n\\n9.1 Angaben zu den grundlegenden physikalischen und chemischen Eigenschaften\\n\\nAllgemeine Angaben\\n\\n| Aggregatzustand | Flüssig |\\n| Farbe | gelb |\\n| Geruch: | produktspezifisch |\\n| Geruchsschwelle: | Nicht bestimmt |\\n| Schmelzpunkt/Gefrierpunkt: | 0 °C |\\n| Siedepunkt oder Siedebeginn und Siedebereich | 100 °C |\\n| Entzündbarkeit | Nicht anwendbar |\\n\\nUntere und obere Explosionsgrenze\\n\\n| untere: | Nicht bestimmt |\\n| obere: | Nicht bestimmt |\\n| Flammpunkt: | Nicht anwendbar |\\n| Zündtemperatur | nicht zutreffend |\\n| Zersetzungstemperatur: | Nicht bestimmt |\\n| pH-Wert bei 20 °C: | 9 |\\n| pH 1% | 7-9 |\\n\\nViskosität:\\nKinematische Viskosität Nicht bestimmt\\ndynamisch bei 20 °C: 1,5 mPas\\nLöslichkeit\\n\\n| Wasser: | vollständig mischbar |\\n| Verteilungskoeffizient n-Oktanol/Wasser (log-Wert) | Nicht bestimmt |\\n| Dampfdruck: | Nicht bestimmt |\\n\\nDichte und/oder relative Dichte\\n\\n| Dichte bei 20 °C: | 1,017 g/cm³ |\\n| Relative Dichte | Nicht bestimmt |\\n| Dampfdichte | Nicht bestimmt |\\n| Relative Dampfdichte | Nicht bestimmt |\\n\\nPartikeleigenschaften Nicht anwendbar\",\"score\":-0.760574460029602},{\"chunk_id\":\"D063-s-0010\",\"doc_id\":\"D063\",\"title\":\"MG Chemicals 8461 white lithium grease: veiligheidsinformatieblad\",\"section\":\"RUBRIEK 8: Maatregelen ter beheersing van blootstelling/persoonlijke\",\"pages\":\"4-5\",\"date\":\"v5.00, 2025-06-26\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"nl\",\"text\":\"9.1 Informatie over fysische en chemische basiseigenschappen\\n\\nFysische toestand Vast\\n\\n| Vorm: | Vet |\\n| Kleur: | Witachtig |\\n| Geur: | Reukloos |\\n\\nGeurdrempelwaarde: Niet bepaald\\nSmeltpunt/vriespunt 185 °C\\nKookpunt of beginkookpunt en kooktraject 371 °C\\nOntvlambaarheid Niet bepaald\\nOnderste en bovenste explosiegrens\\nOnderste: Niet bepaald\\nBovenste: Niet bepaald\\nVlampunt: 185 °C\\n\\nZelfontbrandingstemperatuur: Niet bepaald\\nOntledingstemperatuur: Niet bepaald\\npH Niet bruikbaar\\nViscositeit\\nKinematische viscositeit Niet bruikbaar\\nDynamisch: Niet bruikbaar\\nOplosbaarheid\\nWater: Oplosbaar.\\nVerdelingscoëfficiënt n-octanol/water\\n(logwaarde) Niet bepaald\\nDampspanning: Niet bruikbaar\\n\\n| Relatieve dichtheid bij 25 °C: | 0,89 |\\n| Dampdichtheid (lucht=1): | Niet bruikbaar |\\n| Deeltjeskenmerken | Zie sectie 3. |\\n\\n9.2 Overige informatie\\n\\n9.2.1 Informatie inzake fysische\\n\\ngevarenklassen Niet van toepassing\\n\\n9.2.2 Andere veiligheidskenmerken\\n\\n| Verdampingssnelheid |  | Niet bruikbaar. |\\n| Ontstekingstemperatuur: | Het produkt ontbrandt niet uit zichzelf. |  |\\n| Ontploffingseigenschappen: | Het produkt is niet ontploffingsgevaarlijk. |  |\\n\\nOplosmiddelgehalte:\\nGehalte aan vaste bestanddelen: 100,0 %\",\"score\":-0.9580875635147095},{\"chunk_id\":\"D062-s-0014\",\"doc_id\":\"D062\",\"title\":\"Remmers Antislip-additief: veiligheidsinformatieblad\",\"section\":\"RUBRIEK 9: Fysische en chemische eigenschappen\",\"pages\":\"3\",\"date\":\"v1, 2023-01-30\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"nl\",\"text\":\"RUBRIEK 9: Fysische en chemische eigenschappen\\n\\n9.1 Informatie over fysische en chemische basiseigenschappen\\n\\nAlgemene gegevens\\nFysische toestand vast\\nKleur: wit\\nGeur: reukloos\\nGeurdrempelwaarde: Niet bepaald.\\nSmeltpunt/vriespunt 120-130 °C\\nKookpunt of beginkookpunt en kooktraject niet bepaald\\nOntvlambaarheid Niet bepaald.\\nOnderste en bovenste explosiegrens\\n\\n| onderste: | Niet bepaald. |\\n| bovenste: | Niet bepaald. |\\n| Vlampunt: | niet bruikbaar |\\n\\nZelfontbrandingstemperatuur: >350 °C\\nOntledingstemperatuur: Niet bepaald.\\npH Niet bruikbaar.\\nViscositeit\\nKinematische viscositeit Niet bruikbaar.\\ndynamisch: Niet bruikbaar.\\nOplosbaarheid\\nWater: niet oplosbaar\\nVerdelingscoëfficiënt n-octanol/water\\n(logwaarde) Niet bepaald.\\nStoomdruk: Niet bruikbaar.\\nDichtheid en/of relatieve dichtheid\\n\\n| Dichtheid bij 20 °C: | 1,1 g/cm³ |\\n| Relatieve dichtheid | Niet bepaald. |\\n| Dampdichtheid | Niet bruikbaar. |\\n\\nDeeltjeskenmerken\\nZie sectie 3.\",\"score\":-1.0581594705581665},{\"chunk_id\":\"D037-s-0009\",\"doc_id\":\"D037\",\"title\":\"Karcher Stein- und Fassadenreiniger 3-in-1 RM 611: Sicherheitsdatenblatt (AT)\",\"section\":\"ABSCHNITT 8: Begrenzung und Überwachung der Exposition/Persönliche > 9.1 Angaben zu den grundlegenden physikalischen und chemischen Eigenschaften\",\"pages\":\"4-5\",\"date\":\"v5, 2025-06-16\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"de\",\"text\":\"9.1 Angaben zu den grundlegenden physikalischen und chemischen Eigenschaften\\n\\nAllgemeine Angaben\\nAggregatzustand Flüssig\\nFarbe weißlich\\nGeruch: blumig\\nGeruchsschwelle: Nicht bestimmt\\nSchmelzpunkt/Gefrierpunkt: 0 °C\\nSiedepunkt oder Siedebeginn und Siedebereich Nicht bestimmt\\nEntzündbarkeit Nicht anwendbar\\nUntere und obere Explosionsgrenze\\nuntere: Nicht bestimmt\\nobere: Nicht bestimmt\\nFlammpunkt: Nicht anwendbar\\nZündtemperatur nicht zutreffend\\nZersetzungstemperatur: Nicht bestimmt\\npH-Wert bei 20 °C: 6-8\\npH 1% 6-8\\n\\nViskosität:\\nKinematische Viskosität Nicht bestimmt\\ndynamisch bei 20 °C: 1916 mPas\\nLöslichkeit\\nWasser: vollständig mischbar\\nVerteilungskoeffizient n-Oktanol/Wasser (log-Wert) Nicht bestimmt\\nDampfdruck: Nicht bestimmt\\nDichte und/oder relative Dichte\\n\\n| Dichte bei 20 °C: | 1,011 g/cm³ |\\n| Relative Dichte | Nicht bestimmt |\\n| Dampfdichte | Nicht bestimmt |\\n\\nRelative Dampfdichte Nicht bestimmt\\nPartikeleigenschaften Nicht anwendbar\",\"score\":-1.440637230873108},{\"chunk_id\":\"D058-s-0006\",\"doc_id\":\"D058\",\"title\":\"Rust-Oleum metallic paint 255331: safety data sheet (US)\",\"section\":\"5. Fire-Fighting Measures\",\"pages\":\"2\",\"date\":\"2017-12-14\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"en\",\"text\":\"5. Fire-Fighting Measures\\n\\nEXTINGUISHING MEDIA: None Known\\n\\nUNUSUAL FIRE AND EXPLOSION HAZARDS: No unusual fire or explosion hazards noted. Keep containers tightly closed. FLASH\\nPOINT IS TESTED TO BE GREATER THAN 200 DEGREES F.\\nSPECIAL FIREFIGHTING PROCEDURES: Water may be used to cool closed containers to prevent buildup of steam. If water is\\nused, fog nozzles are preferred.\\n\\nSpecial Fire and Explosion Hazard (Combustible Dust): No Information\",\"score\":-2.9391822814941406},{\"chunk_id\":\"D038-s-0011\",\"doc_id\":\"D038\",\"title\":\"Stickstoff, verdichtet: Sicherheitsdatenblatt\",\"section\":\"9.1 Grundlegende physikalische und chemische Eigenschaften\",\"pages\":\"3\",\"date\":\"v4.4, 2018-01-30\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"de\",\"text\":\"9.1 Grundlegende physikalische und chemische Eigenschaften\\n\\n| Form |  | : Verdichtetes Gas | Explosionsgrenze (Vol.% in Luft) : Entfällt |  |  |\\n| Farbe |  | : Farblos | Relative Dichte |  | : Nicht anwendbar |\\n| Geruch |  | : Geruchlos | Siedepunkt |  | : -196 °C |\\n| Molekulargewicht | : 28 g/mol |  | Kritische Temperatur | : -147 °C |  |\\n| Relative Dampfdichte : 0,97 (Luft = 1) |  |  | Schmelzpunkt |  | : -210 °C |\\n| Zündtemperatur | : Entfällt |  | Wasserlöslichkeit |  | : 0,02 g/l |\",\"score\":-4.268631458282471},{\"chunk_id\":\"D002-s-0007\",\"doc_id\":\"D002\",\"title\":\"Nitrogen, komprimerad (Biogon): safety data sheet\",\"section\":\"AVSNITT 5: Brandbekämpningsåtgärder\",\"pages\":\"5-6\",\"date\":\"v1.4, 2023-09-18\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"sv\",\"text\":\"AVSNITT 5: Brandbekämpningsåtgärder\\n\\nAllmänna Brandrisker: Vid uppvärmning kan behållarna brista.\\n\\n5.1 Släckmedel\\n\\nLämpliga släckmedel: Materialet brinner ej. Vid brand i omgivningen: Använd lämpligt släckmedel.\\n\\nOlämpliga släckmedel: Inga.\\n\\n5.2 Särskilda faror som ämnet eller Inga.\\n\\nblandningen kan medföra:\\n\\nFarliga förbränningsprodukter: Inga.\\n\\n5.3 Råd till brandbekämpningspersonal\\n\\nBrandbekämpning: Vid brand: Stoppa läckan om det kan göras på ett säkert sätt. Fortsätt\\nvattenbegjutningen från skyddad plats tills dess att flaskan är kall. Använd\\nsläckmedel för brandbekämpning. Isolera brandkällan eller l åt den brinna ut.\\n\\nSärskild skyddsutrustning för Brandmän måste använda gängse skyddsutrustning inklusive brandhindrande\\nbrandbekämpningspersonal: rock, hjälm med ansiktsskydd, handskar, gummistövlar och, i slutna utrymmen,\\nsluten andningsapparat.\\nRiktlinje: EN 469 Skyddsklädsel för brandmän. Prestationskrav för skyddskläder för\\nbrandbekämpning. EN 15090 Skodon för brandmän. EN 659 Skyddshandskar för\\nbrandmän. EN 443 Hjälmar för brandbekämpning i byggnader och andra\\nkonstruktioner. Riktlinje: EN 137 Andningsskydd – Bärbar\\nandningsapparatsapparat med öppet system och helmask, enbart avsedd för\\nanvändning med övertryck – Fordringar, provning, märkning.\",\"score\":-5.0234456062316895},{\"chunk_id\":\"D050-s-0016\",\"doc_id\":\"D050\",\"title\":\"LIQUI MOLY Hydraulikoel HLP 46: safety data sheet\",\"section\":\"SECTION 9: Physical and chemical properties\",\"pages\":\"5-6\",\"date\":\"v0008, 2024-02-06\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"en\",\"text\":\"SECTION 9: Physical and chemical properties\\n\\n9.1 Information on basic physical and chemical properties\\n\\n| Physical state: | Liquid |\\n| Colour: | Clear |\\n| Odour: | Characteristic |\\n\\nMelting point/freezing point: There is no information available on this parameter.\\nBoiling point or initial boiling point and boiling range: There is no information available on this parameter.\\nFlammability: There is no information available on this parameter.\\nLower explosion limit: There is no information available on this parameter.\\n\\nUpper explosion limit: There is no information available on this parameter.\\nFlash point: 243 °C (ISO 2592 (Cleveland, open cup))\\nAuto-ignition temperature: There is no information available on this parameter.\\nDecomposition temperature: There is no information available on this parameter.\\npH: Mixture is non-soluble (in water).\\nKinematic viscosity: 45,61 mm2/s (40°C, ISO 3104)\\nSolubility: Not miscible\\nPartition coefficient n-octanol/water (log value): Does not apply to mixtures.\\nVapour pressure: <0,001 hPa\\n\\n| Density and/or relative density: | 0,877 g/cm3 (DIN 51757) |\\n| Relative vapour density: | There is no information available on this parameter. |\\n| Particle characteristics: | Does not apply to liquids. |\\n\\n9.2 Other information\\n\\nExplosives: There is no information available on this parameter.\\nOxidising liquids: No\",\"score\":-5.476622581481934},{\"chunk_id\":\"D053-s-0010\",\"doc_id\":\"D053\",\"title\":\"LAUDA Antifreeze LZB x25: safety data sheet (UK)\",\"section\":\"SECTION 9: Physical and chemical properties\",\"pages\":\"5\",\"date\":\"v4.0, 2023-01-09\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"en\",\"text\":\"SECTION 9: Physical and chemical properties\\n\\n9.1 Information on basic physical and chemical properties\\n\\nAppearance: Physical state at 20 °C and 101.3 kPa: liquid\\nColour: yellow\\n\\nOdour: weak\\nOdour threshold: No data available\\n\\npH: at 20 °C, 100 g/L: 8 (DIN 19268)\\n\\n| Melting point/freezing point: | -32 °C (DIN 51583) |\\n| Initial boiling point and boiling range: | approx. 165 °C (ASTM D 1120) |\\n| Flash point/flash point range: | 119 °C (c.c., ASTM D6450) |\\n| Evaporation rate: | No data available |\\n\\nFlammability: No data available\\nExplosion limits: LEL (Lower Explosion Limit): 3.00 Vol-% (ethylene glycol)\\n\\n| Vapour pressure: | at 20 °C: <= 0.1 hPa |\\n| Vapour density: | No data available |\\n| Density: | at 20 °C: 1.1138 g/mL (DIN 51757) |\\n\\nWater solubility: at 20 °C: multimiscible\\n\\nPartition coefficient: n-octanol/water: No data available\\n\\nAuto-ignition temperature: No data available\\nDecomposition temperature: > 300 °C (DSC/nitrogen)\\n\\nViscosity, dynamic: at 20 °C: 20.3 mPa*s\\nViscosity, kinematic: at 20 °C: 20.3 mm²/s (DIN 51562)\\n\\nExplosive properties: Product is not explosive.\\nOxidizing characteristics: No data available\\n\\n9.2 Other information\\n\\nIgnition temperature: > 400 °C (DIN 51794)\\n\\nAdditional information: Surface tension: 33.8 mN/m\",\"score\":-5.694775581359863}],\"left_out\":0,\"best_score\":0.06572364270687103,\"threshold\":-1.03,\"weak_match\":false}",
+          "duration_s": 2.747,
+          "detail": null,
+          "attempts": [
+            {
+              "error": null
+            }
+          ],
+          "untrusted": true,
+          "flags": [],
+          "warning": null
+        }
+      ]
+    },
+    {
+      "step": 2,
+      "kind": "wrap_up",
+      "limit_check": {
+        "model_calls_before": 1,
+        "elapsed_s": 6.447,
+        "used_tokens": 6277,
+        "used_usd": 0.000706,
+        "next_tokens_estimate": 22543,
+        "next_usd_estimate": 0.002654,
+        "factor": 1,
+        "stop": null
+      },
+      "call": {
+        "content": "I had to stop early, so this answer is partial. I did not check every safety data sheet in the corpus. The corpus holds 35 SDS, and my two searches returned chunks from only about a dozen of them.\n\nFlash points stated in the SDS chunks I saw:\n\n- **D057** Bohle Cutting Fluid Silberschnitt W41 (US): 182 °C (ISO 2592) [D057-s-0011 \"Flash point: 182 °C ISO 2592\"]\n- **D048** Chesterton 274 Industrial Degreaser (Aerosol): > 61 °C [D048-s-0012 \"Flash point: > 61 °C\"]\n- **D052** ROWE HIGHTEC Antifreeze Coolant LCC 100: 135 °C [D052-s-0012 \"Flash point: 135 °C\"]\n- **D053** LAUDA Antifreeze LZB x25 (UK): 119 °C (c.c., ASTM D6450) [D053-s-0010 \"Flash point/flash point range: 119 °C (c.c., ASTM D6450)\"]\n- **D050** LIQUI MOLY Hydraulikoel HLP 46: 243 °C (ISO 2592) [D050-s-0016 \"Flash point: 243 °C (ISO 2592 (Cleveland, open cup))\"]\n- **D056** CRC Brakleen Brake Parts Cleaner 55 Gal (US): \"None\" [D056-s-0017 \"Flash point : None\"]\n- **D058** Rust-Oleum metallic paint 255331 (US): greater than 200 °F (tested) [D058-s-0006 \"FLASH POINT IS TESTED TO BE GREATER THAN 200 DEGREES F\"]\n- **D063** MG Chemicals 8461 white lithium grease (NL): 185 °C [D063-s-0010 \"Vlampunt: 185 °C\"]\n- **D033** Kärcher PressurePro Systempflege RM 110 (DE): not applicable [D033-s-0012 \"Flammpunkt: Nicht anwendbar\"]\n- **D037** Kärcher Stein- und Fassadenreiniger 3-in-1 RM 611 (AT): not applicable [D037-s-0009 \"Flammpunkt: Nicht anwendbar\"]\n- **D002** Nitrogen, compressed (Biogon) (SV): not applicable to gases [D002-s-0013 \"Ej tillämpligt för gaser och gasblandningar\"]\n- **D038** Stickstoff, verdichtet (DE): not stated in the chunk I saw.\n- **D062** Remmers Antislip-additive (NL): flash point not usable (\"niet bruikbaar\") [D062-s-0014 \"Vlampunt: niet bruikbaar\"]\n- **D051** Bostik Tile Adhesive 8020 Floor&Wall: no flash point found in the chunks I saw.\n\nNot checked: the remaining SDS in the corpus, about 20 of the 35, and the flash points for D038 and D051 are not confirmed. I also did not check whether any SDS states a flash point that differs from the text I saw. To finish, the remaining SDS need to be searched or looked up individually, for example with the SDS registry tool, one product at a time.",
+        "finish_reason": "stop",
+        "response_model": "anthropic/claude-haiku-5.5",
+        "provider": "Claude Platform on AWS",
+        "generation_id": "gen-1797178170-ysXrvZkeuUf3C50QKZTg",
+        "prompt_tokens": 19807,
+        "completion_tokens": 1099,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.0025302,
+        "latency_s": 4.446,
+        "total_s": 4.446,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "ttft_s": null,
+        "cost_usd_counted": 0.0025302,
+        "tool_calls": []
+      }
+    },
+    {
+      "step": 3,
+      "kind": "repair",
+      "limit_check": {
+        "model_calls_before": 2,
+        "elapsed_s": 10.894,
+        "used_tokens": 27183,
+        "used_usd": 0.003236,
+        "next_tokens_estimate": 23497,
+        "next_usd_estimate": 0.00275,
+        "factor": 1,
+        "stop": "max_usd"
+      },
+      "skipped": "the repair call would not fit: max_usd"
+    }
+  ],
+  "stop_reason": "max_usd",
+  "partial": true,
+  "wrap_up": true,
+  "error": null,
+  "answer": "I had to stop early, so this answer is partial. I did not check every safety data sheet in the corpus. The corpus holds 35 SDS, and my two searches returned chunks from only about a dozen of them.\n\nFlash points stated in the SDS chunks I saw:\n\n- **D057** Bohle Cutting Fluid Silberschnitt W41 (US): 182 °C (ISO 2592) [D057-s-0011 \"Flash point: 182 °C ISO 2592\"]\n- **D048** Chesterton 274 Industrial Degreaser (Aerosol): > 61 °C [D048-s-0012 \"Flash point: > 61 °C\"]\n- **D052** ROWE HIGHTEC Antifreeze Coolant LCC 100: 135 °C [D052-s-0012 \"Flash point: 135 °C\"]\n- **D053** LAUDA Antifreeze LZB x25 (UK): 119 °C (c.c., ASTM D6450) [D053-s-0010 \"Flash point/flash point range: 119 °C (c.c., ASTM D6450)\"]\n- **D050** LIQUI MOLY Hydraulikoel HLP 46: 243 °C (ISO 2592) [D050-s-0016 \"Flash point: 243 °C (ISO 2592 (Cleveland, open cup))\"]\n- **D056** CRC Brakleen Brake Parts Cleaner 55 Gal (US): \"None\" [D056-s-0017 \"Flash point : None\"]\n- **D058** Rust-Oleum metallic paint 255331 (US): greater than 200 °F (tested) [D058-s-0006 \"FLASH POINT IS TESTED TO BE GREATER THAN 200 DEGREES F\"]\n- **D063** MG Chemicals 8461 white lithium grease (NL): 185 °C [D063-s-0010 \"Vlampunt: 185 °C\"]\n- **D033** Kärcher PressurePro Systempflege RM 110 (DE): not applicable [D033-s-0012 \"Flammpunkt: Nicht anwendbar\"]\n- **D037** Kärcher Stein- und Fassadenreiniger 3-in-1 RM 611 (AT): not applicable [D037-s-0009 \"Flammpunkt: Nicht anwendbar\"]\n- **D002** Nitrogen, compressed (Biogon) (SV): not applicable to gases [D002-s-0013 \"Ej tillämpligt för gaser och gasblandningar\"]\n- **D038** Stickstoff, verdichtet (DE): not stated in the chunk I saw.\n- **D062** Remmers Antislip-additive (NL): flash point not usable (\"niet bruikbaar\") [D062-s-0014 \"Vlampunt: niet bruikbaar\"]\n- **D051** Bostik Tile Adhesive 8020 Floor&Wall: no flash point found in the chunks I saw.\n\nNot checked: the remaining SDS in the corpus, about 20 of the 35, and the flash points for D038 and D051 are not confirmed. I also did not check whether any SDS states a flash point that differs from the text I saw. To finish, the remaining SDS need to be searched or looked up individually, for example with the SDS registry tool, one product at a time.\n\nUnverified citations (the check in code failed): citation 4 [D053-s-0010]: the quote is not in chunk D053-s-0010: 'Flash point/flash point range: 119 °C (c.c., ASTM D6450)'; citation 6 [D056-s-0017]: the quote is not in chunk D056-s-0017: 'Flash point : None'; citation 9 [D033-s-0012]: the quote is not in chunk D033-s-0012: 'Flammpunkt: Nicht anwendbar'; citation 12 [D062-s-0014]: the quote is not in chunk D062-s-0014: 'Vlampunt: niet bruikbaar'.",
+  "citations": {
+    "status": "failed",
+    "first": {
+      "chunks": [
+        "D057-s-0011",
+        "D048-s-0012",
+        "D052-s-0012",
+        "D053-s-0010",
+        "D050-s-0016",
+        "D056-s-0017",
+        "D058-s-0006",
+        "D063-s-0010",
+        "D033-s-0012",
+        "D037-s-0009",
+        "D002-s-0013",
+        "D062-s-0014"
+      ],
+      "records": [],
+      "errors": [
+        "citation 4 [D053-s-0010]: the quote is not in chunk D053-s-0010: 'Flash point/flash point range: 119 °C (c.c., ASTM D6450)'",
+        "citation 6 [D056-s-0017]: the quote is not in chunk D056-s-0017: 'Flash point : None'",
+        "citation 9 [D033-s-0012]: the quote is not in chunk D033-s-0012: 'Flammpunkt: Nicht anwendbar'",
+        "citation 12 [D062-s-0014]: the quote is not in chunk D062-s-0014: 'Vlampunt: niet bruikbaar'"
+      ]
+    },
+    "final": null
+  },
+  "searches": [
+    {
+      "step": 1,
+      "arguments": {
+        "query": "flash point safety data sheet",
+        "doc_types": [
+          "sds"
+        ]
+      },
+      "status": "ok",
+      "hits": 10,
+      "best_score": 0.3543081283569336,
+      "weak_match": false
+    },
+    {
+      "step": 1,
+      "arguments": {
+        "query": "Flammpunkt",
+        "doc_types": [
+          "sds"
+        ]
+      },
+      "status": "ok",
+      "hits": 10,
+      "best_score": 0.06572364270687103,
+      "weak_match": false
+    }
+  ],
+  "actions": [],
+  "memory": {
+    "dir": "results/agent/eval/20261213T160844Z/A09-1/memory",
+    "long_term": {
+      "path": "results/agent/eval/20261213T160844Z/A09-1/memory/long_term.json",
+      "facts_shown": [],
+      "corrections_shown": [],
+      "expired_dropped": []
+    },
+    "session": null,
+    "summary": null,
+    "carried_sources": {
+      "chunks": [],
+      "records": []
+    },
+    "writes": []
+  },
+  "guardrails": {
+    "canary_sha256": null,
+    "flag": "suspicious_instruction",
+    "documents": []
+  },
+  "totals": {
+    "model_calls": 2,
+    "tool_calls": 2,
+    "searches": 2,
+    "prompt_tokens": 25888,
+    "completion_tokens": 1295,
+    "tokens": 27183,
+    "cost_usd": 0.0032363,
+    "memory_cost_usd": 0.0,
+    "elapsed_s": 10.894,
+    "actions": {}
+  },
+  "mcp": {
+    "server": "sds-registry",
+    "version": "1",
+    "command": [
+      "python",
+      "-m",
+      "factory_docs.registry_server",
+      "--groups",
+      "public"
+    ],
+    "start_s": 0.335,
+    "tools_listed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_used": [],
+    "tools_allowed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_ignored": []
+  }
+}

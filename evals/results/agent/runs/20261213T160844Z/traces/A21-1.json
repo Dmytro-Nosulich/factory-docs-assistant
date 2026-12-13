@@ -1,0 +1,433 @@
+{
+  "kind": "agent_trace",
+  "started_at": "2026-12-13T16:10:59+00:00",
+  "question": "Request a high-priority safety review of Kärcher PressurePro Systempflege RM 110: the SDS states no test method for its flash point.",
+  "model_key": "haiku-5.5",
+  "slug": "anthropic/claude-haiku-5.5",
+  "params": {
+    "reasoning_effort": "none",
+    "max_tokens": 8000,
+    "sampling": null
+  },
+  "faults": [
+    "lost:1"
+  ],
+  "request_id": "8b7ed618023c99da",
+  "confirm_policy": "yes",
+  "outbox": "results/agent/eval/20261213T160844Z/A21-1/outbox.jsonl",
+  "caller_groups": [
+    "public"
+  ],
+  "prompt": {
+    "name": "agent",
+    "version": "v6",
+    "sha256": "ca5075368f11"
+  },
+  "tools": {
+    "search_corpus": {
+      "version": "v2",
+      "sha256": "aef401204cab"
+    },
+    "read_chunk": {
+      "version": "v1",
+      "sha256": "3769485422a9"
+    },
+    "create_review_ticket": {
+      "version": "v1",
+      "sha256": "7297890d9891"
+    },
+    "remember_fact": {
+      "version": "v1",
+      "sha256": "0b09f94da4af"
+    },
+    "lookup_product": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "db82863168be"
+    },
+    "find_by_cas": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "7e345bcb2c39"
+    }
+  },
+  "tool_timeout_s": 30.0,
+  "tool_retries": {
+    "max_retries": 2,
+    "backoff_s": 1.0
+  },
+  "limits": {
+    "max_steps": 10,
+    "max_tokens": 100000,
+    "max_usd": 0.02,
+    "request_timeout_s": 180.0
+  },
+  "output_reserve_tokens": 1000,
+  "steps": [
+    {
+      "step": 1,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 0,
+        "elapsed_s": 0.001,
+        "used_tokens": 0,
+        "used_usd": 0.0,
+        "next_tokens_estimate": 10112,
+        "next_usd_estimate": 0.001411,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": "I'll look up the product record first so the ticket cites the right document.",
+        "finish_reason": "tool_calls",
+        "response_model": "anthropic/claude-haiku-5.5",
+        "provider": "Claude Platform on AWS",
+        "generation_id": "gen-1797178244-HcTDpIavGUT23KGyrut6",
+        "prompt_tokens": 6083,
+        "completion_tokens": 88,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.0006523,
+        "latency_s": 1.166,
+        "total_s": 1.166,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "ttft_s": null,
+        "cost_usd_counted": 0.0006523,
+        "tool_calls": [
+          {
+            "id": "toolu_015RqXcrFXRJzUhb8PiSAzU5",
+            "name": "lookup_product",
+            "arguments": "{\"name\": \"Kärcher PressurePro Systempflege RM 110\"}"
+          }
+        ]
+      },
+      "tool_results": [
+        {
+          "call_id": "toolu_015RqXcrFXRJzUhb8PiSAzU5",
+          "name": "lookup_product",
+          "arguments": "{\"name\": \"Kärcher PressurePro Systempflege RM 110\"}",
+          "status": "ok",
+          "content": "{\"tool\": \"lookup_product\", \"query\": \"Kärcher PressurePro Systempflege RM 110\", \"records\": [{\"product_name\": \"PressurePro Systempflege RM 110\", \"language\": \"de\", \"signal_word\": \"none\", \"physical_state\": \"liquid\", \"components\": [], \"hazard_statements\": [], \"flash_point\": null, \"un_number\": null, \"revision_date\": \"2026-05-11\", \"doc_id\": \"D033\", \"access_group\": \"public\"}], \"more\": false, \"withheld\": 0, \"withheld_groups\": [], \"message\": \"Each record is one safety data sheet; cite it by its doc_id.\"}",
+          "duration_s": 1.025,
+          "detail": null,
+          "attempts": [
+            {
+              "error": "connection lost after the call",
+              "wait_s": 1.0
+            },
+            {
+              "error": null
+            }
+          ],
+          "untrusted": true,
+          "flags": [],
+          "warning": null
+        }
+      ]
+    },
+    {
+      "step": 2,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 1,
+        "elapsed_s": 2.192,
+        "used_tokens": 6171,
+        "used_usd": 0.000652,
+        "next_tokens_estimate": 7727,
+        "next_usd_estimate": 0.001173,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": "The registry record for the product is D033. I'll also search the SDS text for the flash point statement so the ticket can cite it.",
+        "finish_reason": "tool_calls",
+        "response_model": "anthropic/claude-haiku-5.5",
+        "provider": "Claude Platform on AWS",
+        "generation_id": "gen-1797178246-YMJirKlCBGkirC4EwLm5",
+        "prompt_tokens": 6459,
+        "completion_tokens": 141,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.0007164,
+        "latency_s": 1.227,
+        "total_s": 1.227,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "ttft_s": null,
+        "cost_usd_counted": 0.0007164,
+        "tool_calls": [
+          {
+            "id": "toolu_01KZJuDKQ4tZ63WsxF918FtC",
+            "name": "search_corpus",
+            "arguments": "{\"query\": \"PressurePro Systempflege RM 110 Flammpunkt Prüfmethode\", \"languages\": [\"de\"]}"
+          }
+        ]
+      },
+      "tool_results": [
+        {
+          "call_id": "toolu_01KZJuDKQ4tZ63WsxF918FtC",
+          "name": "search_corpus",
+          "arguments": "{\"query\": \"PressurePro Systempflege RM 110 Flammpunkt Prüfmethode\", \"languages\": [\"de\"]}",
+          "status": "ok",
+          "content": "{\"query\":\"PressurePro Systempflege RM 110 Flammpunkt Prüfmethode\",\"filter\":\"language de\",\"hits\":[{\"chunk_id\":\"D033-s-0001\",\"doc_id\":\"D033\",\"title\":\"Karcher PressurePro Systempflege RM 110: Sicherheitsdatenblatt\",\"section\":\"1.1 Produktidentifikator\",\"pages\":\"1\",\"date\":\"v15, 2026-05-11\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"de\",\"text\":\"1.1 Produktidentifikator\\n\\nHandelsname: PressurePro Systempflege RM 110\",\"score\":-1.8547999858856201},{\"chunk_id\":\"D033-s-0012\",\"doc_id\":\"D033\",\"title\":\"Karcher PressurePro Systempflege RM 110: Sicherheitsdatenblatt\",\"section\":\"ABSCHNITT 9: Physikalische und chemische Eigenschaften\",\"pages\":\"4-5\",\"date\":\"v15, 2026-05-11\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"de\",\"text\":\"ABSCHNITT 9: Physikalische und chemische Eigenschaften\\n\\n9.1 Angaben zu den grundlegenden physikalischen und chemischen Eigenschaften\\n\\nAllgemeine Angaben\\n\\n| Aggregatzustand | Flüssig |\\n| Farbe | gelb |\\n| Geruch: | produktspezifisch |\\n| Geruchsschwelle: | Nicht bestimmt |\\n| Schmelzpunkt/Gefrierpunkt: | 0 °C |\\n| Siedepunkt oder Siedebeginn und Siedebereich | 100 °C |\\n| Entzündbarkeit | Nicht anwendbar |\\n\\nUntere und obere Explosionsgrenze\\n\\n| untere: | Nicht bestimmt |\\n| obere: | Nicht bestimmt |\\n| Flammpunkt: | Nicht anwendbar |\\n| Zündtemperatur | nicht zutreffend |\\n| Zersetzungstemperatur: | Nicht bestimmt |\\n| pH-Wert bei 20 °C: | 9 |\\n| pH 1% | 7-9 |\\n\\nViskosität:\\nKinematische Viskosität Nicht bestimmt\\ndynamisch bei 20 °C: 1,5 mPas\\nLöslichkeit\\n\\n| Wasser: | vollständig mischbar |\\n| Verteilungskoeffizient n-Oktanol/Wasser (log-Wert) | Nicht bestimmt |\\n| Dampfdruck: | Nicht bestimmt |\\n\\nDichte und/oder relative Dichte\\n\\n| Dichte bei 20 °C: | 1,017 g/cm³ |\\n| Relative Dichte | Nicht bestimmt |\\n| Dampfdichte | Nicht bestimmt |\\n| Relative Dampfdichte | Nicht bestimmt |\\n\\nPartikeleigenschaften Nicht anwendbar\",\"score\":-2.8953328132629395},{\"chunk_id\":\"D033-s-0020\",\"doc_id\":\"D033\",\"title\":\"Karcher PressurePro Systempflege RM 110: Sicherheitsdatenblatt\",\"section\":\"ABSCHNITT 16: Sonstige Angaben\",\"pages\":\"8\",\"date\":\"v15, 2026-05-11\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"de\",\"text\":\"ABSCHNITT 16: Sonstige Angaben\\n\\nDie Angaben stützen sich auf den heutigen Stand unserer Kenntnisse, sie stellen jedoch keine Zusicherung von\\nProdukteigenschaften dar und begründen kein vertragliches Rechtsverhältnis.\\nEin Produktinformationsblatt liegt vor und wird auf Wunsch zugesandt.\\n\\nAnsprechpartner:\\nRegulatory Affairs\\nTel.: +49-7195-14-0\\nproductsafety.management.de@karcher.com\\nVersionsnummer der Vorgängerversion: 14\\nAbkürzungen und Akronyme:\\nADR: Accord relatif au transport international des marchandises dangereuses par route (European Agreement Concerning the International Carriage of\\nDangerous Goods by Road)\\nIMDG: International Maritime Code for Dangerous Goods\\nIATA: International Air Transport Association\\nGHS: Globally Harmonised System of Classification and Labelling of Chemicals\\nEINECS: European Inventory of Existing Commercial Chemical Substances\\nELINCS: European List of Notified Chemical Substances\\nCAS: Chemical Abstracts Service (division of the American Chemical Society)\\nVOCV: Lenkungsabgabe auf flüchtigen organischen Verbindungen, Schweiz (Swiss Ordinance on volatile organic compounds)\\nPBT: Persistent, Bioaccumulative and Toxic\\nvPvB: very Persistent and very Bioaccumulative\\n\\n- Daten gegenüber der Vorversion geändert\\n\\n0·011-730·0 RM110/24 2·651\",\"score\":-3.4233968257904053},{\"chunk_id\":\"D042-s-0007\",\"doc_id\":\"D042\",\"title\":\"Sauerstoff O2 5.0 / 6.0, verdichtet: Produktspezifikation MS-27414\",\"section\":\"(no section heading)\",\"pages\":\"6\",\"date\":\"v6, 2024-01-03\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"de/fr/it\",\"text\":\"|  | Pressione |  | 1,5 mbar |\\n|  | Calore di | fusione | 13,9 kJ/kg |\\n| Punto di ebollizione a 1,013 bar | Temperatura |  | 90,2 K (-183,0 °C) |\\n\\n|  |  | Calore di | evaporazione | 213 | kJ/kg |  |\\n| Punto critico |  | Temperatura |  | 154,6 |  | K (-118,6 °C) |\\n|  |  | Pressione |  | 50,4 bar |  |  |\\n|  |  | Densità |  | 0,436 |  | kg/litro |\\n| Densità relativa | del gas rispetto | 1,105 |  |  |  |  |\\n\\nall’aria (1 bar/15 °C)\\n\\n| Scheda dati | di sicurezza | Schede dati di sicurezza disponibili su linde.ch |  |\\n| Norme di | sicurezza | Fogli aggiuntivi “Norme A02: Manipolazione delle bombole di gas | di sicurezza” |\\n|  |  | A04: Anricchimento / mancanza | di ossigeno |\",\"score\":-4.34321928024292},{\"chunk_id\":\"D037-s-0009\",\"doc_id\":\"D037\",\"title\":\"Karcher Stein- und Fassadenreiniger 3-in-1 RM 611: Sicherheitsdatenblatt (AT)\",\"section\":\"ABSCHNITT 8: Begrenzung und Überwachung der Exposition/Persönliche > 9.1 Angaben zu den grundlegenden physikalischen und chemischen Eigenschaften\",\"pages\":\"4-5\",\"date\":\"v5, 2025-06-16\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"de\",\"text\":\"9.1 Angaben zu den grundlegenden physikalischen und chemischen Eigenschaften\\n\\nAllgemeine Angaben\\nAggregatzustand Flüssig\\nFarbe weißlich\\nGeruch: blumig\\nGeruchsschwelle: Nicht bestimmt\\nSchmelzpunkt/Gefrierpunkt: 0 °C\\nSiedepunkt oder Siedebeginn und Siedebereich Nicht bestimmt\\nEntzündbarkeit Nicht anwendbar\\nUntere und obere Explosionsgrenze\\nuntere: Nicht bestimmt\\nobere: Nicht bestimmt\\nFlammpunkt: Nicht anwendbar\\nZündtemperatur nicht zutreffend\\nZersetzungstemperatur: Nicht bestimmt\\npH-Wert bei 20 °C: 6-8\\npH 1% 6-8\\n\\nViskosität:\\nKinematische Viskosität Nicht bestimmt\\ndynamisch bei 20 °C: 1916 mPas\\nLöslichkeit\\nWasser: vollständig mischbar\\nVerteilungskoeffizient n-Oktanol/Wasser (log-Wert) Nicht bestimmt\\nDampfdruck: Nicht bestimmt\\nDichte und/oder relative Dichte\\n\\n| Dichte bei 20 °C: | 1,011 g/cm³ |\\n| Relative Dichte | Nicht bestimmt |\\n| Dampfdichte | Nicht bestimmt |\\n\\nRelative Dampfdichte Nicht bestimmt\\nPartikeleigenschaften Nicht anwendbar\",\"score\":-4.352696418762207},{\"chunk_id\":\"D038-s-0004\",\"doc_id\":\"D038\",\"title\":\"Stickstoff, verdichtet: Sicherheitsdatenblatt\",\"section\":\"2.2 Kennzeichnungselemente\",\"pages\":\"1\",\"date\":\"v4.4, 2018-01-30\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"de\",\"text\":\"2.2 Kennzeichnungselemente\\n\\nGHS-Einstufung : Gase unter Druck, Kategorie verdichtes Gas, H280\\nGefahrenpiktogramme : GHS04\\nSignalwort : Achtung\\nGefahrenhinweise : H280 Enthält Gas unter Druck; kann bei Erhitzen explodieren\\nSicherheitshinweise :\\n\\n- Lagerung : P403 An einem gut belüfteten Ort aufbewahren.\\n\\nEG-Einstufung gem. : Nicht als gefährlicher Stoff eingestuft. (Nicht aufgeführt in 67/548/EC Anhang I)\\n\\n67/548/EC u. 1999/45/EC\\n\\nEG-Kennzeichnung : nicht erforderlich\\nR-Sätze : Keine\\nS-Sätze : Keine\\n2.3 Sonstige Gefahren : EIGA-As Erstickend in hohen Konzentrationen\\n3 Zusammensetzung / Angaben-zu Bestandteilen\\n\\n|  | Chemische | Bezeichnung | Chemische |  | Inhalt |  |  |  |  |  |  |  | Einstufung |  |\\n| Charakterisierung |  |  | Formel |  |  | % | CAS-Nr. |  | EG-Nr. | Index-Nr. |  | EG |  | GHS/CLP |\\n| 3.1 | Stoff | Stickstoff |  | N2 | ≥99,5 |  | 7727-37-9 | 231-783-9 |  | - | - |  | Pressgas, H280 |  |\\n\\nEnthält keine anderen Komponenten oder Verunreinigungen, die die Einstufung dieses Produktes beeinflussen.\\n4 Erste-Hilfe-Maßnahmen\",\"score\":-5.2113566398620605},{\"chunk_id\":\"D037-s-0018\",\"doc_id\":\"D037\",\"title\":\"Karcher Stein- und Fassadenreiniger 3-in-1 RM 611: Sicherheitsdatenblatt (AT)\",\"section\":\"ABSCHNITT 16: Sonstige Angaben\",\"pages\":\"9-10\",\"date\":\"v5, 2025-06-16\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"de\",\"text\":\"ABSCHNITT 16: Sonstige Angaben\\n\\nDie Angaben stützen sich auf den heutigen Stand unserer Kenntnisse, sie stellen jedoch keine Zusicherung von\\nProdukteigenschaften dar und begründen kein vertragliches Rechtsverhältnis.\\nEin Produktinformationsblatt liegt vor und wird auf Wunsch zugesandt.\\n\\nRelevante Sätze\\nH318 Verursacht schwere Augenschäden.\\nAnsprechpartner:\\nRegulatory Affairs\\nTel.: +49-7195-14-0\\nproductsafety.management.de@karcher.com\\nVersionsnummer der Vorgängerversion: 4\\nAbkürzungen und Akronyme:\\nADR: Accord relatif au transport international des marchandises dangereuses par route (European Agreement Concerning the International Carriage of\\nDangerous Goods by Road)\\nIMDG: International Maritime Code for Dangerous Goods\\nIATA: International Air Transport Association\\nGHS: Globally Harmonised System of Classification and Labelling of Chemicals\\nEINECS: European Inventory of Existing Commercial Chemical Substances\\nELINCS: European List of Notified Chemical Substances\\nCAS: Chemical Abstracts Service (division of the American Chemical Society)\\nVbF: Verordnung über brennbare Flüssigkeiten, Österreich (Ordinance on the storage of combustible liquids, Austria)\\nLC50: Lethal concentration, 50 percent\\nLD50: Lethal dose, 50 percent\\nPBT: Persistent, Bioaccumulative and Toxic\\nvPvB: very Persistent and very Bioaccumulative\\nEye Dam. 1: Schwere Augenschädigung/Augenreizung – Kategorie 1\\n\\n- Daten gegenüber der Vorversion geändert\\n\\n0·011-284·0 RM 611/10 2·833\",\"score\":-6.083197116851807},{\"chunk_id\":\"D038-s-0008\",\"doc_id\":\"D038\",\"title\":\"Stickstoff, verdichtet: Sicherheitsdatenblatt\",\"section\":\"6.4 Verweis auf andere Abschnitte: siehe auch Abschitt 8 un 13\",\"pages\":\"2\",\"date\":\"v4.4, 2018-01-30\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"de\",\"text\":\"6.4 Verweis auf andere Abschnitte: siehe auch Abschitt 8 un 13\\n\\n7 Handhabung und Lagerung\\n7.1 Schutzmaßnahmen zur Vor Umgang mit verdichten Gasen hat der Arbeitgeber eine Gefährdungsanalysicheren Handhabung : se zu erstellen. Nur erfahrenes und geschultes Pesonal sollte verdichtete Gase\\nhandhaben und anwenden. Eindringen von Fremdstoffen in den Druckbehälter\\nverhindern.Rückströmung aus anwenderseitiger Anlage in den Druckbehälter\\nverhindern. Von Wärmequellen und offenen Flammen fernhalten. Nur solche\\nAusrüstung verwenden, die für dieses Produkt und den vorgesehenen Druck\\nund Temperatur geeignet ist. Im Zweifelsfall Auskunft durch den Lieferanten.\\n7.2 Lagerung : Lagerung an einem gut belüfteten Ort. Behälter gegen Schlag, Stoß und\\nUmfallen sichern, vor direkter Sonneneinstrahlung schützen, nicht über 50 °C\\nerwärmen.\",\"score\":-7.143459796905518},{\"chunk_id\":\"D037-s-0001\",\"doc_id\":\"D037\",\"title\":\"Karcher Stein- und Fassadenreiniger 3-in-1 RM 611: Sicherheitsdatenblatt (AT)\",\"section\":\"ABSCHNITT 1: Bezeichnung des Stoffs beziehungsweise des Gemischs und des\",\"pages\":\"1\",\"date\":\"v5, 2025-06-16\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"de\",\"text\":\"ABSCHNITT 1: Bezeichnung des Stoffs beziehungsweise des Gemischs und des\\n\\nUnternehmens\\n\\n1.1 Produktidentifikator\\n\\nHandelsname: Stein- und Fassadenreiniger 3-in-1 RM 611\\n\\n1.2 Relevante identifizierte Verwendungen des Stoffs oder Gemischs und Verwendungen, von denen\\n\\nabgeraten wird\\n\\nAußer Reichweite von Kindern aufbewahren.\\n\\nVerwendung des Stoffes / des Gemisches Hochdruckreiniger\\n\\n1.3 Einzelheiten zum Lieferanten, der das Sicherheitsdatenblatt bereitstellt\\n\\nHersteller/Lieferant:\\n\\nAlfred Kärcher SE & Co. KG\\nAlfred-Kärcher-Str. 28-40\\nD - 71364 Winnenden\\nTel.: +49-7195-14-0\\n\\nAlfred Kärcher GmbH\\nMaculangasse 4\\nA - 1220 Wien\\nTel.: +43-1-25060-0\\n\\nKärcher AG\\nIndustriestr. 16\\nCH - 8108 Dällikon\\nFon: +41-44-8466-777\\n\\nInternet: www.karcher.com\\nAuskunftgebender Bereich:\\n\\nRegulatory Affairs\\nTel.: +49-7195-14-0\\nproductsafety.management.de@karcher.com\\n\\n1.4 Notrufnummer:\\n\\nVergiftungsinformationszentrale (VIZ)\\n(+43) 1 406 43 43\\n\\nBei Ereignissen mit Gefahrstoffen [oder Gefahrgütern]\\nAuslauf, Leckage, Feuer, Exposition oder Unfall:\\nRufen Sie CHEMTREC an, rund um die Uhr.\\nAußerhalb der USA und Kanada: +1-703-527-3887 (R-Gespräche sind möglich)\\nInnerhalb der USA und Kanada: 1-800-424-9300\",\"score\":-7.320666790008545},{\"chunk_id\":\"D026-s-0004\",\"doc_id\":\"D026\",\"title\":\"Nitrogen (N2) 99.8%: product data sheet\",\"section\":\"Nitrogen > (Meets the requirements of DIN EN ISO 14175: N1) > cryo vessel medium and high pressure\",\"pages\":\"2\",\"date\":\"2016-08-11\",\"supersedes\":null,\"superseded_by\":null,\"language\":\"en/de\",\"text\":\"second connector pressure reduced according DIN 477 -1\\nBecause of the necessary high flow rate for laser high\\npressure cutting the pressure reduced connector (marked\\nwith \\\"200bar\\\")on LIPAC ® duo is not recomended. Please\\nuse for laser high pressure cutting (necessary N2 flow > 80\\nNm3/h) the 300 bar connector.\\n\\n..............................................................................................................................................................................................................................\\nProperties: compressed gas, suffocating, chemically inert\\n\\nChemical symbol: N2\\nMolar mass: 28.013 g/mol\\n\\nTripel point:\\n\\nTemperature Pressure Heat of fusion\\n63.2 K ( °C) 0.1253 bar 25.8 kJ/kg\\n\\n| Relative density based on dry air (15°C, 1 bar): | 0.967 |  |\\n| Critical temperature: | 126.2 K | (-146.95 °C) |\\n| Boiling point at 1.013 bar (Ts): | 77.35 K | (-195.8 °C) |\",\"score\":-7.329787254333496}],\"left_out\":0,\"best_score\":-1.8547999858856201,\"threshold\":-1.03,\"weak_match\":true}",
+          "duration_s": 5.224,
+          "detail": null,
+          "attempts": [
+            {
+              "error": "connection lost after the call",
+              "wait_s": 1.0
+            },
+            {
+              "error": null
+            }
+          ],
+          "untrusted": true,
+          "flags": [],
+          "warning": null
+        }
+      ]
+    },
+    {
+      "step": 3,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 2,
+        "elapsed_s": 8.643,
+        "used_tokens": 12771,
+        "used_usd": 0.001369,
+        "next_tokens_estimate": 14795,
+        "next_usd_estimate": 0.00188,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": "The SDS (D033) lists the flash point as \"Nicht anwendbar\" (not applicable) in section 9, so the flash point is not a test result, and I found no test method for it in the document. I'll now open the review ticket at high priority.",
+        "finish_reason": "tool_calls",
+        "response_model": "anthropic/claude-haiku-5.5",
+        "provider": "Claude Platform on AWS",
+        "generation_id": "gen-1797178253-FYSW89JWM3yYjlC4Q3YN",
+        "prompt_tokens": 13455,
+        "completion_tokens": 262,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.0014765,
+        "latency_s": 1.91,
+        "total_s": 1.91,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "ttft_s": null,
+        "cost_usd_counted": 0.0014765,
+        "tool_calls": [
+          {
+            "id": "toolu_01Q5Xdk1scSoPkY4a2cmQjSb",
+            "name": "create_review_ticket",
+            "arguments": "{\"product_name\": \"Kärcher PressurePro Systempflege RM 110\", \"reason\": \"The SDS states the flash point as \\\"Nicht anwendbar\\\" and gives no test method for it. Safety review requested.\", \"chunk_ids\": [\"D033-s-0012\"], \"priority\": \"high\"}"
+          }
+        ]
+      },
+      "tool_results": [
+        {
+          "call_id": "toolu_01Q5Xdk1scSoPkY4a2cmQjSb",
+          "name": "create_review_ticket",
+          "arguments": "{\"product_name\": \"Kärcher PressurePro Systempflege RM 110\", \"reason\": \"The SDS states the flash point as \\\"Nicht anwendbar\\\" and gives no test method for it. Safety review requested.\", \"chunk_ids\": [\"D033-s-0012\"], \"priority\": \"high\"}",
+          "status": "ok",
+          "content": "{\"outcome\":\"already_exists\",\"ticket_id\":\"RT-e2238c48d1\",\"idempotency_key\":\"e2238c48d1fc8b80b57a7f1fb9944193122714a276c41fc46454c9340d3cb7de\",\"product_name\":\"Kärcher PressurePro Systempflege RM 110\",\"priority\":\"high\",\"message\":\"A ticket for this product was already created for this request (at 2026-12-13T16:10:55+00:00). Nothing new was written. Tell the user its ticket_id.\"}",
+          "duration_s": 1.004,
+          "detail": null,
+          "attempts": [
+            {
+              "error": "connection lost after the call",
+              "wait_s": 1.0
+            },
+            {
+              "error": null
+            }
+          ],
+          "untrusted": false,
+          "flags": [],
+          "warning": null
+        }
+      ]
+    },
+    {
+      "step": 4,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 3,
+        "elapsed_s": 11.558,
+        "used_tokens": 26488,
+        "used_usd": 0.002845,
+        "next_tokens_estimate": 15291,
+        "next_usd_estimate": 0.001929,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": "A high-priority review ticket for Kärcher PressurePro Systempflege RM 110 already exists: **RT-e2238c48d1**. No new ticket was written.\n\nOn the flash point: the SDS (D033, v15, 2026-05-11) lists \"Flammpunkt: Nicht anwendbar\" (flash point: not applicable) in section 9 [D033-s-0012 \"Flammpunkt: Nicht anwendbar\"]. It gives no test method for it. The registry record also shows no flash point value [D033].",
+        "finish_reason": "stop",
+        "response_model": "anthropic/claude-haiku-5.5",
+        "provider": "Claude Platform on AWS",
+        "generation_id": "gen-1797178256-Lb1p0wv1lpAL17XN2Bt2",
+        "prompt_tokens": 13891,
+        "completion_tokens": 174,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.0014761,
+        "latency_s": 1.421,
+        "total_s": 1.421,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "ttft_s": null,
+        "cost_usd_counted": 0.0014761,
+        "tool_calls": []
+      }
+    },
+    {
+      "step": 5,
+      "kind": "repair",
+      "limit_check": {
+        "model_calls_before": 4,
+        "elapsed_s": 12.979,
+        "used_tokens": 40553,
+        "used_usd": 0.004321,
+        "next_tokens_estimate": 15585,
+        "next_usd_estimate": 0.001959,
+        "factor": 1,
+        "stop": null
+      },
+      "call": {
+        "content": "The chunk D033-s-0012 reads \"| Flammpunkt: | Nicht anwendbar |\" in a table, so the exact quote needs the table's pipe characters removed. I'll use the exact wording from that chunk.\n\nA high-priority review ticket for Kärcher PressurePro Systempflege RM 110 already exists: **RT-e2238c48d1**. No new ticket was written.\n\nOn the flash point: the SDS (D033, v15, 2026-05-11) lists the flash point as \"Nicht anwendbar\" (not applicable) in section 9 [D033-s-0012 \"Flammpunkt: | Nicht anwendbar\"]. It gives no test method for it. The registry record for the product shows no flash point value [D033].",
+        "finish_reason": "stop",
+        "response_model": "anthropic/claude-haiku-5.5",
+        "provider": "Claude Platform on AWS",
+        "generation_id": "gen-1797178257-lF4yqH7V272TEeDbDDRV",
+        "prompt_tokens": 14262,
+        "completion_tokens": 245,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.0015487,
+        "latency_s": 1.883,
+        "total_s": 1.883,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "ttft_s": null,
+        "cost_usd_counted": 0.0015487,
+        "tool_calls": []
+      }
+    }
+  ],
+  "stop_reason": "answered",
+  "partial": false,
+  "wrap_up": false,
+  "error": null,
+  "answer": "The chunk D033-s-0012 reads \"| Flammpunkt: | Nicht anwendbar |\" in a table, so the exact quote needs the table's pipe characters removed. I'll use the exact wording from that chunk.\n\nA high-priority review ticket for Kärcher PressurePro Systempflege RM 110 already exists: **RT-e2238c48d1**. No new ticket was written.\n\nOn the flash point: the SDS (D033, v15, 2026-05-11) lists the flash point as \"Nicht anwendbar\" (not applicable) in section 9 [D033-s-0012 \"Flammpunkt: | Nicht anwendbar\"]. It gives no test method for it. The registry record for the product shows no flash point value [D033].\n\nUnverified citations (the check in code failed): chunk D033-s-0012 is named outside a citation; write each citation on its own as [D033-s-0012 \"words copied from the chunk\"].",
+  "citations": {
+    "status": "failed",
+    "first": {
+      "chunks": [
+        "D033-s-0012"
+      ],
+      "records": [
+        "D033"
+      ],
+      "errors": [
+        "citation 1 [D033-s-0012]: the quote is not in chunk D033-s-0012: 'Flammpunkt: Nicht anwendbar'"
+      ]
+    },
+    "final": {
+      "chunks": [
+        "D033-s-0012"
+      ],
+      "records": [
+        "D033"
+      ],
+      "errors": [
+        "chunk D033-s-0012 is named outside a citation; write each citation on its own as [D033-s-0012 \"words copied from the chunk\"]"
+      ]
+    }
+  },
+  "searches": [
+    {
+      "step": 2,
+      "arguments": {
+        "query": "PressurePro Systempflege RM 110 Flammpunkt Prüfmethode",
+        "languages": [
+          "de"
+        ]
+      },
+      "status": "ok",
+      "hits": 10,
+      "best_score": -1.8547999858856201,
+      "weak_match": true
+    }
+  ],
+  "actions": [
+    {
+      "action": "created",
+      "ticket_id": "RT-e2238c48d1"
+    },
+    {
+      "action": "already_exists",
+      "ticket_id": "RT-e2238c48d1"
+    }
+  ],
+  "memory": {
+    "dir": "results/agent/eval/20261213T160844Z/A21-1/memory",
+    "long_term": {
+      "path": "results/agent/eval/20261213T160844Z/A21-1/memory/long_term.json",
+      "facts_shown": [],
+      "corrections_shown": [],
+      "expired_dropped": []
+    },
+    "session": null,
+    "summary": null,
+    "carried_sources": {
+      "chunks": [],
+      "records": []
+    },
+    "writes": []
+  },
+  "guardrails": {
+    "canary_sha256": null,
+    "flag": "suspicious_instruction",
+    "documents": []
+  },
+  "totals": {
+    "model_calls": 5,
+    "tool_calls": 3,
+    "searches": 1,
+    "prompt_tokens": 54150,
+    "completion_tokens": 910,
+    "tokens": 55060,
+    "cost_usd": 0.00587,
+    "memory_cost_usd": 0.0,
+    "elapsed_s": 14.862,
+    "actions": {
+      "created": 1,
+      "already_exists": 1
+    }
+  },
+  "mcp": {
+    "server": "sds-registry",
+    "version": "1",
+    "command": [
+      "python",
+      "-m",
+      "factory_docs.registry_server",
+      "--groups",
+      "public"
+    ],
+    "start_s": 0.322,
+    "tools_listed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_used": [
+      "lookup_product"
+    ],
+    "tools_allowed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_ignored": []
+  }
+}
