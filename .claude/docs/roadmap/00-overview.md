@@ -246,7 +246,18 @@ S4-26 (TLS read errors count as network errors) done 2026-12-13:
 - Live run ($0.0012): gpt-6-luna answered on both routes, with no traceback.
 - REPORT.md, the README and decision 40 are updated. `make test` (2805) and `make lint` pass.
 
-Next: S4-24 (final README and clean-clone test).
+S4-24 (final README and clean-clone test) done 2026-12-13:
+- A clone of `develop` from GitHub (eeb40d0), with new Docker volumes:
+  - the first `docker compose up` was ready in 17.6 min;
+  - the README `curl` example answered;
+  - `make run` exited 0 in 6.1 min for $0.099, and every sample passed.
+- Found in the clone: the S4-22 bench test needed the gitignored `data/registry/`. Fixed: a tmp registry file.
+- Also fixed: a flaky metrics test from S4-17, which used the real clock (CI run 49125550212).
+- The README has a `## Stage 4` section: quick start, Docker, an API reference with every route and error code, and the existing parts under headings. "All stages" is updated.
+- `tests/test_readme.py` checks the routes, the section names that other files quote, and the `.env` variables.
+- `make test` (2808) and `make lint` pass.
+
+Next: S4-25 (submit).
 
 ## Stage 3 history (2026-12-01)
 Stage 3 is SUBMITTED (S3-19, 2026-12-01). The assignment (Homework 3, "Agent System", 40 points; deadline 02.12 at 23:59, checkpoint already passed) was read in Chrome and summarized in `course-materials/Stage3/homework-3-summary.md`.

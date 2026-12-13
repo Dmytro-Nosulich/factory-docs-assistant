@@ -519,6 +519,14 @@ def test_a_run_into_another_folder_leaves_the_committed_runs_and_report_alone(
     app = build(tmp_path, ScriptedClient([], forever=text_turn("Hi.")))
     services = app.state.services  # what /readyz checks, as after the lifespan
     services.ready, services.retriever = True, object()
+    # the registry file /readyz checks: in tmp_path, since data/registry/ is gitignored and a
+    # fresh checkout has none (found in the S4-24 clean clone)
+    registry = tmp_path / "registry.sqlite"
+    registry.write_bytes(b"")
+    database = {"database": str(registry)}
+    services.config = services.config.model_copy(
+        update={"registry": services.config.registry.model_copy(update=database)}
+    )
     monkeypatch.setenv("OPENROUTER_API_KEY", "test")
     monkeypatch.setenv("API_KEY", KEYS["demo"])
     monkeypatch.setattr(bench_run, "prices", lambda config: {"checked": "x", "models": {}})

@@ -28,7 +28,7 @@ def test_there_is_one_alert_and_its_tests_and_the_readme_name_it():
     assert alerts == ["PrimaryModelFailing"]
     tested = set(re.findall(r"alertname: (\w+)", TESTS))
     assert tested == {"PrimaryModelFailing"}
-    assert "**Alert: the primary model is failing.**" in README
+    assert "\n### Alert: the primary model is failing\n" in README
     assert "`PrimaryModelFailing`" in README
 
 

@@ -949,11 +949,57 @@ Decisions 31-43 are in `docs/PROJECT.md`. The user chose 32, 34, 35, 36 and 37 o
     - README: `tls` in "Try it", the matrix line and the live rows;
     - PROJECT.md: a line under decision 40.
   - Done when: a test shows that a TLS error on the primary is answered by the fallback with no 500, and `make test` and `make lint` pass.
-- [ ] **S4-24 Final README and clean-clone test** (Both).
+- [x] **S4-24 Final README and clean-clone test** (Both). DONE 2026-12-13.
   - Work:
     - how to run, the diagram, the threat model, what cannot be cached, the alert, jobs and restart behaviour, and API examples;
     - `tests/test_readme.py` extended.
   - Done when: a clone of `develop` from GitHub runs `docker compose up` and `make run` to success.
+  - User's choices (2026-12-13):
+    - S4-26 committed first (eeb40d0), and the user pushed `develop`;
+    - the clone runs first, then the README, as in S3-18;
+    - the user pushes;
+    - the README is restructured;
+    - the flaky metrics test is fixed inside this commit.
+  - Clean clone: `git clone -b develop` from GitHub (eeb40d0) into the scratchpad folder `s424`, so the compose project `s424` gets new volumes. Nothing was copied back.
+    - Without `.env`: `make run` stopped at preflight in 8 s and named both keys.
+    - `.env` was made by the README's steps:
+      - `cp .env.example .env`;
+      - the OpenRouter key line copied from the main `.env` by a pipe, never printed;
+      - the `demo` key from `docker compose run --rm --no-deps api python scripts/api_key.py --name demo`.
+    - `docker compose build` took 3 s, because every layer was cached from the main repo's image, which has the same files.
+      - Found: both projects tag `factory-docs-assistant:local`, and plain `docker compose up` reuses an image it already has. So the README now says to use `--build` after a `git pull`.
+    - Cold `docker compose up -d`: 1048 s, and `/readyz` was ok at 1058 s (17.6 min). `init` exited 0, and the other 7 containers ran.
+    - The README `curl` example answered −17 °C [D003], citations `ok`: a miss in 3.53 s for $0.0014, then a hit in 0.009 s for $0. `/docs` gave 200.
+    - `make run` exited 0 in 363 s for $0.0987 (the guard total, after minus before):
+      - preflight OK, and `make eval-guardrails` 22/22;
+      - the short benchmark: sequential 24/24, p50 9.35 s, p99 26.74 s; concurrent 5/5; $2.81 per 1000 requests;
+      - all 5 samples passed (the ticket was proposed, then `created` and `already_exists`);
+      - signals: 71 primary calls ok, no fallback, no API error.
+    - In the clone: `make lint` passed. `make test` had 1 failure: `test_bench.py::test_a_run_into_another_folder_leaves_the_committed_runs_and_report_alone` (S4-22).
+      - Cause: `/readyz` checks the registry file, and the gitignored `data/registry/` is missing from a fresh checkout. CI never ran the test (the S4-26 run was cancelled at checkout), so the next push would have failed.
+      - Fixed: the test gives the app an empty registry file in `tmp_path`, like the other readyz tests. It passed in the clone with no `data/registry/`.
+    - `git status` in the clone: clean (output only in gitignored folders).
+  - Flaky test (found in CI run 49125550212 on 45455a7, S4-19 tick): the scripted fixture of `test_service_metrics.py` used the real clock for the per-minute rate window. Across a minute boundary, the last fill request was 200, not 429.
+    - Fixed: a fixed `Clock()` in the fixture, as in `test_service_quota.py`.
+    - A clock that ticks 1 s per call reproduces CI's exact assertion.
+  - README: a `## Stage 4: a hardened production service` section, with 19 `###` sections:
+    - Quick start, with the clone's time and cost;
+    - Run with Docker, and Run without Docker;
+    - API reference: new. A table of the 12 routes between `<!-- api-routes -->` markers, the error envelope, and the error codes;
+    - then the S4-05 to S4-21 text, moved under headings with the same names;
+    - Benchmark, optimization and results: numbers and links from REPORT.md;
+    - Other commands, and Known limits.
+  - README, the rest:
+    - the stage table says "Done", and the intro drops "in progress";
+    - "All stages": the stage 4 config tables, `API_KEYS`, the fourth guard, the repo layout, and CI's two jobs.
+  - Tests:
+    - `tests/test_readme.py`, 3 new:
+      - the API table names exactly the app's routes with their methods;
+      - every README section that another file names in quotes (REPORT.md, Makefile, `compose.yaml`, `monitoring/*.yml`) is a heading;
+      - the variables the README puts into `.env` are exactly those of `.env.example`;
+    - `test_alerts.py` and `test_service_metrics.py` now read the new headings.
+    - Deliberate breaks, each failed its test: a route removed, a fake route added, "Run with Docker" renamed, a wrong anchor.
+  - Verified 2026-12-13: `make test` (2808) and `make lint` pass, and `make section-labels` leaves the README byte-identical. Paid: $0.10 (the clone's own guard).
 - [ ] **S4-25 Submit** (Me).
   - Tag `stage-4-submitted`, `main` = `develop`, and the user sends the link.
 

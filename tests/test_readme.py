@@ -6,6 +6,13 @@
   `factory_docs/`) exists, or git ignores it (run output such as `results/agent/traces/`).
   Placeholders (`<run_id>`) are skipped; a `*` is a glob that must match something.
 - Every `make <target>` in inline code or in a code block is a Makefile target.
+
+S4-24 adds:
+- the API reference table (between `<!-- api-routes -->` markers) names exactly the routes of the
+  FastAPI app, each with its method;
+- every README section that another file names in quotes (`README "Run with Docker"`, `README,
+  "Alert: ..."`, `README section "..."`) is a README heading, so renaming one breaks this test;
+- the variables the README tells you to put into `.env` are exactly those of `.env.example`.
 """
 
 import re
@@ -125,3 +132,63 @@ def test_slug_matches_github_for_the_headings_we_link():
     assert slug("Our MCP server, and why MCP and not plain function calling") == (
         "our-mcp-server-and-why-mcp-and-not-plain-function-calling"
     )
+
+
+# S4-24
+
+
+def api_table(markdown: str) -> set[tuple[str, str]]:
+    block = markdown.split("<!-- api-routes -->", 1)[1].split("<!-- /api-routes -->", 1)[0]
+    return set(re.findall(r"^\| `(GET|POST|PUT|PATCH|DELETE) (/[^`]*)` \|", block, flags=re.M))
+
+
+def app_routes() -> set[tuple[str, str]]:
+    from fastapi.routing import APIRoute
+
+    from factory_docs.service.app import create_app
+
+    app = create_app(api_keys={"demo": "x" * 32})
+    return {
+        (method, route.path)
+        for route in app.routes
+        if isinstance(route, APIRoute)
+        for method in route.methods - {"HEAD"}
+    }
+
+
+def test_the_api_table_names_exactly_the_routes_of_the_app(text):
+    documented = api_table(text)
+    assert len(documented) >= 12
+    assert documented == app_routes()
+
+
+NAMED_SECTION = re.compile(r'README(?:\.md)?,?\s+(?:section\s+|the paragraph\s+)?"([^"]+)"')
+NAMING_FILES = ["REPORT.md", "Makefile", "compose.yaml", "monitoring/*.yml"]
+
+
+def named_sections() -> dict[str, set[str]]:
+    """Section names quoted after "README" in other files; a `#` comment that continues on the
+    next line is joined first."""
+    out: dict[str, set[str]] = {}
+    for pattern in NAMING_FILES:
+        for path in sorted(ROOT.glob(pattern)):
+            joined = re.sub(r"\n\s*# ?", " ", path.read_text(encoding="utf-8"))
+            for name in NAMED_SECTION.findall(joined):
+                out.setdefault(name, set()).add(path.relative_to(ROOT).as_posix())
+    return out
+
+
+def test_every_readme_section_named_elsewhere_is_a_heading(text):
+    named = named_sections()
+    assert {"Run with Docker", "Alert: the primary model is failing", "Metrics"} <= set(named)
+    headings = set(re.findall(r"^#{2,6} (.+)$", FENCE.sub("", text), flags=re.M))
+    assert {name: files for name, files in named.items() if name not in headings} == {}
+
+
+def test_the_readme_names_exactly_the_variables_of_env_example(text):
+    example = (ROOT / ".env.example").read_text(encoding="utf-8")
+    variables = set(re.findall(r"^([A-Z][A-Z0-9_]*)=", example, flags=re.M))
+    near_env = set(re.findall(r"`([A-Z][A-Z0-9_]+)`[^\n]*?`\.env`", text))
+    near_env |= set(re.findall(r"`\.env`[^\n]*?`([A-Z][A-Z0-9_]+)`", text))
+    assert variables == {"OPENROUTER_API_KEY", "API_KEYS"}
+    assert near_env == variables

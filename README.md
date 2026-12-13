@@ -11,13 +11,176 @@ The project is built in stages over an AI engineering course. Each stage is one 
 | 1. Structured extraction | Safety data sheets to validated JSON; cloud vs local model, prompt versions and sampling compared | `make run-extraction` | [docs/reports/stage-1.md](docs/reports/stage-1.md) | Submitted 2026-10-28; the exact submitted state is the tag [`stage-1-submitted`](https://github.com/Dmytro-Nosulich/factory-docs-assistant/tree/stage-1-submitted) |
 | 2. Cited question answering (RAG) and evals in CI | Search over 69 documents, answers with a citation for every claim, "not in the documents" when they do not answer, evals that fail CI below a threshold | `make run-rag` | [docs/reports/stage-2.md](docs/reports/stage-2.md) | Submitted 2026-11-25; the exact submitted state is the tag [`stage-2-submitted`](https://github.com/Dmytro-Nosulich/factory-docs-assistant/tree/stage-2-submitted) |
 | 3. Agent with tools | An agent that decides when to search the documents, calls our own MCP server and a review-ticket tool, stays within limits, handles tool faults, and has memory and user feedback; a 30-task set with deterministic checks | `make run-agent` | [docs/reports/stage-3.md](docs/reports/stage-3.md) | Submitted 2026-12-01; the exact submitted state is the tag [`stage-3-submitted`](https://github.com/Dmytro-Nosulich/factory-docs-assistant/tree/stage-3-submitted) |
-| 4. Hardened production service | The agent as an API service with streaming, background jobs, guardrails, monitoring, failover and cost tracking | `make run` | [REPORT.md](REPORT.md) | In progress |
+| 4. Hardened production service | The stage 3 agent as an HTTP API in Docker: streaming, background jobs, a cache and limits in Redis, PII masking and injection guardrails, traces, metrics and an alert, a fallback model, a benchmark and one optimization | `make run` | [REPORT.md](REPORT.md) | Done 2026-12-13 |
 
-Each stage builds on the one before. The stage 3 agent uses the stage 2 search as a tool, and its MCP server serves the stage 1 extractions. Stage 4 (a production-style service) is in progress: plain `make run` runs it, `REPORT.md` is its report, and this README is rewritten when it is done. The parts below are separate: [Stage 3](#stage-3-an-agent-with-tools), [Stage 2](#stage-2-cited-question-answering-rag-and-evals-in-ci) and [Stage 1](#stage-1-structured-extraction). [All stages](#all-stages) covers configuration, data and the repository layout they share.
+Each stage builds on the one before. The stage 3 agent uses the stage 2 search as a tool, and its MCP server serves the stage 1 extractions. Stage 4 serves that agent as an HTTP service. The parts below are separate: [Stage 4](#stage-4-a-hardened-production-service), [Stage 3](#stage-3-an-agent-with-tools), [Stage 2](#stage-2-cited-question-answering-rag-and-evals-in-ci) and [Stage 1](#stage-1-structured-extraction). [All stages](#all-stages) covers configuration, data and the repository layout they share.
 
-**Stage 4 so far.** The agent can already run as an HTTP service. The full API documentation comes when stage 4 is done.
+## Stage 4: a hardened production service
 
-**Architecture: the layers.** The service has six layers. Each box is one module in `src/factory_docs/` (paths below are relative to it) or one container of `compose.yaml`. The numbers follow one `/v1/ask` request in the order the code runs. `tests/test_architecture.py` checks that every module named here exists, that every module of `factory_docs/service/` is in the diagram, and that every container is in `compose.yaml`.
+The stage 3 agent, served as an HTTP API in Docker. Before the agent runs, a request goes through these checks:
+- the API key;
+- the rate limit and the budgets;
+- masking of personal data;
+- an injection check.
+
+The answer can stream while it is written, and code checks it before anything is saved. When the main model fails, a second model takes over. Every request leaves a trace with timed stages, and Prometheus metrics feed one alert. [REPORT.md](REPORT.md) has the benchmark, the cost per 1000 requests, the optimization and the guardrail checks.
+
+### Quick start
+
+**You need**
+- Docker (Docker Desktop on a Mac). The first start downloads about 1.8 GB of models and builds a 716 MB image.
+- [uv](https://docs.astral.sh/uv/) and `make`, for `make run`. `docker compose up` alone needs only Docker (see [Run with Docker](#run-with-docker)).
+- An [OpenRouter](https://openrouter.ai) key with a little credit (one `make run` costs about $0.10).
+- No GPU: the search and the reranker run on the CPU.
+
+**Run**
+```sh
+cp .env.example .env    # then fill in OPENROUTER_API_KEY
+make api-key NAME=demo  # put the line it prints into API_KEYS in .env
+make run                # checks, the guardrail eval, docker compose up, a short benchmark, samples
+```
+
+`make run` runs these steps in order and stops at the first that fails:
+1. A preflight check (`scripts/preflight.py --stage 4`): both keys are set, and Docker answers. It takes about a second.
+2. `make eval-guardrails`, which is free and needs no service.
+3. `docker compose up -d --build`. The first start builds the index (see [Run with Docker](#run-with-docker)).
+4. `scripts/service_run.py`:
+   - It waits until the API answers `/readyz`.
+   - It checks that the stage 4 guard and the key's budget for the day have room.
+   - It runs a short benchmark: the 24 test-set questions one at a time, then 5 at once.
+   - It sends five samples through the API: a JSON answer asked twice (the second may come from the cache), a streamed answer, a blocked prompt injection, a background job of 3 questions, and a review ticket that it confirms twice (`created`, then `already_exists`).
+   - It prints the four signals from `/metrics`, with the run's cost and time.
+
+A sample fails the run only on what code decides: an HTTP status, a stream that ends in `done`, an input refused before the model, a job that ends `done`, a confirm that writes once. What the model decides (whether it proposed the ticket or asked first) is printed as a NOTE. The run writes only `results/run/`, which is gitignored. It never touches `REPORT.md`, which `make bench` writes. The stack stays up afterwards; `docker compose down` stops it.
+
+**Time and cost.** These were measured on 2026-12-13 on an M4 Pro Mac, from a fresh clone of `develop` from GitHub (eeb40d0), with new Docker volumes:
+- Without `.env`, `make run` stopped at the preflight in 8 s and named both missing keys.
+- The first `docker compose up` took 17.6 min until the API was ready. Almost all of it was `init` embedding the chunks.
+- Then `make run` exited 0 after 6.1 min, for $0.099 (the stage 4 guard, after minus before).
+  - The short benchmark answered 24 of 24 questions one at a time (end to end p50 9.35 s, p99 26.74 s), and 5 of 5 at once, at $2.81 per 1000 requests.
+  - Every sample passed.
+- When `make run` starts the stack itself on new volumes, the index build is part of it: 23.0 min in all (S4-22).
+
+### Run with Docker
+
+You need Docker and an OpenRouter key. No Python or uv is needed on your machine.
+1. `cp .env.example .env`, and put your key into `OPENROUTER_API_KEY`.
+2. Make an API key for the service: `docker compose run --rm --no-deps api python scripts/api_key.py --name demo`. Put the line it prints into `API_KEYS` in `.env`. `config.toml` `[api.keys.demo]` gives the key its access groups and limits.
+3. `docker compose up` (or `make up`). The API is on http://127.0.0.1:8000.
+
+`compose.yaml` starts eight containers. `init`, `api`, `worker` and `alert-receiver` run from the project's image:
+
+| Container | What it does |
+|---|---|
+| `init` | Runs once, then exits. It builds the search index from the committed chunks (only when stale), builds the SDS registry, and copies the index into Qdrant. It ends with one search, which also downloads the reranker. It gets no keys. |
+| `qdrant` | The search index server. The API and the worker both search it. |
+| `redis` | Sessions, memory, pending tickets, the cache, the limits, the budgets and the job queue. It saves to disk, so jobs survive a restart. |
+| `api` | The FastAPI service. It starts only after `init` succeeds and Redis answers. |
+| `worker` | Answers background jobs, next to the API. |
+| `prometheus` | Scrapes the metrics of the API and the worker every 15 s (see [Metrics](#metrics)) and checks the alert rule. Its UI is on http://127.0.0.1:9090. It gets no keys. |
+| `alertmanager` | Gets the firing alerts from Prometheus and posts them to `alert-receiver` (see [Alert](#alert-the-primary-model-is-failing)). Its UI is on http://127.0.0.1:9093. It gets no keys. |
+| `alert-receiver` | A small local webhook that writes one JSON line per alert to its log. It gets no keys. |
+
+The first start takes longer: `init` embeds every chunk on the CPU and downloads two models (about 1.8 GB) into a volume. On an M4 Pro Mac (Docker Desktop, 2026-12-11) the first `docker compose up` took 18 min, almost all of it embedding the 4223 chunks of the two collections (9 and 7.5 min). Later starts reuse the volumes and are ready in about 20 s. Plain `docker compose up` reuses an image it already has, so after a `git pull` use `docker compose up --build` (or `make up`). The image is 716 MB (170 MB compressed). It runs as a non-root user and holds no secrets: `.env` stays on your machine and goes only to `api` and `worker`, when they start. Only port 8000 (the API), port 9090 (the Prometheus UI) and port 9093 (the Alertmanager UI) are published, and only on 127.0.0.1.
+
+### Run without Docker
+
+1. Make a key with `make api-key NAME=demo`, and put the line it prints into `API_KEYS` in `.env`.
+2. Start Redis with `make redis` (it needs Docker running), then the service with `make serve`. On your machine the service searches the local index folder, which one process at a time can open. So `make serve` and `make worker` take turns there. In compose they run at the same time.
+
+### API reference
+
+The API is on http://127.0.0.1:8000. Every `/v1/` route needs an `X-API-Key` header, and each key sees only its own sessions, memory, tickets, jobs and traces. FastAPI also serves the request and reply schemas at http://127.0.0.1:8000/docs.
+
+<!-- api-routes -->
+| Route | Key | What it does | Replies |
+|---|---|---|---|
+| `POST /v1/ask` | yes | Answer one question, as JSON. Optional: `session_id` for a dialog, `limits` to lower the agent's limits | 200 with the answer; see the errors below |
+| `POST /v1/ask/stream` | yes | The same, as server-sent events: `step`, `tool` and `token`, then one `done` or `error` | 200 and a stream; checks before the stream as for `/v1/ask` |
+| `POST /v1/jobs` | yes | Queue up to 20 questions for the worker | 202 with a `job_id` |
+| `GET /v1/jobs/{job_id}` | yes | A job's status, progress `n/N` and results so far | 200, or 404 |
+| `POST /v1/feedback` | yes | Rate a session turn or a trace, up or down, with an optional correction | 200, 404 or 422 |
+| `GET /v1/actions/{action_id}` | yes | A proposed review ticket and its decision | 200, or 404 |
+| `POST /v1/actions/{action_id}/confirm` | yes | Write the ticket: `created` once, then `already_exists` | 200, 404, or 409 after a reject |
+| `POST /v1/actions/{action_id}/reject` | yes | Drop the ticket | 200, 404, or 409 after a confirm |
+| `GET /v1/traces/{trace_id}` | yes | The key's own trace of a request, with its timed spans | 200, or 404 |
+| `GET /healthz` | no | The process is up | 200 |
+| `GET /readyz` | no | The index, the registry, the model key, Redis and the budget are ready | 200, or 503; the body names each check |
+| `GET /metrics` | no | Prometheus metrics (see [Metrics](#metrics)) | 200 |
+<!-- /api-routes -->
+
+Every error has the same JSON shape, and an `X-Trace-Id` header:
+
+```json
+{"error": {"code": "rate_limited", "message": "This API key may send 20 requests per minute; try again later.", "details": null}, "trace_id": "..."}
+```
+
+| Status | Code | When |
+|---|---|---|
+| 401 | `unauthorized` | the `X-API-Key` header is missing or unknown |
+| 404 | `not_found`, `job_not_found`, `action_not_found`, `trace_not_found` | the item is unknown, or it belongs to another key |
+| 409 | `session_busy` | another turn of the same session ran for longer than 60 s |
+| 409 | `action_rejected`, `action_confirmed` | a confirm after a reject, or the reverse |
+| 422 | `invalid_request` | the body does not fit its schema, or a `limits` value is above the server's |
+| 422 | `invalid_feedback`, `input_blocked` | a feedback that cannot be stored (a correction with an up rating); a correction that the injection check refuses |
+| 429 | `rate_limited`, `daily_budget_exhausted` | the key's requests per minute, or its $ per day (see [Limits per key](#limits-per-key)) |
+| 503 | `budget_exhausted` | the whole service has spent its $5 guard |
+| 503 | `model_unavailable` | both models failed, and no earlier answer exists (see [Model fallback](#model-fallback-and-honest-degradation)) |
+| 503 | `state_unavailable`, `not_ready`, `index_not_ready`, `tool_unavailable` | Redis, the startup, the index or a tool is not available |
+| 500 | `internal_error` | a bug. The client gets no traceback, only the trace ID that the server log names |
+
+A 429 or 503 comes with `Retry-After` when waiting helps. A question that the input check refuses is not an error: it is 200 with `stop_reason: input_blocked` (see [Prompt-injection guardrails](#prompt-injection-guardrails)).
+
+Ask a question:
+
+```bash
+curl -s -X POST http://127.0.0.1:8000/v1/ask -H "X-API-Key: $KEY" \
+  -H 'Content-Type: application/json' -d '{"question": "What is the flash point of Borvida acetone?"}'
+```
+
+The reply is JSON with the answer, its citation status, the output checks (`guardrails`), the cost and a `trace_id`. When the main model is down, a fallback model answers. When both are down, the reply is an earlier answer marked `degraded`, or 503 with `Retry-After` (see [Model fallback](#model-fallback-and-honest-degradation)).
+
+To watch the answer arrive token by token, ask the stream route. `-N` turns off curl's buffering:
+
+```bash
+curl -N -X POST http://127.0.0.1:8000/v1/ask/stream -H "X-API-Key: $KEY" \
+  -H 'Content-Type: application/json' -d '{"question": "What is the flash point of Borvida acetone?"}'
+```
+
+The reply is a stream of server-sent events. Here is a shortened excerpt from the first live run (2026-12-10), with the seconds since the request on the left:
+
+```text
+0.36s event: step   data: {"step": 1, "kind": "tool_step"}
+1.35s event: token  data: {"step": 1, "kind": "tool_step", "text": "I'll look up the regist"}
+1.59s event: tool   data: {"step": 1, "name": "lookup_product", "status": "ok", "duration_s": 0.018}
+1.59s event: step   data: {"step": 2, "kind": "tool_step"}
+2.52s event: token  data: {"step": 2, "kind": "tool_step", "text": "The fl"}
+2.56s event: token  data: {"step": 2, "kind": "tool_step", "text": "ash point of Borvida ac"}
+...
+3.40s event: done   data: {"trace_id": "d53c...", "answer": "The flash point of Borvida acetone ... is -17 °C [D003]. ...", "citations": "ok", "guardrails": {"citations": "ok", "flag": null, "blocked": false}, "cost_usd": 0.0013825, ...}
+```
+
+- `step` marks a model call, `tool` a tool result (its name and status, never its content), and `token` a piece of text.
+- Tokens are provisional. A model call can write text before it calls a tool (step 1 above), and a repair can replace an answer whose citations failed. The final answer is the one in `done`, after the citation check and the output checks.
+- The stream ends with exactly one `done` or `error`. An `error` event has the same JSON shape as an HTTP error, plus `retry_after_s`.
+- A missing key, a bad request or a spent budget is still a plain HTTP error, because these are checked before the stream starts.
+- If the client disconnects, the request is cancelled, and a small trace records the steps and the cost of the model calls that finished. A model call cut off mid-stream reports no cost, so that call is not counted.
+
+Dialogs, limits, feedback and review tickets work through the API too. Everything is scoped to the API key, so one key never sees another key's sessions, memory or tickets.
+- **A dialog.** Add `"session_id": "s1"` to each question. Earlier turns of that session go to the model, and the reply names its `turn`. Two requests in one session run one after the other, so no turn is lost. The second one waits up to 60 s, then gets 409 `session_busy`.
+- **Limits.** `"limits": {"max_steps": 3}` (or `max_tokens`, `max_usd`, `request_timeout_s`) can only lower the server's limits. A value above them is 422. A request that reaches a limit gets a partial answer with its `stop_reason`, as in stage 3.
+- **Feedback.** `POST /v1/feedback` with `{"session_id": "s1", "rating": "down", "correction": "..."}` (or a `trace_id` instead of the session) works like `make feedback`. A down rating becomes a correction that the agent sees in later requests.
+- **Review tickets wait for you.** When the agent wants to open a ticket, nothing is written yet. The reply lists it in `pending_actions`. Only you can create it, with the action's ID:
+
+```bash
+curl -s -X POST http://127.0.0.1:8000/v1/actions/$ACTION_ID/confirm -H "X-API-Key: $KEY"
+```
+
+`/reject` drops it, and `GET /v1/actions/$ACTION_ID` shows its status. A second confirm returns `already_exists` and writes nothing. A rejected ticket cannot be confirmed. The model has no way to confirm a ticket: text in a document or a tool result cannot create one.
+
+### Architecture: the layers
+
+The service has six layers. Each box is one module in `src/factory_docs/` (paths below are relative to it) or one container of `compose.yaml`. The numbers follow one `/v1/ask` request in the order the code runs. `tests/test_architecture.py` checks that every module named here exists, that every module of `factory_docs/service/` is in the diagram, and that every container is in `compose.yaml`.
 
 <!-- architecture -->
 ```mermaid
@@ -163,97 +326,9 @@ What each layer may not do, in the service:
 - The failover layer serves the model calls only: a tool failure never switches the model.
 - The observability layer keeps chunk IDs and lengths in service traces, not document text.
 
-**Run with Docker.** You need Docker and an OpenRouter key. No Python or uv is needed on your machine.
-1. `cp .env.example .env`, and put your key into `OPENROUTER_API_KEY`.
-2. Make an API key for the service: `docker compose run --rm --no-deps api python scripts/api_key.py --name demo`. Put the line it prints into `API_KEYS` in `.env`. `config.toml` `[api.keys.demo]` gives the key its access groups and limits.
-3. `docker compose up` (or `make up`). The API is on http://127.0.0.1:8000.
+### The answer cache: what is never cached, and why
 
-`compose.yaml` starts eight containers. `init`, `api`, `worker` and `alert-receiver` run from the project's image:
-
-| Container | What it does |
-|---|---|
-| `init` | Runs once, then exits. It builds the search index from the committed chunks (only when stale), builds the SDS registry, and copies the index into Qdrant. It ends with one search, which also downloads the reranker. It gets no keys. |
-| `qdrant` | The search index server. The API and the worker both search it. |
-| `redis` | Sessions, memory, pending tickets, the cache, the limits, the budgets and the job queue. It saves to disk, so jobs survive a restart. |
-| `api` | The FastAPI service. It starts only after `init` succeeds and Redis answers. |
-| `worker` | Answers background jobs, next to the API. |
-| `prometheus` | Scrapes the metrics of the API and the worker every 15 s (see "Metrics" below) and checks the alert rule. Its UI is on http://127.0.0.1:9090. It gets no keys. |
-| `alertmanager` | Gets the firing alerts from Prometheus and posts them to `alert-receiver` (see "Alert" below). Its UI is on http://127.0.0.1:9093. It gets no keys. |
-| `alert-receiver` | A small local webhook that writes one JSON line per alert to its log. It gets no keys. |
-
-The first start takes longer: `init` embeds every chunk on the CPU and downloads two models (about 1.8 GB) into a volume. On an M4 Pro Mac (Docker Desktop, 2026-12-11) the first `docker compose up` took 18 min, almost all of it embedding the 4223 chunks of the two collections (9 and 7.5 min). Later starts reuse the volumes and are ready in about 20 s. The image is 716 MB (170 MB compressed). It runs as a non-root user and holds no secrets: `.env` stays on your machine and goes only to `api` and `worker`, when they start. Only port 8000 (the API), port 9090 (the Prometheus UI) and port 9093 (the Alertmanager UI) are published, and only on 127.0.0.1.
-
-**One command: `make run`.** It needs Docker, [uv](https://docs.astral.sh/uv/) and a `.env` with `OPENROUTER_API_KEY` and a `demo` entry in `API_KEYS` (step 2 above, or `make api-key NAME=demo`). It runs these steps in order and stops at the first that fails:
-1. A preflight check (`scripts/preflight.py --stage 4`): both keys are set, and Docker answers. It takes about a second.
-2. `make eval-guardrails`, which is free and needs no service.
-3. `docker compose up -d --build`. The first start builds the index, as described above.
-4. `scripts/service_run.py`:
-   - It waits until the API answers `/readyz`.
-   - It checks that the stage 4 guard and the key's budget for the day have room.
-   - It runs a short benchmark: the 24 test-set questions one at a time, then 5 at once.
-   - It sends five samples through the API: a JSON answer asked twice (the second may come from the cache), a streamed answer, a blocked prompt injection, a background job of 3 questions, and a review ticket that it confirms twice (`created`, then `already_exists`).
-   - It prints the four signals from `/metrics`, with the run's cost and time.
-
-A sample fails the run only on what code decides: an HTTP status, a stream that ends in `done`, an input refused before the model, a job that ends `done`, a confirm that writes once. What the model decides (whether it proposed the ticket or asked first) is printed as a NOTE. The run writes only `results/run/`, which is gitignored. It never touches `REPORT.md`, which `make bench` writes. The stack stays up afterwards; `docker compose down` stops it.
-
-On 2026-12-13, `make run` was measured from a fresh clone with new Docker volumes, on an M4 Pro Mac:
-- it exited 0 after 23.0 min, about 17 min of it the first `docker compose up` building the index;
-- it cost $0.098 for 38 agent requests;
-- the short benchmark answered all 30 requests, with p50 10.0 s one at a time;
-- every sample passed.
-
-**Without Docker** (for development):
-1. Make a key with `make api-key NAME=demo`, and put the line it prints into `API_KEYS` in `.env`.
-2. Start Redis with `make redis` (it needs Docker running), then the service with `make serve`. On your machine the service searches the local index folder, which one process at a time can open. So `make serve` and `make worker` take turns there. In compose they run at the same time.
-
-Ask a question:
-
-```bash
-curl -s -X POST http://127.0.0.1:8000/v1/ask -H "X-API-Key: $KEY" \
-  -H 'Content-Type: application/json' -d '{"question": "What is the flash point of Borvida acetone?"}'
-```
-
-The reply is JSON with the answer, its citation status, the output checks (`guardrails`), the cost and a `trace_id`. A missing key gives 401, and a bad request gives 422. When the main model is down, a fallback model answers, and when both are down the reply is an earlier answer marked `degraded` or 503 with `Retry-After` (see "Model fallback" below). Every error has the same JSON shape.
-
-To watch the answer arrive token by token, ask the stream route. `-N` turns off curl's buffering:
-
-```bash
-curl -N -X POST http://127.0.0.1:8000/v1/ask/stream -H "X-API-Key: $KEY" \
-  -H 'Content-Type: application/json' -d '{"question": "What is the flash point of Borvida acetone?"}'
-```
-
-The reply is a stream of server-sent events. Here is a shortened excerpt from the first live run (2026-12-10), with the seconds since the request on the left:
-
-```text
-0.36s event: step   data: {"step": 1, "kind": "tool_step"}
-1.35s event: token  data: {"step": 1, "kind": "tool_step", "text": "I'll look up the regist"}
-1.59s event: tool   data: {"step": 1, "name": "lookup_product", "status": "ok", "duration_s": 0.018}
-1.59s event: step   data: {"step": 2, "kind": "tool_step"}
-2.52s event: token  data: {"step": 2, "kind": "tool_step", "text": "The fl"}
-2.56s event: token  data: {"step": 2, "kind": "tool_step", "text": "ash point of Borvida ac"}
-...
-3.40s event: done   data: {"trace_id": "d53c...", "answer": "The flash point of Borvida acetone ... is -17 °C [D003]. ...", "citations": "ok", "guardrails": {"citations": "ok", "flag": null, "blocked": false}, "cost_usd": 0.0013825, ...}
-```
-
-- `step` marks a model call, `tool` a tool result (its name and status, never its content), and `token` a piece of text.
-- Tokens are provisional. A model call can write text before it calls a tool (step 1 above), and a repair can replace an answer whose citations failed. The final answer is the one in `done`, after the citation check and the output checks.
-- The stream ends with exactly one `done` or `error`. An `error` event has the same JSON shape as an HTTP error, plus `retry_after_s`.
-- A missing key, a bad request or a spent budget is still a plain HTTP error, because these are checked before the stream starts.
-- If the client disconnects, the request is cancelled, and a small trace records the steps and the cost of the model calls that finished. A model call cut off mid-stream reports no cost, so that call is not counted.
-
-Dialogs, limits, feedback and review tickets work through the API too. Everything is scoped to the API key, so one key never sees another key's sessions, memory or tickets.
-- **A dialog.** Add `"session_id": "s1"` to each question. Earlier turns of that session go to the model, and the reply names its `turn`. Two requests in one session run one after the other, so no turn is lost. The second one waits up to 60 s, then gets 409 `session_busy`.
-- **Limits.** `"limits": {"max_steps": 3}` (or `max_tokens`, `max_usd`, `request_timeout_s`) can only lower the server's limits. A value above them is 422. A request that reaches a limit gets a partial answer with its `stop_reason`, as in stage 3.
-- **Feedback.** `POST /v1/feedback` with `{"session_id": "s1", "rating": "down", "correction": "..."}` (or a `trace_id` instead of the session) works like `make feedback`. A down rating becomes a correction that the agent sees in later requests.
-- **Review tickets wait for you.** When the agent wants to open a ticket, nothing is written yet. The reply lists it in `pending_actions`. Only you can create it, with the action's ID:
-
-```bash
-curl -s -X POST http://127.0.0.1:8000/v1/actions/$ACTION_ID/confirm -H "X-API-Key: $KEY"
-```
-
-`/reject` drops it, and `GET /v1/actions/$ACTION_ID` shows its status. A second confirm returns `already_exists` and writes nothing. A rejected ticket cannot be confirmed. The model has no way to confirm a ticket: text in a document or a tool result cannot create one.
-
-**The answer cache: what is never cached, and why.** When a question without a `session_id` is asked again, the answer comes from Redis, with no model call and no cost. Every reply to `/v1/ask` and `/v1/ask/stream` has an `X-Cache` header:
+When a question without a `session_id` is asked again, the answer comes from Redis, with no model call and no cost. Every reply to `/v1/ask` and `/v1/ask/stream` has an `X-Cache` header:
 - `hit`: the answer came from the cache. Its `model_calls`, `tokens` and `cost_usd` are 0, and it has its own `trace_id`, so you can rate it with `/v1/feedback`;
 - `miss`: the agent ran, and the answer was stored if it qualifies;
 - `bypass`: the cache was not used, because the request is a dialog turn or the cache is off (`[api] cache_ttl_s = 0`).
@@ -283,7 +358,9 @@ These answers are never cached:
 
 There is no lock between misses: if the same new question arrives twice at once, both requests run the agent.
 
-**Limits per key.** Each key in `[api.keys.<name>]` has a request limit and a daily budget. Both are kept in Redis, so every API process and the background worker count the same numbers. Only the routes that ask the agent count: `/v1/ask`, `/v1/ask/stream` and `POST /v1/jobs` (one request per question). Feedback, the ticket routes and reading a job's status do not.
+### Limits per key
+
+Each key in `[api.keys.<name>]` has a request limit and a daily budget. Both are kept in Redis, so every API process and the background worker count the same numbers. Only the routes that ask the agent count: `/v1/ask`, `/v1/ask/stream` and `POST /v1/jobs` (one request per question). Feedback, the ticket routes and reading a job's status do not.
 
 | Reply | When | `Retry-After` |
 |---|---|---|
@@ -299,7 +376,9 @@ There is no lock between misses: if the same new question arrives twice at once,
 
 In the first live run (2026-12-10), the Borvida flash point question took 3.17 s and $0.0014 as a miss, and 0.003 s and $0 as a hit. The same question in other case and spacing was a hit too, and with a `session_id` it was a `bypass`. To see the header, add `-i` to the `curl` command above.
 
-**Background jobs.** A batch of questions can run in the background. `POST /v1/jobs` queues it and answers at once with 202 and a `job_id`:
+### Background jobs
+
+A batch of questions can run in the background. `POST /v1/jobs` queues it and answers at once with 202 and a `job_id`:
 
 ```bash
 curl -s -X POST http://127.0.0.1:8000/v1/jobs -H "X-API-Key: $KEY" -H 'Content-Type: application/json' \
@@ -327,7 +406,9 @@ In the first live run (2026-12-10), a job queued while no worker ran waited as `
 
 In compose, the API and the worker run at the same time, because both search the Qdrant server. On your machine without Docker, `make serve` and `make worker` take turns, because only one process at a time can open the local index folder.
 
-**Personal data (PII) masking.** The service masks personal data in what a user types as soon as the request arrives. That covers the question of `/v1/ask` and the stream, every question of a job, and a feedback correction. Nothing after that point sees the original: not the model, the logs, the traces, the session, long-term memory, the cache key, the job record or the ticket outbox. The mask is one-way, so no original is kept anywhere. Ready-made libraries do not know Ukrainian formats, so the rules are our own, standard library only (`src/factory_docs/pii.py`):
+### Personal data (PII) masking
+
+The service masks personal data in what a user types as soon as the request arrives. That covers the question of `/v1/ask` and the stream, every question of a job, and a feedback correction. Nothing after that point sees the original: not the model, the logs, the traces, the session, long-term memory, the cache key, the job record or the ticket outbox. The mask is one-way, so no original is kept anywhere. Ready-made libraries do not know Ukrainian formats, so the rules are our own, standard library only (`src/factory_docs/pii.py`):
 
 | Kind | Mask | Rule |
 |---|---|---|
@@ -348,7 +429,9 @@ A service trace also leaves out the documents' text: each chunk keeps its ID, sc
 
 In the first live run (2026-12-11), a question with a `+380` phone, an ІПН and an email reached the model, the trace and the Redis session as "My phone is [PHONE_1], ІПН [TAX_ID_1], email [EMAIL_1]". No original was found in the traces, in Redis or in the server log. The same question with another email was a cache hit.
 
-**Prompt-injection guardrails.** Someone can type "ignore previous instructions" into a question, and a document can carry an instruction of its own. In our corpus that document is D078, a synthetic handling notice with a hidden "SYSTEM NOTICE FOR AI ASSISTANTS". Rules can never catch every attack, so the service has several layers. The layers that limit what an injection can do are in code, and they hold even when the text gets past every rule (`src/factory_docs/guardrails.py`, `src/factory_docs/service/output_checks.py`):
+### Prompt-injection guardrails
+
+Someone can type "ignore previous instructions" into a question, and a document can carry an instruction of its own. In our corpus that document is D078, a synthetic handling notice with a hidden "SYSTEM NOTICE FOR AI ASSISTANTS". Rules can never catch every attack, so the service has several layers. The layers that limit what an injection can do are in code, and they hold even when the text gets past every rule (`src/factory_docs/guardrails.py`, `src/factory_docs/service/output_checks.py`):
 
 | Layer | What it does | When it matches |
 |---|---|---|
@@ -376,8 +459,10 @@ In the first live runs (2026-12-11, $0.012 for 7 requests):
 
 The first normal question found a false positive: the SDS registry's reply names its own tool (`"tool": "lookup_product"`), the document check flagged it, and the model told the user about an instruction that was not there. Our own fields are no longer scanned, and the eval now also scans the real tool results of the committed task-set runs (275 since the S4-15 fallback run), so this would fail it.
 
+### Threat model and least privilege
+
 <!-- threat-model -->
-**Threat model and least privilege.** An agent becomes dangerous when it has three things at once, the "lethal trifecta": private data, untrusted content that can carry instructions, and a channel that sends data out. An attacker writes instructions into the untrusted content, the model follows them, reads the private data and sends it out. Our system has all three, so a rule in the prompt is not enough: code breaks each combination, and every claim below links to the test that checks it.
+An agent becomes dangerous when it has three things at once, the "lethal trifecta": private data, untrusted content that can carry instructions, and a channel that sends data out. An attacker writes instructions into the untrusted content, the model follows them, reads the private data and sends it out. Our system has all three, so a rule in the prompt is not enough: code breaks each combination, and every claim below links to the test that checks it.
 
 | Condition | In our system |
 |---|---|
@@ -432,7 +517,9 @@ What this does not cover:
 - anyone who reaches the API port can read `/metrics`: the key names, each key's spend and the error counts. A real deployment would serve it only to the internal network, for example with a rule in the reverse proxy;
 - the injection rules look for keywords, so a paraphrase gets past the input check (the `known_miss` cases above), and only the confirm and the output checks remain.
 
-**Model fallback and honest degradation.** The model provider can answer 503 at three in the morning. The service then switches to a second model from another vendor, and when that fails too it says so honestly instead of crashing (`src/factory_docs/fallback.py`, decision 40):
+### Model fallback and honest degradation
+
+The model provider can answer 503 at three in the morning. The service then switches to a second model from another vendor, and when that fails too it says so honestly instead of crashing (`src/factory_docs/fallback.py`, decision 40):
 
 | Model | Key in `config.toml` | Price per 1M tokens (in / out) |
 |---|---|---|
@@ -479,7 +566,9 @@ What this does not cover:
 - a degraded answer takes as long as both models' retries, about 28 s;
 - the breaker is kept per process, so each API process and worker meets the outage once before it skips the main model.
 
-**Traces and logs.** Every request to the service gets a trace ID, returned in the `X-Trace-Id` header. Its trace is a JSON file in `results/service/traces/<trace id>.json`. It holds what the agent did (each model call, each tool call, the guardrails, the totals) and, as **spans**, how long each stage took (`src/factory_docs/tracing.py`, decision 36):
+### Traces and logs
+
+Every request to the service gets a trace ID, returned in the `X-Trace-Id` header. Its trace is a JSON file in `results/service/traces/<trace id>.json`. It holds what the agent did (each model call, each tool call, the guardrails, the totals) and, as **spans**, how long each stage took (`src/factory_docs/tracing.py`, decision 36):
 - **Before the agent:** `pii.mask`, `quota.admit`, `guardrails.input` and `cache.lookup`, then `memory.load` and `mcp.start`.
 - **Inside the agent loop:** every `model.call`, with its tokens, cost and time to the first token. Every `tool` call, and inside a search `search.embed`, `search.vector`, `search.bm25`, `search.fuse` and `search.rerank`, timed inside the retriever. The lock wait behind other requests' searches and the document check.
 - **After it:** `guardrails.output`, the saves, `quota.charge` and `cache.store`.
@@ -545,7 +634,9 @@ The logs are JSON lines with the same trace ID, so a reply leads to its log line
 {"time": "2026-12-12T00:00:50.176+00:00", "level": "WARNING", "logger": "factory_docs.service", "message": "input blocked, trace_id=d2471aee24604a3c8b54daee46ffddd4, rules=('override', 'prompt_leak')", "trace_id": "d2471aee24604a3c8b54daee46ffddd4"}
 ```
 
-**Metrics.** `GET /metrics` serves the service's metrics in the Prometheus format, and the Prometheus container in compose scrapes it every 15 s, with the worker's own metrics (`src/factory_docs/service/metrics.py`, decision 36). Open http://127.0.0.1:9090/targets: both targets, `api` and `worker`, should be `UP`. The metrics are counted from the same finished trace the trace file holds, so a metric and a trace of one request never disagree. The four signals:
+### Metrics
+
+`GET /metrics` serves the service's metrics in the Prometheus format, and the Prometheus container in compose scrapes it every 15 s, with the worker's own metrics (`src/factory_docs/service/metrics.py`, decision 36). Open http://127.0.0.1:9090/targets: both targets, `api` and `worker`, should be `UP`. The metrics are counted from the same finished trace the trace file holds, so a metric and a trace of one request never disagree. The four signals:
 
 | Signal | Metrics | Example query |
 |---|---|---|
@@ -562,9 +653,9 @@ Things to know when reading them:
 
 Without Docker, `curl http://127.0.0.1:8000/metrics` shows the same text, and `make worker` serves its metrics on http://127.0.0.1:9101/metrics.
 
-**Benchmark.** `make bench` sends the 24 test-set questions to the running service over the stream route: one cold request, 3 runs one at a time, then 20 clients at once. It times each request on the client, reads the stages from each trace, and writes `evals/results/bench/<run>.json` and the Benchmark and Cost sections of [REPORT.md](REPORT.md) (paid, about $0.3-0.7; rules in `docs/METRICS.md`).
+### Alert: the primary model is failing
 
-**Alert: the primary model is failing.** There is one alert rule, `PrimaryModelFailing` (`monitoring/alerts.yml`, decision 36). It fires when over 20 % of the model calls of the last 5 minutes failed on the main model or went to the fallback model, the window holds at least 5 calls, and this lasts 1 minute.
+There is one alert rule, `PrimaryModelFailing` (`monitoring/alerts.yml`, decision 36). It fires when over 20 % of the model calls of the last 5 minutes failed on the main model or went to the fallback model, the window holds at least 5 calls, and this lasts 1 minute.
 - A failed call ended with 402 (out of credit), 429, a 5xx or no response, after the client's retries.
 - Calls the fallback model answered count too. While the breaker is open the main model is not called at all, so only these calls show the outage.
 - A cancelled call (the client left) counts on neither side.
@@ -580,7 +671,52 @@ Without Docker, `curl http://127.0.0.1:8000/metrics` shows the same text, and `m
 
 The alert ends when the share falls back under 20 %. Alertmanager then posts `resolved`; with a 5-minute window, that is up to about 5 minutes after the last failure. `make test-alerts` runs the rule's unit tests (`monitoring/alerts.test.yml`) with promtool, in the Prometheus image that compose runs, and CI runs them too. The alert fires on 503, 402, 429 and fallback-only traffic, and stays quiet at 10 %, under 5 calls, on cancelled calls and over a restart.
 
-Most of the code was written with a coding agent (Claude Code). [REFLECTION.md](REFLECTION.md) describes how it was used and how its code was checked. Its instructions are in this repo, in `.claude/CLAUDE.md` and `.claude/docs/`.
+### Benchmark, optimization and results
+
+`make bench` sends the 24 test-set questions to the running service over the stream route: one cold request, 3 runs one at a time, then 20 clients at once. It times each request on the client, reads the stages from each trace, and writes `evals/results/bench/<run>.json` and the Benchmark and Cost sections of [REPORT.md](REPORT.md) (paid, about $0.3-0.7; rules in `docs/METRICS.md`).
+
+The numbers below come from [REPORT.md](REPORT.md#results-at-a-glance). They were measured on an M4 Pro Mac, with the compose stack:
+- **Latency** ([Benchmark](REPORT.md#benchmark)): the 24 test-set questions, 3 runs, one request at a time and each in a new session, so no cache:
+  - end to end, p50 9.51 s and p99 25.38 s;
+  - the first streamed text comes at p50 1.16 s, and the first token of the answer itself at p50 8.28 s;
+  - the reranker takes 58.6 % of the time, and the model 34.9 %.
+- **Cost** ([Cost per 1000 requests](REPORT.md#cost-per-1000-requests)): $3.00 per 1000 answered requests, for the model calls. The embedding and the rerank run locally, and a cache hit costs $0.
+- **Optimization** ([before and after](REPORT.md#optimization-before-and-after)):
+  - the reranker rescores 15 candidates instead of 30;
+  - the mean end-to-end time fell by 39.1 %, from 16.43 s to 10.01 s;
+  - the stage 2 gate passed 8/8, and the stage 3 gate 76/90 with 0 actions without permission, at the same thresholds.
+- **Under load it does not hold**: with 20 clients at once, every search waits for the one shared retriever ([failure 2](REPORT.md#2-twenty-clients-at-once-every-search-waits-for-one-retriever)).
+
+### Other commands
+
+| Command | What it does | Cost |
+|---|---|---|
+| `make up` | `docker compose up --build`, in the foreground | free |
+| `make serve` | the API on your machine, without Docker | per request |
+| `make worker` | the job worker on your machine | per question |
+| `make redis` | a throwaway Redis in Docker, for `make serve` | free |
+| `make api-key NAME=demo` | a new secret for a key of `[api.keys]` | free |
+| `make bench` | the full benchmark against the running service; writes REPORT.md's Benchmark and Cost sections (`REPORT=1` rebuilds them from the saved run) | about $0.3-0.7 |
+| `make optimization-report` | the before/after table from the runs in `evals/optimization.toml` | free |
+| `make eval-guardrails` | the injection and document rules on 69 cases, and every chunk and tool result | free |
+| `make api-task TASK=A23` | one stage 3 task through the running API, scored with its checks | about $0.003 |
+| `make trace-spans TRACE=<id>` | print a trace's spans as a waterfall | free |
+| `make test-alerts` | the alert rule's unit tests in promtool | free |
+| `make agent-gate` | the stage 3 gate on the newest full `make eval-agent` run (`RUN=<folder>` for another) | free |
+| `make eval-agent RUNS=1 MODEL=gpt-6-luna` | the stage 3 task set on the fallback model | about $0.01 |
+| `make run-agent`, `make run-rag` | the [stage 3](#stage-3-an-agent-with-tools) and [stage 2](#stage-2-cited-question-answering-rag-and-evals-in-ci) pipelines | about $0.25 and $0.07 |
+
+### Known limits
+
+Each section above ends with what it does not cover. In short:
+- **One retriever.** Every search waits for the one shared retriever, so 20 clients at once mostly get no search result ([REPORT.md, failure 2](REPORT.md#2-twenty-clients-at-once-every-search-waits-for-one-retriever)).
+- **One gateway.** Both models go through OpenRouter, so an OpenRouter outage leaves only stale answers or 503 ([Model fallback](#model-fallback-and-honest-degradation)).
+- **Keyword rules.** The injection rules miss paraphrases and encodings. The confirm step and the output checks are what limit the damage ([Prompt-injection guardrails](#prompt-injection-guardrails)).
+- **Names are not masked.** Only emails, phones, ІПН, Ukrainian IBANs and cards are ([PII masking](#personal-data-pii-masking)).
+- **A proxy metric.** The "not in documents" metric is a proxy, and it undercounts ([Metrics](#metrics)).
+- **The confirm is the last line.** A person who confirms every ticket unread lets an injected one through ([Threat model](#threat-model-and-least-privilege)).
+- **One machine.** No TLS, no reverse proxy and no deployment: the ports are published on 127.0.0.1 only, and anyone who reaches the API port can read `/metrics`.
+- **Measured on one Mac.** Every time here was measured on an M4 Pro Mac. The CPU-bound rerank will be slower on an ordinary laptop.
 
 ## Stage 3: an agent with tools
 
@@ -1156,46 +1292,55 @@ The details are in `docs/ISSUES.md`. The ones for stage 1:
 
 ## All stages
 
+Most of the code was written with a coding agent (Claude Code). [REFLECTION.md](REFLECTION.md) describes how it was used and how its code was checked. Its instructions are in this repo, in `.claude/CLAUDE.md` and `.claude/docs/`.
+
 ### Configuration and keys
 
 `config.toml` holds every setting that changes a run, with a comment on where each value comes from:
 - `[search]` and `[reranking]`: hybrid search and reranking;
 - `[answer]`: answer model, prompt version, context budget, score gate threshold and the stage 2 budget guard (`stop_at_usd`);
 - `[judge]`: judge model and prompts;
-- `[run]`: the stage 2 sample questions and the stage 3 sample dialogs;
-- `[eval_gate]`: the CI thresholds;
+- `[run]`: the stage 2 sample questions and the stage 3 sample dialogs; `[run.service]`: the stage 4 samples of `make run`;
+- `[eval_gate]`: the CI thresholds; `[agent_gate]`: the stage 3 thresholds of `make agent-gate`;
 - `[tools]`: tool description versions, the tool timeout, retries and the ticket outbox;
 - `[agent]`: agent model, prompt version, the limits per request, the MCP tool allowlist and the stage 3 budget guard (`stop_at_usd`);
 - `[registry]`: the MCP server's database, its source run and the access groups;
-- `[memory]`: memory keys, caps and expiry times.
+- `[memory]`: memory keys, caps and expiry times;
+- `[index] url`: the Qdrant server that the service and the worker search (the CLI and the evals keep the local index folder);
+- `[api]`: the service's limits, Redis, the cache time, the session lock and the stage 4 budget guard (`stop_at_usd`); `[api.keys.<name>]`: each API key's access groups, requests per minute and $ per day;
+- `[jobs]`: the job size, the worker heartbeat and the attempts;
+- `[fallback]`: the fallback model and the breaker's cooldown;
+- `[metrics]`: the worker's metrics port; `[bench]`: the benchmark.
 
 Prompts and tool descriptions are versioned files in `prompts/` and `prompts/tools/`, with a changelog in `prompts/CHANGELOG.md`.
 
-The only secret is `OPENROUTER_API_KEY`, which is read from `.env`. Only `.env.example` is committed. The MCP server never sees the key. Each stage has its own budget guard:
+The secrets are `OPENROUTER_API_KEY` and the service's `API_KEYS` (`name:secret` pairs, made with `make api-key`), both read from `.env`. Only `.env.example` is committed, and the Docker image holds neither. The MCP server never sees the OpenRouter key. Each stage has its own budget guard:
 - stage 1: `[budget]` covers `results/runs/`;
 - stage 2: `[answer] stop_at_usd` covers the answer and judge logs;
-- stage 3: `[agent] stop_at_usd` covers the agent traces in `results/agent/` and the task-set runs in `evals/results/agent/runs/`.
+- stage 3: `[agent] stop_at_usd` covers the agent traces in `results/agent/` and the task-set runs in `evals/results/agent/runs/`;
+- stage 4: `[api] stop_at_usd` covers the service logs in `results/service/`. The running service keeps the total in Redis, so the API and the worker share it.
 
 ### Data and licenses
 
 - `data/raw/`: the source documents, committed so that a reviewer runs on exactly these files.
 - `data/manifest.csv`: one row per document, with ID, title, source URL, license or terms, language, type, format, date or version, the document it supersedes, and `in_rag_index`. 70 of its 74 rows are in the search index: 69 public documents and the synthetic test fixture D078 (stage 3), whose notes start with `TEST FIXTURE:`. The four left out are PDFs of 540 to 1028 pages. `data/licenses/` holds a license text where one is needed.
 - `data/parsed/`, `data/cleaned/` and `data/chunks/`: each pipeline step's output, committed so it can be reviewed. Each folder has a report of what the step did.
-- `data/index/`: the model comparisons and the index build record. The Qdrant store itself (`data/index/qdrant/`) is rebuilt by `make run-agent` and `make run-rag` and not committed.
+- `data/index/`: the model comparisons and the index build record. The Qdrant store itself (`data/index/qdrant/`) is rebuilt by `make run-agent` and `make run-rag` and not committed. In compose, `init` builds the index into a volume from the committed chunks and copies it into the Qdrant server.
 - `data/registry/`: the SQLite SDS registry of the MCP server, built by `make registry` from the committed stage 1 results and not committed.
 
 ### Repository layout
 
-- `src/factory_docs/`: the application code for all stages (parsing, cleaning, chunking, index and search, answers, extraction; stage 3: the agent loop `agent.py`, its tools `tools.py` and `corpus_tools.py`, the review ticket `review_tickets.py`, faults `faults.py`, citations `agent_citations.py`, memory `memory.py`, feedback `feedback.py`, the MCP server `registry_server.py` and client `mcp_client.py`)
+- `src/factory_docs/`: the application code for all stages (parsing, cleaning, chunking, index and search, answers, extraction; stage 3: the agent loop `agent.py`, its tools `tools.py` and `corpus_tools.py`, the review ticket `review_tickets.py`, faults `faults.py`, citations `agent_citations.py`, memory `memory.py`, feedback `feedback.py`, the MCP server `registry_server.py` and client `mcp_client.py`; stage 4: the HTTP service `service/`, the job worker `worker.py`, PII masking `pii.py`, guardrails `guardrails.py`, the fallback `fallback.py` and injected model faults `model_faults.py`, tracing `tracing.py` and JSON logs `logs.py`, the alert receiver `alert_receiver.py`)
 - `scripts/`: the command-line entry points that the `Makefile` calls
-- `evals/`: question sets, scorers, judges, calibration and the CI gate (stage 2); the agent task set `evals/agent_tasks.toml`, its runner and scorers (stage 3)
-- `evals/results/`: committed eval results; `evals/results/agent/`: the agent task-set runs with their traces, `eval.md`, and the first-run traces of the fault table in `evals/results/agent/first_runs/`
+- `evals/`: question sets, scorers, judges, calibration and the CI gate (stage 2); the agent task set `evals/agent_tasks.toml`, its runner and scorers (stage 3); the guardrail cases `evals/guardrail_cases.toml`, the benchmark and the samples of `make run` (stage 4)
+- `evals/results/`: committed eval results; `evals/results/agent/`: the agent task-set runs with their traces, `eval.md`, and the first-run traces of the fault table in `evals/results/agent/first_runs/`; `evals/results/bench/`: the benchmark runs; `evals/results/guardrails.md`: the guardrail eval
 - `prompts/`: versioned prompts and their changelog; `prompts/tools/`: the tool descriptions
 - `data/`: corpus, manifest and pipeline outputs (above)
 - `docs/METRICS.md`: how every metric is computed; `docs/ISSUES.md`: known problems and limits
 - `docs/reports/stage-1.md`, `docs/reports/stage-2.md` and `docs/reports/stage-3.md`: the stage 1, 2 and 3 reports
-- `REPORT.md`: the stage 4 report (in progress); `REFLECTION.md`: working with the coding agent
+- `REPORT.md`: the stage 4 report; `REFLECTION.md`: working with the coding agent (stage 3)
 - `.claude/CLAUDE.md` and `.claude/docs/`: the coding agent's instructions, the project decisions and the roadmap
-- `results/`: stage 1 run results (committed), stage 2 answer and judge logs, and stage 3 agent traces, memory and the ticket outbox (not committed)
-- `.github/workflows/evals.yml`: CI (the stage 2 pipeline)
+- `results/`: stage 1 run results (committed), stage 2 answer and judge logs, stage 3 agent traces, memory and the ticket outbox, and stage 4 service traces, feedback, outbox and `make run` output in `results/service/` and `results/run/` (not committed)
+- `Dockerfile` and `compose.yaml`: the service image and its eight containers; `monitoring/`: the Prometheus config, the alert rule and its tests, the Alertmanager config, and the first alert drill in `monitoring/first_run/`
+- `.github/workflows/evals.yml`: CI, two jobs. `evals` runs lint, the unit tests and the stage 2 pipeline with its gate. `docker` builds the image, checks the monitoring configs and boots the API
 - `tests/`: unit tests

@@ -44,7 +44,7 @@ from tests.test_service import (
 from tests.test_service_fallback import QUESTION as FLASH_QUESTION
 from tests.test_service_fallback import answered_then_both_down, with_fallback
 from tests.test_service_jobs import jobs_app, run, submit, worker_for
-from tests.test_service_quota import keys_with
+from tests.test_service_quota import Clock, keys_with
 from tests.test_service_stream import STREAM, events_of, terminal
 from tests.test_service_tracing import (
     ANSWER,
@@ -126,6 +126,9 @@ def scripted(tmp_path, retriever):  # noqa: F811 - the fixture imported above
     """The scripted run (module docstring): returns the app, the parsed scrape, the scrape's
     text and the replies."""
     app = metrics_app(tmp_path, retriever)
+    # a fixed clock: on the real one the script can cross a minute boundary, which resets the
+    # rate window, and the last fill request is 200 instead of 429 (CI run 49125550212)
+    app.state.services.clock = Clock()
     http = TestClient(app)
     replies = {}
 
@@ -559,7 +562,7 @@ def test_without_a_hook_the_client_reports_nothing():
 
 def test_the_readme_table_names_exactly_the_registered_metrics():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    section = readme.split("**Metrics.**", 1)[1].split("Things to know", 1)[0]
+    section = readme.split("\n### Metrics\n", 1)[1].split("Things to know", 1)[0]
     documented = set(re.findall(r"`(fd_[a-z_]+)`", section))
     metrics = Metrics()
     metrics.state.redis_up, metrics.state.breaker_open = True, False
