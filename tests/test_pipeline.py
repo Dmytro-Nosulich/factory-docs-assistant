@@ -1,5 +1,5 @@
-"""The one-command runs: preflight checks, samples and make recipes of `make run-rag` (S2-15)
-and `make run-agent` (S3-15), and the stage 4 `make run` placeholder (S4-01)."""
+"""The one-command runs: preflight checks, samples and make recipes of `make run-rag` (S2-15),
+`make run-agent` (S3-15) and the stage 4 `make run` (S4-22)."""
 
 import re
 import subprocess
@@ -16,7 +16,9 @@ from factory_docs.pipeline import (
     preflight_problems,
     sample_questions,
     sample_tasks,
+    service_preflight_problems,
 )
+from factory_docs.service.auth import PLACEHOLDER
 
 
 def test_preflight_passes_with_a_key_and_budget_left():
@@ -120,7 +122,13 @@ def test_unknown_agent_sample_is_rejected():
 @pytest.mark.parametrize("samples", [[], ["A01", "A01"]])
 def test_agent_samples_must_be_given_and_distinct(samples):
     with pytest.raises(ValidationError, match="agent_samples"):
-        RunSettings.model_validate({"sample_questions": ["V01"], "agent_samples": samples})
+        RunSettings.model_validate(
+            {
+                "sample_questions": ["V01"],
+                "agent_samples": samples,
+                "service": load_config().run.service.model_dump(),
+            }
+        )
 
 
 def test_make_run_agent_runs_every_stage_3_step_in_order():
@@ -152,8 +160,58 @@ def test_make_run_agent_passes_runs_to_the_task_set_eval():
     assert re.search(r"scripts/eval_agent\.py\s+--runs 1\b", out)
 
 
-def test_make_run_is_a_stage_4_placeholder_until_s4_22():
+def test_make_run_runs_every_stage_4_step_in_order():
     out = make_steps("run")
-    assert "make run is the stage 4 service pipeline" in out
-    assert "exit 1" in out
-    assert "uv run" not in out  # no step of an earlier stage runs
+    steps = [
+        "scripts/preflight.py --stage 4",
+        "scripts/eval_guardrails.py",  # free, before the slow build
+        "docker compose up -d --build",
+        "scripts/service_run.py",
+    ]
+    positions = [out.index(step) for step in steps]
+    assert positions == sorted(positions)
+    # no earlier stage's paid step runs
+    for earlier in ("eval_agent.py", "eval_answers.py", "run_extraction", "bench.py"):
+        assert earlier not in out
+    assert "--url http://x:1" in make_steps("run", "API_URL=http://x:1")
+
+
+SECRET = "s" * 32
+
+
+@pytest.mark.parametrize(
+    "env, problem",
+    [
+        ({KEY: "k"}, "no `demo` key"),  # no API_KEYS at all
+        ({KEY: "k", "API_KEYS": f"demo:{PLACEHOLDER}"}, "placeholder"),
+        ({KEY: "k", "API_KEYS": f"ehs-demo:{SECRET}"}, "no `demo` key"),
+        ({KEY: "k", "API_KEYS": f"nobody:{SECRET}"}, "no [api.keys.nobody] table"),
+        ({KEY: "k", "API_KEYS": "demo:short"}, "shorter than"),
+    ],
+)
+def test_service_preflight_needs_the_run_key_in_api_keys(env, problem):
+    [found] = service_preflight_problems(load_config(), env)
+    assert problem in found
+    assert SECRET not in found and PLACEHOLDER not in found.replace("placeholder", "")
+
+
+def test_service_preflight_passes_with_both_keys_and_names_a_missing_openrouter_key():
+    config = load_config()
+    assert config.run.service.key == "demo"
+    env = {KEY: "sk-test", "API_KEYS": f"demo:{SECRET},bench:{'b' * 32}"}
+    assert service_preflight_problems(config, env) == []
+    [problem] = service_preflight_problems(config, env | {KEY: ""})
+    assert "OPENROUTER_API_KEY is not set" in problem
+    assert len(service_preflight_problems(config, {})) == 2
+
+
+def test_the_run_key_and_the_job_must_fit_the_config():
+    config = load_config()
+    data = config.model_dump()
+    data["run"]["service"]["key"] = "nobody"
+    with pytest.raises(ValidationError, match=r"\[run.service\] key 'nobody'"):
+        type(config).model_validate(data)
+    data["run"]["service"]["key"] = "demo"
+    data["run"]["service"]["job"] = ["T01"] * (config.jobs.max_questions + 1)
+    with pytest.raises(ValidationError, match="max_questions"):
+        type(config).model_validate(data)

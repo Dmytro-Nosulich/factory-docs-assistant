@@ -11,9 +11,9 @@ The project is built in stages over an AI engineering course. Each stage is one 
 | 1. Structured extraction | Safety data sheets to validated JSON; cloud vs local model, prompt versions and sampling compared | `make run-extraction` | [docs/reports/stage-1.md](docs/reports/stage-1.md) | Submitted 2026-10-28; the exact submitted state is the tag [`stage-1-submitted`](https://github.com/Dmytro-Nosulich/factory-docs-assistant/tree/stage-1-submitted) |
 | 2. Cited question answering (RAG) and evals in CI | Search over 69 documents, answers with a citation for every claim, "not in the documents" when they do not answer, evals that fail CI below a threshold | `make run-rag` | [docs/reports/stage-2.md](docs/reports/stage-2.md) | Submitted 2026-11-25; the exact submitted state is the tag [`stage-2-submitted`](https://github.com/Dmytro-Nosulich/factory-docs-assistant/tree/stage-2-submitted) |
 | 3. Agent with tools | An agent that decides when to search the documents, calls our own MCP server and a review-ticket tool, stays within limits, handles tool faults, and has memory and user feedback; a 30-task set with deterministic checks | `make run-agent` | [docs/reports/stage-3.md](docs/reports/stage-3.md) | Submitted 2026-12-01; the exact submitted state is the tag [`stage-3-submitted`](https://github.com/Dmytro-Nosulich/factory-docs-assistant/tree/stage-3-submitted) |
-| 4. Hardened production service | The agent as an API service with streaming, background jobs, guardrails, monitoring, failover and cost tracking | `make run` (from S4-22) | [REPORT.md](REPORT.md) | In progress |
+| 4. Hardened production service | The agent as an API service with streaming, background jobs, guardrails, monitoring, failover and cost tracking | `make run` | [REPORT.md](REPORT.md) | In progress |
 
-Each stage builds on the one before. The stage 3 agent uses the stage 2 search as a tool, and its MCP server serves the stage 1 extractions. Stage 4 (a production-style service) is in progress: plain `make run` and `REPORT.md` are reserved for it, and this README is rewritten when it is done. The parts below are separate: [Stage 3](#stage-3-an-agent-with-tools), [Stage 2](#stage-2-cited-question-answering-rag-and-evals-in-ci) and [Stage 1](#stage-1-structured-extraction). [All stages](#all-stages) covers configuration, data and the repository layout they share.
+Each stage builds on the one before. The stage 3 agent uses the stage 2 search as a tool, and its MCP server serves the stage 1 extractions. Stage 4 (a production-style service) is in progress: plain `make run` runs it, `REPORT.md` is its report, and this README is rewritten when it is done. The parts below are separate: [Stage 3](#stage-3-an-agent-with-tools), [Stage 2](#stage-2-cited-question-answering-rag-and-evals-in-ci) and [Stage 1](#stage-1-structured-extraction). [All stages](#all-stages) covers configuration, data and the repository layout they share.
 
 **Stage 4 so far.** The agent can already run as an HTTP service. The full API documentation comes when stage 4 is done.
 
@@ -182,6 +182,25 @@ What each layer may not do, in the service:
 | `alert-receiver` | A small local webhook that writes one JSON line per alert to its log. It gets no keys. |
 
 The first start takes longer: `init` embeds every chunk on the CPU and downloads two models (about 1.8 GB) into a volume. On an M4 Pro Mac (Docker Desktop, 2026-12-11) the first `docker compose up` took 18 min, almost all of it embedding the 4223 chunks of the two collections (9 and 7.5 min). Later starts reuse the volumes and are ready in about 20 s. The image is 716 MB (170 MB compressed). It runs as a non-root user and holds no secrets: `.env` stays on your machine and goes only to `api` and `worker`, when they start. Only port 8000 (the API), port 9090 (the Prometheus UI) and port 9093 (the Alertmanager UI) are published, and only on 127.0.0.1.
+
+**One command: `make run`.** It needs Docker, [uv](https://docs.astral.sh/uv/) and a `.env` with `OPENROUTER_API_KEY` and a `demo` entry in `API_KEYS` (step 2 above, or `make api-key NAME=demo`). It runs these steps in order and stops at the first that fails:
+1. A preflight check (`scripts/preflight.py --stage 4`): both keys are set, and Docker answers. It takes about a second.
+2. `make eval-guardrails`, which is free and needs no service.
+3. `docker compose up -d --build`. The first start builds the index, as described above.
+4. `scripts/service_run.py`:
+   - It waits until the API answers `/readyz`.
+   - It checks that the stage 4 guard and the key's budget for the day have room.
+   - It runs a short benchmark: the 24 test-set questions one at a time, then 5 at once.
+   - It sends five samples through the API: a JSON answer asked twice (the second may come from the cache), a streamed answer, a blocked prompt injection, a background job of 3 questions, and a review ticket that it confirms twice (`created`, then `already_exists`).
+   - It prints the four signals from `/metrics`, with the run's cost and time.
+
+A sample fails the run only on what code decides: an HTTP status, a stream that ends in `done`, an input refused before the model, a job that ends `done`, a confirm that writes once. What the model decides (whether it proposed the ticket or asked first) is printed as a NOTE. The run writes only `results/run/`, which is gitignored. It never touches `REPORT.md`, which `make bench` writes. The stack stays up afterwards; `docker compose down` stops it.
+
+On 2026-12-13, `make run` was measured from a fresh clone with new Docker volumes, on an M4 Pro Mac:
+- it exited 0 after 23.0 min, about 17 min of it the first `docker compose up` building the index;
+- it cost $0.098 for 38 agent requests;
+- the short benchmark answered all 30 requests, with p50 10.0 s one at a time;
+- every sample passed.
 
 **Without Docker** (for development):
 1. Make a key with `make api-key NAME=demo`, and put the line it prints into `API_KEYS` in `.env`.

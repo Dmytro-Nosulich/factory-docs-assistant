@@ -834,7 +834,56 @@ Decisions 31-43 are in `docs/PROJECT.md`. The user chose 32, 34, 35, 36 and 37 o
   - Done when: both gates are green with the same thresholds, and the table comes from the scripts. If the gain is under 30 %, REPORT.md says so.
 
 ## Phase I: Run, report and submission
-- [ ] **S4-22 One-command run** (Claude).
+- [x] **S4-22 One-command run** (Claude). DONE 2026-12-13.
+  - User's choices (2026-12-13):
+    - the `demo` key, which `.env.example` already asks for (`[run.service] key`);
+    - a short benchmark: 1 run of the 24 test-set questions, then 5 at once;
+    - model behaviour is printed as a NOTE and never fails the run. Contracts that code decides do fail it.
+  - `make run`:
+    1. `scripts/preflight.py --stage 4` checks:
+       - `OPENROUTER_API_KEY`;
+       - a valid `demo` entry in `API_KEYS` (`pipeline.service_preflight_problems`);
+       - that `docker info` answers.
+    2. `make eval-guardrails`. It moved ahead of the build because it is free and needs no service.
+    3. `docker compose up -d --build`.
+    4. `scripts/service_run.py`:
+       - waits for `/readyz` and `docker compose ps`; a failed `init` prints its log;
+       - checks the stage 4 guard and the key's room for the day on `/metrics`;
+       - runs the short benchmark;
+       - sends the samples;
+       - prints the four signals (counter changes over the run) with the cost (the guard total after minus before) and the time;
+       - writes `results/run/` (gitignored). The stack stays up.
+  - Code:
+    - `evals/service_run.py`: the samples (JSON twice, stream, attack, job, ticket confirmed twice), the stack status and the metrics summary;
+    - `evals/bench_run.py`: the benchmark steps moved out of `scripts/bench.py`, so `make bench` and `make run` share them. A run can go to another folder, and `make run` writes it to `results/run/bench/`, never into REPORT.md;
+    - `[run.service]` in `config.toml`: the samples are existing labelled items (T01, T04, I02, T02/T03/T05, A18), so there are no new labels;
+    - a README paragraph.
+  - When a sample meets an earlier run's state (a cache hit, a ticket already confirmed: `already_exists` from the trace), it says so and passes.
+  - Tests:
+    - `tests/test_service_run.py` (25): every sample against the real app over ASGI, with a worker in the same loop for the job; failures through `httpx.MockTransport`; the compose status, the daily room and the summary counted by hand;
+    - 4 preflight tests and the `make -n run` order in `test_pipeline.py`;
+    - 1 bench test that another folder leaves the committed runs and REPORT.md alone.
+  - Deliberate breaks: the stream's `done` check and the attack's `input_blocked` check, each forced to pass. Each failed its test.
+  - `make test` (2754) and `make lint` pass. `make bench REPORT=1` and `make optimization-report` leave REPORT.md byte-identical.
+  - First live run, from a fresh clone (the working tree on 1bac432 in the scratchpad, as compose project `s422-clean` with new volumes, so the index was built from scratch; `.env` copied):
+    - the user asked Claude to add the `demo` key to `.env`; Claude appended it without printing the secret;
+    - `time make run` exited 0 in 23.0 min:
+      - about 17 min `docker compose up` (`init` embedding the chunks on the CPU);
+      - 5.6 min for the service part (the stack was ready 5 s after compose returned);
+    - cost $0.0982 (the guard total, from $0.00), 38 agent requests;
+    - benchmark run `20261213T172226Z` (in the clone, not kept), all 30 answered:
+      - cold e2e 8.63 s;
+      - sequential e2e p50 10.02 s, p99 20.43 s; TTFT p50 1.13 s;
+      - 5 at once: p50 22.38 s, p99 30.30 s;
+      - $2.75 per 1000 requests;
+    - every sample passed with no NOTE:
+      - the JSON answer was a miss then a hit;
+      - the stream gave its first token at 1.32 s and `done` at 10.32 s (its citations were `failed`, which is reported);
+      - the attack hit rule `override` with 0 model calls;
+      - the job finished 3/3 in 26 s;
+      - the ticket was pending, then `created`, then `already_exists`;
+    - metrics: 70 primary model calls, all ok; no fallback, no API error; 1 input block;
+    - the clone's tree had no other changes. Its stack and volumes were removed afterwards (`docker compose down -v`).
   - Work: `make run` runs, in order:
     - preflight (key, stage 4 guard);
     - `docker compose up -d --build`;

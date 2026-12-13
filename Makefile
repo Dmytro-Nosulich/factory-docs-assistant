@@ -1,10 +1,20 @@
 .PHONY: run up load-index serve worker redis bench optimization-report trace-spans test-alerts alert-receiver api-key eval-guardrails api-task run-agent run-rag model-info tool-smoke tool agent memory feedback registry mcp-server mcp-call samples cost eval judge eval-gate answer-errors report-summary calibration-answers calibrate-judge run-extraction repair texts parse clean-corpus ingest compare-embeddings compare-rerankers index search ask retrieval-gold-check dev-questions-check test-set-check agent-tasks-check eval-agent agent-gate agent-errors agent-samples eval-retrieval eval-refusal section-labels golden-check extract-one metrics comparison errors test lint format
 
-# Stage 4 one-command run: the service pipeline, added in S4-22. Until then it only points to the
-# earlier stages' runs (S4-01).
+# Stage 4 one-command run (S4-22): checks .env (the OpenRouter key and the `demo` key of
+# API_KEYS, [run.service] key) and that Docker answers, runs the guardrail eval (free), starts the
+# whole stack with `docker compose up -d --build`, then scripts/service_run.py waits for the API,
+# checks the stage 4 guard and the key's day, runs a short benchmark (24 questions one at a time,
+# then 5 at once), sends the samples (JSON, stream, a blocked attack, a job, a deferred ticket that
+# it confirms) and prints the four signals from /metrics with the run's cost and time. Paid, about
+# $0.10 and 10 min once the image and the index exist; the first start builds the index in the
+# container (about 20 min; `docker compose logs -f init` shows it). Writes results/run/ only
+# (gitignored), never REPORT.md. The stack stays up: `docker compose down` stops it.
+# Stage 3: make run-agent. Stage 2: make run-rag. Stage 1: make run-extraction
 run:
-	@echo "make run is the stage 4 service pipeline (added in S4-22). Stage 3: make run-agent. Stage 2: make run-rag. Stage 1: make run-extraction." >&2
-	@exit 1
+	uv run python scripts/preflight.py --stage 4
+	$(MAKE) eval-guardrails
+	docker compose up -d --build
+	PYTHONPATH=. uv run python scripts/service_run.py $(if $(API_URL),--url $(API_URL))
 
 # The whole stage 4 service in Docker (S4-11): init (index when stale, registry, index copied
 # into Qdrant), qdrant, redis, api on http://127.0.0.1:8000 and worker. Needs OPENROUTER_API_KEY

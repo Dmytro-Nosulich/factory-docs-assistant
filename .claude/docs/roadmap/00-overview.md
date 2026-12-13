@@ -215,7 +215,18 @@ S4-21 (optimization by 30 %) done 2026-12-13:
 - The 20-at-once phase did not improve (p50 67 → 95 s; the one shared retriever is the limit). REPORT.md says so.
 - Live runs: $0.55. `make test` (2720) and `make lint` pass.
 
-Next: S4-22 (one-command run).
+S4-22 (one-command run) done 2026-12-13:
+- `make run` is the stage 4 pipeline:
+  - the preflight (keys, a `demo` entry in `API_KEYS`, Docker);
+  - `make eval-guardrails`;
+  - `docker compose up -d --build`;
+  - `scripts/service_run.py`: the wait, the budget room, a short benchmark (24 questions, then 5 at once), five samples (JSON twice, stream, blocked attack, job, ticket confirmed twice), and the four signals with the run's cost and time.
+- User's choices: the `demo` key, the short benchmark, and model behaviour as a NOTE only.
+- The benchmark steps moved into `evals/bench_run.py`, shared with `make bench`. `make run` writes only `results/run/` (gitignored).
+- `make test` (2754) and `make lint` pass.
+- From a fresh clone (new volumes) it exited 0 in 23.0 min (about 17 min of it the index build in compose) for $0.098, and every sample passed.
+
+Next: S4-23 (REPORT.md).
 
 ## Stage 3 history (2026-12-01)
 Stage 3 is SUBMITTED (S3-19, 2026-12-01). The assignment (Homework 3, "Agent System", 40 points; deadline 02.12 at 23:59, checkpoint already passed) was read in Chrome and summarized in `course-materials/Stage3/homework-3-summary.md`.

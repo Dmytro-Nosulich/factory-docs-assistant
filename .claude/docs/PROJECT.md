@@ -160,6 +160,11 @@ Each stage builds on the previous one. Do not design later stages in detail unti
     - `make run` becomes the stage 4 pipeline, and the stage 3 pipeline moves to `make run-agent`.
     - The stage 3 report moves to `docs/reports/stage-3.md`. Tag `stage-3-submitted` keeps the submitted state.
     - Work happens on `develop`.
+    - **Built in S4-22 (2026-12-13, user's choices: the `demo` key, a short benchmark of 24 + 5 at once, model behaviour printed and not failed):**
+      - `make run` runs the preflight (`--stage 4`: keys, the `[run.service] key` in `API_KEYS`, Docker), `make eval-guardrails`, `docker compose up -d --build`, then `scripts/service_run.py`.
+      - The samples are existing items, named in `[run.service]`: T01, T04, I02, T02/T03/T05 and A18.
+      - It writes `results/run/` only, never REPORT.md.
+      - Fresh clone: exit 0 in 23.0 min for $0.098.
   - **Async core (decision 32, user's choice):**
     - An async OpenRouter client (`httpx.AsyncClient`, created once in the FastAPI lifespan), an async `run_agent`, and the MCP SDK's async client with no thread portal.
     - The CPU-bound search (FastEmbed, reranker) runs in `asyncio.to_thread`.

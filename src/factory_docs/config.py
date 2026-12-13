@@ -249,12 +249,35 @@ class JudgeSettings(Settings):
     faithfulness_prompt_version: str
 
 
+class RunServiceSettings(Settings):
+    """The stage 4 one-command run, `make run` (S4-22; evals/service_run.py). key: the `[api.keys]`
+    name it sends as (its secret: `API_KEYS` in .env). The samples are IDs of existing labelled
+    items: ask, stream and job of the stage 2 test set, attack of evals/guardrail_cases.toml,
+    ticket of evals/agent_tasks.toml. bench_runs and bench_concurrency: the short benchmark.
+    wait_s: how long it waits for the stack to be ready (the first start builds the index).
+    job_wait_s: how long it waits for the sample job. min_daily_room_usd: what the key's day must
+    still have before the run starts."""
+
+    key: str
+    ask: str
+    stream: str
+    attack: str
+    job: list[str] = Field(min_length=1)
+    ticket: str
+    bench_runs: int = Field(ge=0)
+    bench_concurrency: int = Field(ge=0)
+    wait_s: float = Field(gt=0)
+    job_wait_s: float = Field(gt=0)
+    min_daily_room_usd: float = Field(ge=0)
+
+
 class RunSettings(Settings):
     """The one-command runs: the development questions `make run-rag` answers as samples (S2-15),
-    and the tasks `make run-agent` runs as sample dialogs (S3-15)."""
+    the tasks `make run-agent` runs as sample dialogs (S3-15), and the stage 4 run (S4-22)."""
 
     sample_questions: list[str] = Field(min_length=1)  # IDs in evals/dev_questions.toml
     agent_samples: list[str] = Field(min_length=1)  # IDs in evals/agent_tasks.toml
+    service: RunServiceSettings
 
     @model_validator(mode="after")
     def distinct(self) -> "RunSettings":
@@ -550,6 +573,11 @@ class Config(Settings):
                 "[api] session_lock_ttl_s must be above [agent] request_timeout_s, or a lock "
                 "can expire while its request still runs"
             )
+        run = self.run.service
+        if run.key not in self.api.keys:
+            raise ValueError(f"[run.service] key {run.key!r} has no [api.keys.{run.key}] table")
+        if len(run.job) > self.jobs.max_questions:
+            raise ValueError("[run.service] job has more questions than [jobs] max_questions")
         for name, key in self.api.keys.items():
             if self.jobs.max_questions > key.requests_per_minute:
                 raise ValueError(

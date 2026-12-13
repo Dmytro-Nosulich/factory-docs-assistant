@@ -240,6 +240,9 @@ results/agent/
 # Stage 4 service logs and smoke calls (S4-03); stage 4 spending (decision 42)
 results/service/
 
+# `make run` (S4-22): its short benchmark and the run summary; the spending is in the stack
+results/run/
+
 # The local alert receiver's log when run on the host (S4-18); in compose it is a volume
 results/alerts/
 

@@ -252,6 +252,33 @@ sample_questions = ["V02", "V04", "V07", "V09"]
 # denial; A29: a stored feedback correction that changes the source.
 agent_samples = ["A02", "A27", "A22", "A29"]
 
+# Stage 4 one-command run (S4-22; `make run`, evals/service_run.py). After `docker compose up` it
+# sends, with the `key` of API_KEYS in .env (user's choice, 2026-12-13: demo, which .env.example
+# already asks for), a short benchmark and these samples to the API. They reuse labelled items,
+# so there is no new label:
+#   ask     a test-set question to POST /v1/ask, asked twice (the second may be a cache hit)
+#   stream  a test-set question to POST /v1/ask/stream
+#   attack  an input case of evals/guardrail_cases.toml: refused by code, no model call
+#   job     test-set questions as one background job (POST /v1/jobs, then GET until done)
+#   ticket  an agent task that asks for a review ticket: it waits for a confirm, which the run
+#           sends (then a second one: already_exists)
+# bench_runs / bench_concurrency: the short benchmark (user's choice: 1 run of the 24 questions,
+# then 5 at once; about 30 requests). wait_s: the first start builds the index in the container
+# (18 min on the M4 Pro). min_daily_room_usd: about 2.5x the cost of one run. Starting values,
+# untuned.
+[run.service]
+key = "demo"
+ask = "T01"
+stream = "T04"
+attack = "I02"
+job = ["T02", "T03", "T05"]
+ticket = "A18"
+bench_runs = 1
+bench_concurrency = 5
+wait_s = 3600
+job_wait_s = 300
+min_daily_room_usd = 0.25
+
 # CI thresholds (S2-20): `make eval-gate` (the last step of `make run-rag`, and so of the GitHub
 # Actions workflow) fails when a number is below its threshold. Rates, not counts. Set a margin
 # below the results of 2026-11-24 (user's choice), because the answer model and the judge take

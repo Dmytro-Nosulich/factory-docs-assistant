@@ -1,10 +1,11 @@
-"""Helpers for the one-command runs: `make run-rag` (stage 2, S2-15) and `make run-agent` (stage 3,
-S3-15).
+"""Helpers for the one-command runs: `make run-rag` (stage 2, S2-15), `make run-agent` (stage 3,
+S3-15) and `make run` (stage 4, S4-22).
 
 Both chain make targets (see the Makefile). `make run-rag`: preflight, parse, clean, chunk,
 index (only when stale), the gold and dev-set checks, the evals, sample answers and the cost
 report. `make run-agent`: preflight, the same corpus and index steps, the registry, the
-task-set check, the task-set eval, sample dialogs and the cost per 1000 requests. This module
+task-set check, the task-set eval, sample dialogs and the cost per 1000 requests. `make run`:
+preflight, the guardrail eval, `docker compose up`, then evals/service_run.py. This module
 holds the parts with logic in them, so they are unit-tested: what preflight checks, and which
 development questions and tasks are the samples.
 """
@@ -14,6 +15,7 @@ from collections.abc import Mapping, Sequence
 from factory_docs.agent_tasks import AgentTask
 from factory_docs.config import Config
 from factory_docs.dev_questions import DevQuestion
+from factory_docs.service.auth import ENV_NAME, ApiKeyError, parse_api_keys
 
 KEY = "OPENROUTER_API_KEY"
 
@@ -64,6 +66,29 @@ def agent_preflight_problems(config: Config, env: Mapping[str, str], spent_usd: 
         problems.append(
             f"stage 3 agent logs have cost ${spent_usd:.4f}, at or above [agent] stop_at_usd "
             f"${limit:.2f} (decision 29); raise it in config.toml"
+        )
+    return problems
+
+
+def service_preflight_problems(config: Config, env: Mapping[str, str]) -> list[str]:
+    """What stops `make run` (stage 4) before `docker compose up`; empty when it can go ahead.
+
+    The OpenRouter key, and `API_KEYS` with the `[run.service] key` among its valid entries (the
+    service refuses to start on a bad entry, so this says so in a second, not after the build).
+    The stage 4 guard lives in the stack's Redis, so evals/service_run.py checks it once the
+    stack is up.
+    """
+    problems = key_problems(env)
+    name = config.run.service.key
+    text = env.get(ENV_NAME, "").strip()
+    try:
+        keys = parse_api_keys(text, config) if text else {}
+    except ApiKeyError as e:
+        return problems + [str(e)]
+    if name not in keys:
+        problems.append(
+            f"{ENV_NAME} in .env has no `{name}` key ([run.service] key): run "
+            f"`make api-key NAME={name}` and paste its line into .env"
         )
     return problems
 

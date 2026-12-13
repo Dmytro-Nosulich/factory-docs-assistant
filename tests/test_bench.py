@@ -10,6 +10,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
+from evals import bench_run
 from evals.bench import (
     AGENT_CODE,
     BENCH_END,
@@ -42,7 +43,7 @@ from evals.bench import (
     stages,
     summarize,
 )
-from factory_docs.config import ROOT
+from factory_docs.config import ROOT, load_config
 from factory_docs.retrieval_eval import replace_section
 from factory_docs.service.streaming import sse
 from factory_docs.test_set import load_test_set
@@ -478,33 +479,66 @@ def metrics_text(app) -> str:
 
 def test_the_cold_check_reads_the_model_calls_from_metrics(tmp_path):
     app = build(tmp_path, ScriptedClient([], forever=text_turn("Hi.")))
-    assert bench_script.model_calls_so_far(metrics_text(app)) == 0  # series exist at 0 (S4-17)
-    assert bench_script.check_cold(0, warm_ok=False) is True
+    assert bench_run.model_calls_so_far(metrics_text(app)) == 0  # series exist at 0 (S4-17)
+    assert bench_run.check_cold(0, warm_ok=False) is True
     TestClient(app).post("/v1/ask", json={"question": "Hi"}, headers=DEMO)
-    calls = bench_script.model_calls_so_far(metrics_text(app))
+    calls = bench_run.model_calls_so_far(metrics_text(app))
     assert calls == 1
     with pytest.raises(BenchError, match="docker compose restart api"):
-        bench_script.check_cold(calls, warm_ok=False)
-    assert bench_script.check_cold(calls, warm_ok=True) is False
+        bench_run.check_cold(calls, warm_ok=False)
+    assert bench_run.check_cold(calls, warm_ok=True) is False
 
 
 def test_the_guard_must_have_room_for_every_request_at_its_limit():
     text = "fd_guard_spent_usd 4.0\nfd_guard_limit_usd 5.0\n"
-    bench_script.check_guard(text, requests=50, max_usd=0.02)  # $1.00 fits exactly
+    bench_run.check_guard(text, requests=50, max_usd=0.02)  # $1.00 fits exactly
     with pytest.raises(BenchError, match=r"\$1\.00 left"):
-        bench_script.check_guard(text, requests=51, max_usd=0.02)
+        bench_run.check_guard(text, requests=51, max_usd=0.02)
     with pytest.raises(BenchError, match="no stage 4 guard"):
-        bench_script.check_guard("fd_redis_up 0\n", requests=1, max_usd=0.02)
+        bench_run.check_guard("fd_redis_up 0\n", requests=1, max_usd=0.02)
 
 
 def test_the_key_comes_from_api_key_or_the_bench_entry_of_api_keys(monkeypatch):
-    config = bench_script.load_config()
-    monkeypatch.setattr(bench_script, "load_env", lambda: None)
+    config = load_config()
+    monkeypatch.setattr(bench_run, "load_env", lambda: None)
     monkeypatch.setenv("API_KEY", "x" * 32)
-    assert bench_script.api_secret(config) == "x" * 32
+    assert bench_run.api_secret(config, config.bench.key) == "x" * 32
     monkeypatch.delenv("API_KEY")
     monkeypatch.setenv("API_KEYS", f"demo:{KEYS['demo']},bench:{'b' * 32}")
-    assert bench_script.api_secret(config) == "b" * 32
+    assert bench_run.api_secret(config, config.bench.key) == "b" * 32
     monkeypatch.setenv("API_KEYS", f"demo:{KEYS['demo']}")
     with pytest.raises(BenchError, match="make api-key NAME=bench"):
-        bench_script.api_secret(config)
+        bench_run.api_secret(config, config.bench.key)
+
+
+def test_a_run_into_another_folder_leaves_the_committed_runs_and_report_alone(
+    tmp_path, monkeypatch
+):
+    """`make run` (S4-22) writes its short benchmark to results/run/bench: the committed runs
+    that `make bench REPORT=1` reads and REPORT.md stay as they are."""
+    app = build(tmp_path, ScriptedClient([], forever=text_turn("Hi.")))
+    services = app.state.services  # what /readyz checks, as after the lifespan
+    services.ready, services.retriever = True, object()
+    monkeypatch.setenv("OPENROUTER_API_KEY", "test")
+    monkeypatch.setenv("API_KEY", KEYS["demo"])
+    monkeypatch.setattr(bench_run, "prices", lambda config: {"checked": "x", "models": {}})
+    committed = sorted(bench_run.RESULTS_DIR.glob("*.json"))
+    report = (ROOT / "REPORT.md").read_bytes()
+    out = tmp_path / "run" / "bench"
+    opts = bench_run.BenchOptions(
+        url="http://test", runs=0, concurrency=1, key="demo", target="test", out_dir=out
+    )
+    path = asyncio.run(bench_run.bench(load_config(), opts, httpx.ASGITransport(app=app)))
+
+    assert path.parent == out
+    run = bench_run.load_run(path)
+    assert run["complete"] and run["settings"]["key"] == "demo"
+    assert [r["phase"] for r in run["requests"]] == ["cold", "concurrent"]
+    assert all(r["status"] == "done" for r in run["requests"])
+    assert sorted(bench_run.RESULTS_DIR.glob("*.json")) == committed
+    assert (ROOT / "REPORT.md").read_bytes() == report
+    assert bench_run.shown_path(path) == str(path)  # outside the repo: the full path
+
+
+def test_the_bench_script_only_keeps_the_cli_and_the_report():
+    assert bench_script.write_report and bench_script.REPORT == ROOT / "REPORT.md"
