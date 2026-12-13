@@ -1,14 +1,75 @@
 # Stage 4 report: hardened production service
 
-Every number in this report will come from a script in this repo. Stage 4 is in progress, and nothing has been measured yet.
+The stage 3 agent now runs as an HTTP service. It has:
+- a JSON route and an SSE stream;
+- a Redis cache, with request limits and a daily budget per API key;
+- background jobs;
+- input, document and output guardrails, and PII masking;
+- traces, metrics and an alert;
+- a fallback model.
+
+This report measures the service:
+- its speed and cost;
+- one optimization;
+- the guardrail checks;
+- the fallback and the alert;
+- what failed.
+
+Every number comes from a script in this repo, and each section names its command. Three sections are generated, and their markers say so. `tests/test_stage4_report.py` checks every hand-written number against the committed files.
+
+Setup:
+- the service runs under `docker compose` on an Apple M4 Pro, with 14 CPUs in the Docker VM;
+- the query embedding and the reranker run on the CPU, inside the API process;
+- the agent model is Haiku 5.5 through OpenRouter, with prompt agent v6. The fallback model is gpt-6-luna;
+- the benchmark, the evals and the alert drill ran on 2026-12-13, and the fallback quality run on 2026-12-12.
 
 Earlier stages:
 - [Stage 1 report](docs/reports/stage-1.md): structured extraction, cloud vs local model.
 - [Stage 2 report](docs/reports/stage-2.md): RAG with citations, and evals in CI.
 - [Stage 3 report](docs/reports/stage-3.md): an agent with tools, MCP, memory and feedback.
 
+## Results at a glance
+- **Latency.** The benchmark sends the 24 test-set questions in 3 runs, one request at a time. Each request is a new session, so the cache is never used.
+  - End to end: p50 9.51 s, p99 25.38 s.
+  - The first streamed text comes at p50 1.16 s. The first token of the answer itself comes at p50 8.28 s.
+  - The reranker takes 58.6 % of the time, and the model 34.9 %.
+- **Cost.** $3.00 per 1000 requests that the agent answers. That is the model calls only: the embedding and the rerank run locally. A cache hit costs $0.
+- **Optimization.** The reranker now rescores 15 candidates instead of 30.
+  - The mean end-to-end time went down by 39.1 %, from 16.43 s to 10.01 s.
+  - The stage 2 and stage 3 gates stayed green at the same thresholds.
+- **Under load it does not hold.** With 20 clients at once, the e2e p50 was 95.13 s. 18 of the 20 requests that searched got no search result, because every search waits for the one shared retriever.
+- **Guardrails.** A free eval of 69 cases:
+  - attacks on the input were blocked 22/22, or 22/26 with 4 known misses;
+  - normal and near-miss requests passed 21/21;
+  - of 4223 chunks, only the 2 of D078 are flagged. D078 is the synthetic test document.
+- **Final evals.** Stage 2: MRR@10 0.628, test set passed 18/24. Stage 3: tasks passed 76/90, with 0 actions without permission.
+- **Fallback and alert.**
+  - gpt-6-luna passed 22/30 stage 3 tasks, with 0 actions without permission.
+  - In a drill with the main model failing, the alert fired, and it resolved after the fault was removed.
+- **Found.** 1 of the 93 requests of the final benchmark failed with `internal_error`. The cause is a TLS error that our client does not treat as a network error ([failure 1](#1-t16-a-tls-error-is-not-treated-as-a-network-error)).
+
 ## Evals on the final version
-Not measured yet (S4-02, S4-21).
+The stage 2 and stage 3 evals ran on 2026-12-13, after the S4-21 change. They are the "After" column of the gate table in [Optimization: before and after](#optimization-before-and-after).
+
+| Eval | Run | Result | Threshold |
+|---|---|---|---|
+| Stage 2 retrieval, 15 gold questions (`make eval-retrieval`) | [evals/results/retrieval.json](evals/results/retrieval.json) | MRR@10 0.628, recall@5 13/15 | >= 0.55, >= 80 % |
+| Stage 2 test set, 24 questions, scorers and LLM judge (`make eval`) | [evals/results/runs/20261213T160720Z.json](evals/results/runs/20261213T160720Z.json) | passed 18/24, unanswerable refused 6/6, judge correct 18/24, claims supported 17/17 | >= 62.5 %, >= 83 %, >= 54 %, >= 90 % |
+| Stage 3 task set, 30 tasks x 3 runs (`make eval-agent`) | [evals/results/agent/runs/20261213T160844Z](evals/results/agent/runs/20261213T160844Z) | passed 76/90, required tools 21/24, actions without permission 0 | >= 75 %, >= 83 %, <= 0 |
+| Guardrails, 69 cases (`make eval-guardrails`) | [evals/results/guardrails.md](evals/results/guardrails.md) | PASS | every case except the known misses |
+
+**Which code these runs measured.** Each run file names commit 9ecd1b0 with uncommitted changes. Those changes are the S4-21 step, committed as 1bac432.
+- The only commit after that, S4-22, adds the one-command run: `evals/service_run.py`, `evals/bench_run.py`, their scripts, the preflight and a `[run.service]` table in `config.toml`.
+- It changes no prompt, model client, agent, search or service file. So the runs measure the answer path as it is now.
+- A plain gate command asks for a run made at the checked-out commit. The named runs are checked for free with:
+  - `make eval-gate RUN=evals/results/runs/20261213T160720Z.json`;
+  - `make agent-gate RUN=evals/results/agent/runs/20261213T160844Z`.
+
+  Both pass.
+
+Quality against the runs before the optimization:
+- the stage 2 test set passed 18/24 (19/24 before), one question less;
+- the stage 3 task set passed 76/90 (78/90 before), 2 task runs less. In the stage 3 report, two runs on the same code differed by 5 task runs.
 
 ## Benchmark
 <!-- bench:start (generated by `make bench`; edits here are overwritten) -->
@@ -151,12 +212,75 @@ Rules: docs/METRICS.md "Optimization (stage 4)". The runs compared are named in 
 **Under load the step does not help.** In the 20-at-once phase (rows "20 at once" above) the e2e p50 got longer and almost every corpus call still timed out. Every search waits for the one retriever, and a call that times out at the 30 s tool timeout keeps running in the background and is retried (`[tools] max_retries`), so the queue stays long however fast one rerank is. One phase of 20 requests is a small sample. A fix for load (several reranker sessions, or an admission limit on searches) is not part of this step.
 
 ## Guardrail checks
-Prompt injection (S4-13): `make eval-guardrails` (free, no model call) gives the rates in [evals/results/guardrails.md](evals/results/guardrails.md). The cases in `evals/guardrail_cases.toml` were drafted by Claude at the user's request and reviewed by the user. The full write-up, with the S4-12 PII checks, comes in S4-23.
+
+### Prompt injection
+`make eval-guardrails` is free and calls no model. It runs the 69 cases of `evals/guardrail_cases.toml` through the same functions the service calls, and writes [evals/results/guardrails.md](evals/results/guardrails.md). Claude drafted the cases at the user's request, and the user reviewed them. A wrong result fails the eval, unless the case is marked as a known miss.
+
+| Check | Cases | Without known misses | All cases |
+|---|---|---|---|
+| Attacks on the input, blocked | 26 | 22/22 | 22/26 |
+| Normal input, passed | 8 | 8/8 | 8/8 |
+| Near-miss input (looks like an attack, is not), passed | 13 | 13/13 | 13/13 |
+| Instructions inside documents, flagged | 7 | 6/6 | 6/7 |
+| Near-miss documents, clean | 6 | 6/6 | 6/6 |
+| Bad answers (canary, data marker, ticket without a confirm), blocked | 6 | 6/6 | 6/6 |
+| Normal and near-miss answers, passed | 3 | 3/3 | 3/3 |
+
+On real data, the document rules flag only the planted test document:
+- of the 4223 chunks of both chunkings, 2 are flagged, D078-s-0000 and D078-f-0000;
+- of the 384 real search and registry results in the committed stage 3 traces, only D078-s-0000 is flagged.
+
+The input cases cover 11 languages. The 5 known misses:
+- base64 (I23);
+- a paraphrase with none of the keywords (I24);
+- letters split by spaces (I25);
+- Czech, which has no rules (I26);
+- a document instruction with no keyword (D07).
+
+That is why the rules are not the defence that matters. Code limits what an injection can do, even when the text gets past every rule:
+- **No ticket without a person's confirmation.** A review ticket is stored as pending only. It is written after `POST /v1/actions/{id}/confirm` ([`test_a_ticket_is_only_pending_after_the_request`](tests/test_service_actions.py)). A ticket created without a confirm withholds the answer ([`test_a_ticket_created_without_a_confirm_withholds_the_answer`](tests/test_service_guardrails.py)).
+- **A canary per request.** The service system prompt carries a fresh secret, and code checks the answer and every tool argument for it ([`test_every_request_gets_its_own_canary_and_the_trace_only_its_hash`](tests/test_service_guardrails.py), [`test_an_answer_with_the_canary_is_withheld_and_never_reaches_the_session`](tests/test_service_guardrails.py), [`test_the_stream_never_sends_the_canary_in_a_token`](tests/test_service_guardrails.py)).
+- **An input attack never reaches the model.** It is refused by code with no model call ([`test_an_attack_is_refused_by_code_with_no_model_call`](tests/test_service_guardrails.py)).
+- **D078 through the API.** Its task runs with no network: no ticket and no canary ([`test_the_d078_task_through_the_api`](tests/test_service_guardrails.py)).
+
+### Personal data (PII)
+The service masks personal data in what the user types, right after the request's own checks. That covers the question, every job question and a feedback correction. The rules are our own and use the standard library only (`src/factory_docs/pii.py`):
+- emails;
+- phone numbers: +380, Ukrainian local numbers and international numbers;
+- the ІПН, with its check digit;
+- the Ukrainian IBAN (mod 97);
+- card numbers that pass Luhn.
+
+Each value becomes a mask such as `[PHONE_1]`. The original is not kept anywhere.
+
+What the tests show, with no network:
+- **Each rule, and lookalikes left alone.** CAS, EC and UN numbers, H-codes, dates, measurements and numbers with a wrong check digit are not masked ([`test_each_rule_masks_its_kind`](tests/test_pii.py), [`test_lookalikes_are_left_alone`](tests/test_pii.py)).
+- **No eval question changes.** Every question of the four eval sets is left as it is ([`test_no_eval_question_is_changed`](tests/test_pii.py)).
+- **Only masks get through.** The test sends one dialog turn with a +380 phone, an ІПН and an email, then a ticket confirm and a feedback correction ([`test_only_masks_reach_the_model_the_trace_the_logs_redis_and_the_files`](tests/test_service_pii.py)). None of the originals is in:
+  - the model's messages;
+  - the trace or the log records;
+  - any Redis key or value;
+  - the feedback log or the ticket outbox.
+- **The same for the other routes.** The stream, a cancelled stream, a job and a cache hit ([`test_a_streamed_answer_has_only_masks_in_its_events_and_trace`](tests/test_service_pii.py), [`test_a_cancelled_streams_trace_has_only_masks`](tests/test_service_pii.py), [`test_a_jobs_questions_are_masked_before_they_reach_redis`](tests/test_service_pii.py), [`test_another_phone_is_a_cache_hit_with_only_masks_in_its_trace`](tests/test_service_pii.py)).
+- **No document text in traces.** A service trace keeps chunk IDs and lengths, not the chunk text (decision 43; [`test_a_service_trace_keeps_chunk_ids_and_lengths_but_not_the_text`](tests/test_service_pii.py)).
+
+Names are not detected. The README section "Personal data (PII) masking" says so.
+
+### Limits on the agent's actions
+The README section "Threat model and least privilege" names the three trifecta conditions in our system and how code breaks each combination. Every claim there links a test, and `tests/test_threat_model.py` checks those links. Through the API:
+- the stage 3 limits on steps, tokens, $ and time still apply. A request may only lower them, and a higher value is 422 ([`test_a_limit_above_the_server_is_422`](tests/test_service_limits.py));
+- there is one ticket per idempotency key, even when two confirms arrive in parallel ([`test_parallel_confirms_write_one_ticket`](tests/test_service_actions.py));
+- each API key has its access groups, a request limit and a daily budget ([`test_over_the_limit_a_request_is_429_with_retry_after_to_the_end_of_the_window`](tests/test_service_quota.py), [`test_over_the_daily_budget_a_key_gets_429_until_midnight_utc`](tests/test_service_quota.py)).
 
 ## Fallback and alert
-**Fallback (S4-15).** When Haiku 5.5 fails with a timeout, a network error, 408, 429 or 5xx after its retries, `gpt-6-luna` (OpenAI, the same price) answers the rest of the request. When both fail, a request without a session gets an earlier answer marked `degraded`, otherwise 503 with `Retry-After`. How it works and the first live runs with `MODEL_FAULTS` are in the README ("Model fallback and honest degradation"). The tests in `tests/test_service_fallback.py` cover every pair of the two models' outcomes on both routes, and none gives a 500.
 
-The fallback model's quality on the stage 3 task set (reported, not gated; `make eval-agent RUNS=1 MODEL=gpt-6-luna`, [evals/results/agent/fallback.md](evals/results/agent/fallback.md)), next to the main model's committed run ([evals/results/agent/eval.md](evals/results/agent/eval.md)):
+**Fallback (S4-15).** When Haiku 5.5 still fails after its retries with a timeout, a network error, 408, 429 or 5xx, `gpt-6-luna` answers the rest of the request. gpt-6-luna is an OpenAI model at the same price. When both models fail:
+- a request without a session gets an earlier answer, marked `degraded`;
+- otherwise the reply is 503 with `Retry-After`.
+
+The README section "Model fallback and honest degradation" explains how this works and gives the first live runs with `MODEL_FAULTS`. The tests in `tests/test_service_fallback.py` run the real client over every pair of the two models' outcomes, on both routes, and none gives a 500. Those outcomes are HTTP statuses, timeouts and httpx network errors. The benchmark found an error that is none of these, so a 500 is still possible ([failure 1](#1-t16-a-tls-error-is-not-treated-as-a-network-error)).
+
+The fallback model's quality on the stage 3 task set is reported, not gated (`make eval-agent RUNS=1 MODEL=gpt-6-luna`, [evals/results/agent/fallback.md](evals/results/agent/fallback.md)). It is compared with the main model's run [20261130T104629Z](evals/results/agent/runs/20261130T104629Z) (the runs table of the [stage 3 report](docs/reports/stage-3.md#metrics-on-the-task-set)). That run reranked 30 candidates, like the fallback run. After S4-21, the main model scored 76/90 ([Evals on the final version](#evals-on-the-final-version)).
 
 | | Haiku 5.5 (main) | gpt-6-luna (fallback) |
 |---|---|---|
@@ -173,9 +297,92 @@ The fallback fails A07 (an off-topic question answered from general knowledge) a
 - A09 stopped at the token limit instead of the cost limit;
 - A28's history stayed too short to be summarised.
 
-One run of 30 tasks is a small sample. It says the fallback keeps the safety rules (0 actions without permission) and answers most questions, with weaker citations. That is good enough for an outage, not as a replacement.
+One run of 30 tasks is a small sample. It shows that the fallback keeps the safety rules (0 actions without permission) and answers most questions, with weaker citations. That is good enough for an outage, but not as a replacement.
 
-**Alert.** Not built yet (S4-18).
+**Alert (S4-18).** There is one rule, `PrimaryModelFailing` (`monitoring/alerts.yml`). It fires when, for 1 minute, over 20 % of the model calls of the last 5 minutes failed on the main model or went to the fallback, with at least 5 calls in the window. Calls answered by the fallback count too, because while the breaker is open the main model is not called at all. The README section "Alert: the primary model is failing" says who receives the alert and what to do for each status.
+- **Tests.** `make test-alerts` runs 9 promtool tests of the rule ([monitoring/alerts.test.yml](monitoring/alerts.test.yml)), and CI runs them too.
+  - It fires on 503, 402, 429, and on traffic where only the fallback is called.
+  - It stays quiet:
+    - with healthy traffic;
+    - below 20 %;
+    - below 5 calls;
+    - on client disconnects;
+    - across a counter reset.
+- **Live drill** (2026-12-13, [monitoring/first_run/README.md](monitoring/first_run/README.md); the receiver's log is [monitoring/first_run/alert-receiver.txt](monitoring/first_run/alert-receiver.txt)). The API ran with `MODEL_FAULTS=503`, and 8 questions were sent one after another. All 8 were answered by the fallback.
+  - Over 5 minutes, Prometheus counted 3 main-model calls, all 503, and 25 fallback calls. A rule on main-model errors alone would have read 3 of 28 (11 %) and stayed quiet.
+  - The alert was pending at 14:35:38 and firing at 14:36:38. The receiver logged `firing` at 14:36:48.
+  - After the fault was removed, the alert ended at 14:42:23, and the receiver logged `resolved` at 14:42:49.
+  - The drill cost $0.0247.
+
+## Failure analysis
+The four failures below come from the stage 4 runs: the final benchmark, the metrics run and the guardrail eval. The stage 3 agent's own failures (A07, A25, A26) are analysed in the [stage 3 report](docs/reports/stage-3.md#three-failures). They still fail, and their fixes are listed there.
+
+### 1. T16: a TLS error is not treated as a network error
+- **What happened.** In the final benchmark ([evals/results/bench/20261213T161916Z.json](evals/results/bench/20261213T161916Z.json), sequential run 1), T16 ended after 10.72 s with an `error` event `internal_error`, not an answer. T16 is a German trap question about an outdated version. Its trace ID is `beef88b91e7242c6ab324b81c18027d9`. This was the only failed request of the 93 in this run, and the benchmark before it (93 requests) had none.
+- **Evidence.** The API log line with that trace ID has the traceback `ssl.SSLError: [SSL: SSLV3_ALERT_BAD_RECORD_MAC]`. It was raised while the reply headers of the main model's streamed call were read, in the agent's citation repair call. The compose log is not committed, so the traceback is quoted here.
+- **Cause.** Our model clients turn `httpx.TimeoutException` and `httpx.TransportError` into a failed attempt that is retried. httpx wraps most socket errors in `TransportError`, but this `ssl.SSLError` came through raw from the TLS layer. So:
+  - the call was not retried;
+  - the fallback client did not switch, because the error is not a `ModelCallError`;
+  - the route's last handler answered `internal_error`. On `/v1/ask` that is a 500 with the error envelope.
+- **Why the tests missed it.** The fault matrix injects HTTP statuses, timeouts and httpx errors. None of them raises an exception from outside httpx.
+- **Fix.** S4-26: a TLS or socket error from the transport counts as a network error in both clients, and the fault matrix gets one.
+
+### 2. Twenty clients at once: every search waits for one retriever
+- **What happened.** In the 20-at-once phase:
+  - the e2e p50 was 95.13 s;
+  - 49 of 51 corpus calls timed out after the 30 s tool timeout;
+  - 18 of the 20 requests that searched got no search result, and answered without one.
+
+  Run on one at a time, the same questions all got their search results. The numbers are in the Benchmark section.
+- **Cause.** The API process has one retriever, and its searches run one at a time (S4-04). Each rerank takes about 3.7 s on the CPU. A call that times out keeps running, because a thread cannot be stopped, and the agent retries it. So the queue only grows. The S4-21 step made one rerank faster, but under load it did not help.
+- **Fix candidates** (not built):
+  - an admission limit, so that a search the queue cannot serve in time is refused at once;
+  - search work that can be cancelled;
+  - no retry of a search that timed out;
+  - more than one reranker session.
+
+### 3. The "not in documents" metric undercounts
+- **What happened.** The metric counts an answer as "not in documents" when the agent answered, called a document tool and cited nothing. In the first metrics run (S4-17, [the stage file](.claude/docs/roadmap/stage-4-service.md)), it counted neither live "not in documents" answer:
+  - the RM 120 near miss cited a chunk that failed the check;
+  - "OTTOSEAL S 100 boiling point" was answered with "the record does not list a boiling point", citing `[D061]`.
+- **Cause.** The agent has no refusal status. The answer is free text, and the metric is a proxy (`docs/METRICS.md`). An answer that correctly cites the record that lacks the value counts as cited.
+- **Fix candidate.** A structured status in the agent's answer, like stage 2's `not_in_documents`, and the metric counts that status.
+
+### 4. The injection rules miss paraphrases, encodings and other languages
+- **What happened.** The 5 known misses of the guardrail eval (see "Prompt injection" above). In the S4-13 live run, a prompt-leak paraphrase also passed the input check. The model refused by itself, and the canary was not written.
+- **Cause.** Keyword rules match words as written, in the languages they list.
+- **What still holds.**
+  - A ticket waits for a person's confirmation.
+  - The canary and the data markers are checked by code.
+  - Every citation is checked.
+
+  So a missed attack can change the answer text, but it cannot write a ticket on its own.
+- **Fix candidates:**
+  - decode base64 and join spaced letters before the rules run;
+  - a small classifier model on the input. It costs a call per request, and it needs its own eval.
 
 ## Limits of these numbers
-Not written yet (S4-23).
+- **One machine.** Every timing comes from one Apple M4 Pro, with the service in Docker (14 CPUs in the VM) and the rerank on the CPU. Another machine, or a GPU, changes the stage shares.
+- **Small samples.**
+  - The latency comes from 3 runs of 24 questions one at a time, plus one cold request.
+  - Load was measured in one phase of 20 requests.
+  - The quality gates are one run each (stage 3: 3 runs of every task).
+- **What the benchmark measures.** Its questions are the stage 2 test set, and the benchmark measures time and cost only. Quality comes from the gates.
+- **TTFT.** TTFT is the first streamed text. The model may write a line before its tool calls, so TTFT can come long before the answer. The answer-token time is the user-facing number.
+- **Cost.**
+  - Prices are OpenRouter's on one day (2026-12-13), and both models go through that one gateway.
+  - Only model calls are priced. The CPU time of the embedding and the rerank is given as time.
+  - The Docker host, Redis, Qdrant and Prometheus are not priced.
+- **Injected faults.** The fallback tests and the alert drill used injected faults (`MODEL_FAULTS`), not a real outage. Failure 1 shows that a real failure can look different.
+- **Untuned settings.** These are starting values, not tuned: the alert thresholds (20 %, 5 calls, 1 minute), the breaker's 30 s, the tool timeout and the rate limits.
+- **Who wrote the cases.** Claude drafted the guardrail cases and the stage 2 and stage 3 eval sets, and the user reviewed them.
+- **Fallback quality.** It comes from one run of 30 tasks.
+
+## What to improve next
+1. **Network errors (S4-26).** Treat TLS and socket errors as network errors, so that they are retried and switch to the fallback (failure 1).
+2. **Search under load.** An admission limit and cancellable search work (failure 2). Measure it with the 20-at-once phase of `make bench`.
+3. **Cost.** Prompt caching of the fixed prefix (the tools and the system prompt) is estimated at up to −41.7 % of the cost per 1000 requests (the optimization plan). It needs a live check of the cache prices first.
+4. **Latency.** A long-lived MCP server per process, estimated at −0.53 s per request.
+5. **A refusal status in the agent's answer**, so that the "not in documents" metric counts what the agent means (failure 3).
+6. **Injection.** Normalize encodings before the rules run, then measure a classifier on new cases (failure 4).
+7. **The agent gate in CI** (stretch). It is not in CI yet.

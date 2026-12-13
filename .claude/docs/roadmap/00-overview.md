@@ -226,7 +226,20 @@ S4-22 (one-command run) done 2026-12-13:
 - `make test` (2754) and `make lint` pass.
 - From a fresh clone (new volumes) it exited 0 in 23.0 min (about 17 min of it the index build in compose) for $0.098, and every sample passed.
 
-Next: S4-23 (REPORT.md).
+S4-23 (REPORT.md) done 2026-12-13:
+- REPORT.md now has these hand-written sections around the generated blocks:
+  - results at a glance;
+  - evals on the final version (the S4-21 runs; S4-22 changed no answer-path file);
+  - guardrail checks (injection, PII, action limits);
+  - fallback and alert evidence;
+  - a failure analysis of 4 failures;
+  - limits;
+  - next steps.
+- User's choices: report the T16 failure now and fix it next (S4-26); cite the S4-21 runs; PII linked to the existing tests.
+- Found: the one failed benchmark request (T16) was a raw `ssl.SSLError` from the provider stream. It was not retried and did not switch to the fallback.
+- `tests/test_stage4_report.py` (16) checks every link and quoted number. `make test` (2770) and `make lint` pass. No paid calls.
+
+Next: S4-26 (TLS read errors count as network errors), then S4-24.
 
 ## Stage 3 history (2026-12-01)
 Stage 3 is SUBMITTED (S3-19, 2026-12-01). The assignment (Homework 3, "Agent System", 40 points; deadline 02.12 at 23:59, checkpoint already passed) was read in Chrome and summarized in `course-materials/Stage3/homework-3-summary.md`.

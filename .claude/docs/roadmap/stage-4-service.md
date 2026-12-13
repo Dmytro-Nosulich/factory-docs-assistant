@@ -893,8 +893,39 @@ Decisions 31-43 are in `docs/PROJECT.md`. The user chose 32, 34, 35, 36 and 37 o
     - a short benchmark;
     - a printed metrics summary.
   - Done when: it exits 0 from a fresh clone, with the time and cost recorded.
-- [ ] **S4-23 REPORT.md** (Both).
-  - The benchmark, the cost of 1000 requests, the optimization plan with its before/after table, the guardrail checks, the fallback and alert evidence, and the limits of these numbers.
+- [x] **S4-23 REPORT.md** (Both). DONE 2026-12-13. The user reviews REPORT.md with this diff.
+  - User's choices (2026-12-13):
+    - the T16 failure is reported now and fixed in a separate task right after (S4-26);
+    - the final evals are the S4-21 runs (free). S4-22 changed only the run plumbing (`git diff --stat 1bac432 HEAD`: no prompt, client, agent, search or service file);
+    - PII is hand-written and linked to the existing tests, with no new eval script.
+  - REPORT.md hand-written sections (the three generated blocks are unchanged):
+    - the intro and setup;
+    - "Results at a glance";
+    - "Evals on the final version": the S4-21 after runs, linked, plus the free gate commands with `RUN=`. Both were re-run today: OK;
+    - "Guardrail checks": prompt injection (the table from `guardrails.md`, the 5 known misses, the code limits with test links), PII (the rules and what the tests prove), and the limits on the agent's actions;
+    - "Fallback and alert":
+      - the fallback table now links the pinned main run `20261130T104629Z` and says why (30 candidates, like the fallback run);
+      - the "no 500" claim is qualified;
+      - the alert: its rule, the 9 promtool tests and the live drill from `monitoring/first_run/`;
+    - "Failure analysis", 4 failures: T16, 20 at once, the "not in documents" proxy, and the injection rule misses;
+    - "Limits of these numbers" and "What to improve next".
+  - **Found while planning:** T16 in the final benchmark (`20261213T161916Z`, trace `beef88b9…`) ended with `internal_error`.
+    - The api log of the stopped compose stack shows `ssl.SSLError: SSLV3_ALERT_BAD_RECORD_MAC`, raised while reading the reply headers of the citation repair call.
+    - httpcore let it through unwrapped, so `_stream` did not make it an `AttemptFailed`: no retry and no fallback.
+    - It is the only failed request of the 186 in both benchmark runs.
+  - Tests:
+    - `tests/test_stage4_report.py` (16): every link and anchor exists, every linked test is a `def` in its file, and no placeholder is left;
+    - each quoted number is checked against the generated tables (bench, cost, optimization, gates) or the committed files (`guardrails.md`, the bench JSONs, `fallback.md`, the stage 3 runs table, `alerts.test.yml`, `monitoring/first_run/`);
+    - deliberate breaks, each failing one test, then reverted: a guardrail rate, a link, a linked test name, and the T16 seconds;
+    - `make bench REPORT=1` and `make optimization-report` leave REPORT.md byte-identical;
+    - `make test` (2770) and `make lint` pass. No paid calls.
+  - Done when: REPORT.md has every section the assignment and the course project ask for, with no placeholder, and the tests check its links and quoted numbers.
+- [ ] **S4-26 TLS read errors count as network errors** (Claude). Found in S4-23 (failure 1 in REPORT.md).
+  - Work:
+    - in both clients (`openrouter.py` `_post` and `_stream`, async and sync), a raw `ssl.SSLError` / `OSError` from the transport becomes `AttemptFailed("network error")`. It is retried and then `transient`, so the fallback switches; after tokens were sent it stays final;
+    - `model_faults.py` gets a fault that raises one, and the fallback matrix covers it;
+    - REPORT.md failure 1 and the README "no combination ... is a 500" line are updated.
+  - Done when: a test shows that a TLS error on the primary is answered by the fallback with no 500, and `make test` and `make lint` pass.
 - [ ] **S4-24 Final README and clean-clone test** (Both).
   - Work:
     - how to run, the diagram, the threat model, what cannot be cached, the alert, jobs and restart behaviour, and API examples;
