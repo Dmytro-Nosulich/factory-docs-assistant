@@ -1,6 +1,6 @@
 # Stage 4: Hardened production service
 
-Status: ACTIVE. Last updated: 2026-12-13.
+Status: SUBMITTED 2026-12-13. Last updated: 2026-12-13.
 
 Assignment: https://docs.superhuman.com/d/2-AI-Engineering_d0Z0RsMXXN6/4_suvKFhZL (Homework 4, "Hardened Production System + Demo", 40 points). The page needs JavaScript, so open it in a browser.
 
@@ -1000,8 +1000,12 @@ Decisions 31-43 are in `docs/PROJECT.md`. The user chose 32, 34, 35, 36 and 37 o
     - `test_alerts.py` and `test_service_metrics.py` now read the new headings.
     - Deliberate breaks, each failed its test: a route removed, a fake route added, "Run with Docker" renamed, a wrong anchor.
   - Verified 2026-12-13: `make test` (2808) and `make lint` pass, and `make section-labels` leaves the README byte-identical. Paid: $0.10 (the clone's own guard).
-- [ ] **S4-25 Submit** (Me).
-  - Tag `stage-4-submitted`, `main` = `develop`, and the user sends the link.
+  - CI run 49152610897 on ebc2c94 (the S4-24 commit) passed both jobs (69 min; eval gate OK). It is the first full CI run since S4-17, so it also ran both test fixes.
+- [x] **S4-25 Submit** (Me). DONE 2026-12-13, ticked in the submit commit before the link was sent, as in S3-19, so that `main` = `develop` = the tag:
+  - CI run 49152610897 on ebc2c94 passed both jobs (`evals` with the eval gate, and `docker`).
+  - The README stage table links the tag `stage-4-submitted`, and `docs/reports/stage-3.md` no longer calls the stage 4 report "in progress". The tag is on this commit, and `main` is fast-forwarded to it (`git merge --ff-only`), so `main` = `develop` = `stage-4-submitted`.
+  - The user sends the public link https://github.com/Dmytro-Nosulich/factory-docs-assistant to the teacher.
+  - Done when: the user has sent the repo link, and `main` = `develop` = tag `stage-4-submitted`.
 
 ## Stretch (no points; only after S4-25 is safe)
 - [ ] A Grafana dashboard

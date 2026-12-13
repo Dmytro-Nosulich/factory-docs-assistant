@@ -20,7 +20,7 @@ Earlier stages:
 - [Stage 1 report](stage-1.md): structured extraction, cloud vs local model.
 - [Stage 2 report](stage-2.md): RAG with citations, and evals in CI.
 
-The stage 4 report (a production-style service, in progress) is the root [REPORT.md](../../REPORT.md).
+The stage 4 report (a production-style service) is the root [REPORT.md](../../REPORT.md).
 
 ## Metrics on the task set
 Definitions (code in `evals/agent_scorers.py` and `evals/agent_eval.py`):

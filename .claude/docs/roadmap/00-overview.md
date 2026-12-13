@@ -7,10 +7,10 @@ Last updated: 2026-12-13
 | 1 | Structured extraction + cloud vs local comparison | SUBMITTED 2026-10-28 | `stage-1-extraction.md` |
 | 2 | RAG with citations + evals in CI | SUBMITTED 2026-11-25 | `stage-2-rag.md` |
 | 3 | Agent with tools (MCP, memory, feedback) | SUBMITTED 2026-12-01 | `stage-3-agent.md` |
-| 4 | Hardened production service (API, guardrails, observability, failover) | ACTIVE | `stage-4-service.md` |
+| 4 | Hardened production service (API, guardrails, observability, failover) | SUBMITTED 2026-12-13 | `stage-4-service.md` |
 
 ## Now (2026-12-13)
-Stage 4 is ACTIVE. Stages 1-3 scored 109 of 110 points. The assignment (Homework 4, "Hardened Production System + Demo", 40 points) was read in Chrome on 2026-12-10 and summarized in `course-materials/Stage4/homework-4-summary.md`. On the page the case deadline and the course project pitch are 10.12, and the course project (50 points + 1) is handed in by 17.12. The user said to plan the full stage and not around dates (2026-12-10).
+Stage 4 is SUBMITTED (S4-25, 2026-12-13). Stages 1-3 scored 109 of 110 points. The assignment (Homework 4, "Hardened Production System + Demo", 40 points) was read in Chrome on 2026-12-10 and summarized in `course-materials/Stage4/homework-4-summary.md`. On the page the case deadline and the course project pitch are 10.12, and the course project (50 points + 1) is handed in by 17.12. The user said to plan the full stage and not around dates (2026-12-10).
 
 S4-00 (roadmap and decisions) done 2026-12-10, reviewed by the user:
 - `stage-4-service.md` breaks the stage into 26 tasks (S4-00 to S4-25), with the rubric mapped to tasks.
@@ -257,7 +257,9 @@ S4-24 (final README and clean-clone test) done 2026-12-13:
 - `tests/test_readme.py` checks the routes, the section names that other files quote, and the `.env` variables.
 - `make test` (2808) and `make lint` pass.
 
-Next: S4-25 (submit).
+S4-25 (submit) done 2026-12-13 (ticked before the link was sent, as in S3-19): CI run 49152610897 passed on ebc2c94; the README links the tag `stage-4-submitted`, and `main` = `develop` = the tag. The user sends the public link to the teacher.
+
+Next: teacher feedback. Stretch goals stay optional.
 
 ## Stage 3 history (2026-12-01)
 Stage 3 is SUBMITTED (S3-19, 2026-12-01). The assignment (Homework 3, "Agent System", 40 points; deadline 02.12 at 23:59, checkpoint already passed) was read in Chrome and summarized in `course-materials/Stage3/homework-3-summary.md`.
