@@ -1,0 +1,20 @@
+# Prometheus for the stage 4 service (S4-17, decision 36). `docker compose up` starts it with this
+# file; the UI is on http://127.0.0.1:9090 (Status > Targets shows both targets up).
+#   api     GET /metrics of the FastAPI service: requests, answers, stages, model calls, errors,
+#           and, read from Redis at each scrape, the job queue, the budgets and the rate windows
+#   worker  the background job worker's own counters (a separate process, its own port)
+# Metric names and labels: README "Metrics". S4-18 adds the alert rules and Alertmanager here.
+
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: api
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["api:8000"]
+
+  - job_name: worker
+    static_configs:
+      - targets: ["worker:9101"]  # [metrics] worker_port in config.toml

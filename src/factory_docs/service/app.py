@@ -42,6 +42,9 @@ Routes:
 - `GET /v1/traces/{trace_id}` (S4-16): the saved trace of a request this key made, with its spans
   (404 for another key's or an unknown one; the trace has no chunk text and only masked user
   text);
+- `GET /metrics` (S4-17, no API key; keep it internal in a real deployment): the Prometheus
+  metrics of the four signals (service.metrics), with the queue, the budgets and the rate
+  windows read from Redis at each scrape;
 - `GET /healthz`: the process is up (no checks);
 - `GET /readyz`: the lifespan finished, the index is open, the registry file exists, the model key
   is set, the guard total in Redis is under its limit and Redis answers a PING; 503 with each
@@ -89,6 +92,11 @@ agent request, the loop, the tools and the retriever the rest. When the request 
 the end-to-end time and the totals per stage are written into its saved trace. The JSON logs
 (factory_docs.logs, `logging.json`) carry the same trace ID on every line.
 
+Metrics (S4-17, decision 36; service.metrics): the middleware also counts every request (route
+template, method, status, API key name), times it and keeps the requests in flight, and hands
+each finished trace to `Metrics.observe_trace`, so the stage times, the model calls, the tools,
+the guardrails and the answer's outcome are counted from the trace itself.
+
 The model client, the retriever, Redis and the MCP server start are FastAPI dependencies, so
 tests replace them with `app.dependency_overrides` (a scripted model, fakeredis, no network).
 A Redis failure is 503 `state_unavailable` with `Retry-After`. Local Qdrant locks
@@ -112,9 +120,11 @@ from uuid import uuid4
 from fastapi import Depends, FastAPI, Request, Response
 from fastapi import Path as PathParam
 from fastapi.responses import JSONResponse, StreamingResponse
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from redis.asyncio import Redis
 from redis.exceptions import RedisError
 from starlette.datastructures import MutableHeaders
+from starlette.routing import BaseRoute, Match
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from factory_docs.agent import AgentRun, Limits, Prices, save_trace
@@ -161,6 +171,7 @@ from factory_docs.service.errors import (
     add_error_handlers,
 )
 from factory_docs.service.jobs import JobStore
+from factory_docs.service.metrics import NO_KEY, Metrics, model_slugs
 from factory_docs.service.output_checks import output_checks, output_hook, pending_warnings
 from factory_docs.service.quota import Guard, Quota
 from factory_docs.service.schemas import TRACE_ID as TRACE_ID_PATTERN
@@ -213,28 +224,70 @@ class Services:
     index_build: str | None = None
     ready: bool = False
     clock: Callable[[], float] = time.time
+    metrics: Metrics | None = None  # S4-17: set by create_app
 
     def path(self, value: str) -> Path:
         """An `[api]` path from the repo root (an absolute path stays as it is)."""
         return ROOT / value
 
 
+ENDPOINTS = {"/v1/ask": "ask", "/v1/ask/stream": "ask_stream"}  # the metrics' endpoint label
+UNMATCHED = "unmatched"  # the route label of a path no route serves (404)
+
+
 class TraceIdMiddleware:
     """Gives every HTTP request a trace ID (`request.state.trace_id`) and puts it in the
     `X-Trace-Id` header of the response. Plain ASGI, so a streamed response passes through.
     The request runs under its tracer (S4-16), so the spans and the end-to-end time cover the
-    whole request, the stream included, and every log line carries the trace ID."""
+    whole request, the stream included, and every log line carries the trace ID.
 
-    def __init__(self, app: ASGIApp):
+    S4-17: with `metrics`, it also counts the request by its route template (never the raw
+    path, so `/v1/jobs/{job_id}` is one label), method, status and API key name, times it to
+    the last byte, keeps the requests in flight, and hands the finished trace to
+    `Metrics.observe_trace`. An exception that escapes (the 500 handler runs outside this
+    middleware) is counted as 500."""
+
+    def __init__(
+        self, app: ASGIApp, metrics: Metrics | None = None, routes: Sequence[BaseRoute] = ()
+    ):
         self.app = app
+        self.metrics = metrics
+        self.routes = routes  # the app's route list (filled after the middleware is added)
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
         trace_id = uuid4().hex
-        scope.setdefault("state", {})["trace_id"] = trace_id
+        state = scope.setdefault("state", {})
+        state["trace_id"] = trace_id
+        metrics = self.metrics
+        if metrics is None:
+            await self._traced(scope, receive, send, trace_id, None)
+            return
+        route = self.route_of(scope)
+        status = {"code": 500}
 
+        async def send_counted(message: Message) -> None:
+            if message["type"] == "http.response.start":
+                status["code"] = message["status"]
+            await send(message)
+
+        def observe(trace: dict) -> None:
+            metrics.observe_trace(trace, ENDPOINTS.get(route))
+
+        started = time.perf_counter()
+        in_flight = metrics.in_flight.labels(route)
+        in_flight.inc()
+        try:
+            await self._traced(scope, receive, send_counted, trace_id, observe)
+        finally:
+            in_flight.dec()
+            key = state.get("caller") or NO_KEY
+            seconds = time.perf_counter() - started
+            metrics.http_request(route, scope["method"], status["code"], key, seconds)
+
+    async def _traced(self, scope, receive, send, trace_id, on_finish) -> None:
         async def send_with_id(message: Message) -> None:
             if message["type"] == "http.response.start":
                 headers = MutableHeaders(scope=message)
@@ -242,8 +295,19 @@ class TraceIdMiddleware:
                     headers.append(TRACE_HEADER, trace_id)
             await send(message)
 
-        with request_trace(trace_id):
+        with request_trace(trace_id, on_finish=on_finish):
             await self.app(scope, receive, send_with_id)
+
+    def route_of(self, scope: Scope) -> str:
+        """The template of the route that serves this path (a method mismatch included)."""
+        partial = None
+        for route in self.routes:
+            match, _ = route.matches(scope)
+            if match == Match.FULL:
+                return getattr(route, "path", UNMATCHED)
+            if match == Match.PARTIAL and partial is None:
+                partial = getattr(route, "path", None)
+        return partial or UNMATCHED
 
 
 @asynccontextmanager
@@ -251,7 +315,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     services: Services = app.state.services
     config = services.config
     async with AsyncExitStack() as stack:
-        services.client, services.fallback = await open_model_clients(stack, config)
+        services.client, services.fallback = await open_model_clients(
+            stack, config, services.metrics
+        )
         try:
             services.retriever = await asyncio.to_thread(
                 stack.enter_context, open_retriever(config, url=index_url(config))
@@ -275,14 +341,26 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     services.redis = None
 
 
-async def open_model_clients(stack: AsyncExitStack, config: Config) -> tuple[object, FallbackSetup]:
+async def open_model_clients(
+    stack: AsyncExitStack, config: Config, metrics: Metrics | None = None
+) -> tuple[object, FallbackSetup]:
     """The primary and the fallback client (S4-15), each with its injected model faults when
     MODEL_FAULTS / FALLBACK_FAULTS are set, closed with the stack. Shared by the lifespan and the
-    worker. A bad fault value raises ValueError, so the process does not start with a typo."""
+    worker. A bad fault value raises ValueError, so the process does not start with a typo.
+    metrics (S4-17): each client reports its failed attempts to it."""
     primary_faults = fault_transport_from_env(PRIMARY_ENV)
     fallback_faults = fault_transport_from_env(FALLBACK_ENV)
+
+    def hook(model_key: str):
+        return metrics.attempt_error(model_key) if metrics is not None else None
+
     primary = await stack.enter_async_context(
-        make_async_client(config.agent.model, config, transport=primary_faults)
+        make_async_client(
+            config.agent.model,
+            config,
+            transport=primary_faults,
+            on_attempt_error=hook(config.agent.model),
+        )
     )
     described = tuple(primary_faults.describe()) if primary_faults else ()
     if described:
@@ -298,7 +376,7 @@ async def open_model_clients(stack: AsyncExitStack, config: Config) -> tuple[obj
             log.warning("%s is set, but [fallback] model is empty: ignored", FALLBACK_ENV)
         return primary, FallbackSetup(client=None, primary_faults=described)
     fallback = await stack.enter_async_context(
-        make_async_client(key, config, transport=fallback_faults)
+        make_async_client(key, config, transport=fallback_faults, on_attempt_error=hook(key))
     )
     fb_described = tuple(fallback_faults.describe()) if fallback_faults else ()
     if fb_described:
@@ -376,8 +454,11 @@ def create_app(config: Config | None = None, api_keys: dict[str, str] | None = N
             503: {"model": ErrorBody},
         },
     )
-    app.state.services = Services(config, KeyRing(api_keys))
-    app.add_middleware(TraceIdMiddleware)
+    metrics = Metrics(models=model_slugs(config))  # S4-17: a registry of the app's own
+    metrics.init_series(config, ENDPOINTS.values())
+    app.state.services = Services(config, KeyRing(api_keys), metrics=metrics)
+    app.state.metrics = metrics  # for the error handlers (service.errors)
+    app.add_middleware(TraceIdMiddleware, metrics=metrics, routes=app.router.routes)
     add_error_handlers(app)
     add_routes(app)
     return app
@@ -397,6 +478,25 @@ def add_routes(app: FastAPI) -> None:
     @app.get("/healthz", response_model=Health)
     async def healthz() -> Health:
         return Health(status="ok")
+
+    @app.get("/metrics", include_in_schema=False)
+    async def metrics(services: ServicesDep, request: Request) -> Response:
+        """Prometheus metrics (S4-17). No API key: Prometheus scrapes it over the internal
+        network, and a real deployment keeps the route internal. It holds API key names,
+        counts, times and spend, never user text, a trace ID or a secret."""
+        registry = services.metrics
+        if registry is None:  # create_app always sets one
+            raise ApiError(503, "not_ready", "The service is starting; try again shortly.", None, 5)
+        redis = get_override(request, get_redis, services.redis)
+        breaker = services.fallback.breaker if services.fallback is not None else None
+        await registry.refresh_state(
+            redis,
+            services.config,
+            services.clock(),
+            breaker.is_open() if breaker is not None else None,
+        )
+        body = await asyncio.to_thread(generate_latest, registry.registry)
+        return Response(body, media_type=CONTENT_TYPE_LATEST)
 
     @app.get("/readyz", response_model=Health, responses={503: {"model": Health}})
     async def readyz(services: ServicesDep, request: Request):
@@ -518,7 +618,7 @@ def add_routes(app: FastAPI) -> None:
                     )
                     save_stopped(services, opts, body.question, trace_id, tally, "internal_error")
                     api_error = ApiError(500, "internal_error", INTERNAL_MESSAGE)
-                return "error", error_event(api_error, trace_id)
+                return "error", error_event(api_error, trace_id, services.metrics)
             run_ = result.run  # its cost was charged in run()
             if (api_error := run_error(run_, config, trace_id)) is not None:
                 # S4-15: both models failed; an earlier answer if there is one. The X-Cache
@@ -528,7 +628,7 @@ def add_routes(app: FastAPI) -> None:
                 )
                 if degraded is not None:
                     return "done", degraded.model_dump()
-                return "error", error_event(api_error, trace_id)
+                return "error", error_event(api_error, trace_id, services.metrics)
             return "done", answer_of(result, trace_id, body.session_id).model_dump()
 
         async def stopped(tally: Tally) -> None:
@@ -704,7 +804,8 @@ def mask_text(text: str, trace_id: str, where: str) -> Masked:
     the kinds and counts only, never a value."""
     with span("pii.mask") as mask_span:
         masked = mask(text)
-        mask_span.set(masked=sum(masked.counts.values()))
+        # kinds: counts per mask kind, for the S4-17 metrics (never a value)
+        mask_span.set(masked=sum(masked.counts.values()), kinds=dict(masked.counts))
     if masked.counts:
         log.info("personal data masked in the %s, trace_id=%s: %s", where, trace_id, masked.counts)
     return masked
@@ -1363,8 +1464,11 @@ def answer_of(result: RequestResult, trace_id: str, session_id: str | None) -> A
     )
 
 
-def error_event(error: ApiError, trace_id: str) -> dict:
-    """The data of a stream's `error` event: the same envelope as an HTTP error."""
+def error_event(error: ApiError, trace_id: str, metrics: Metrics | None = None) -> dict:
+    """The data of a stream's `error` event: the same envelope as an HTTP error, counted with
+    the HTTP errors (S4-17: the stream's status was already 200)."""
+    if metrics is not None:
+        metrics.api_error(error.code)
     body = StreamError(
         error=ErrorDetail(code=error.code, message=error.message, details=error.details),
         trace_id=trace_id,

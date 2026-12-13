@@ -479,6 +479,19 @@ class FallbackSettings(Settings):
     stale_ttl_s: int = Field(ge=0)
 
 
+class MetricsSettings(Settings):
+    """Prometheus metrics (S4-17, decision 36; service.metrics). The API serves them at
+    `GET /metrics`; the worker, a separate process, on its own worker_host:worker_port (0: none,
+    as in the tests; `METRICS_HOST` in the environment wins over worker_host, and compose sets
+    it to 0.0.0.0 so Prometheus can reach the container). redis_timeout_s: how long a scrape
+    waits for the shared numbers in Redis (the queue, the budgets, the rate windows) before it
+    reports `fd_redis_up 0`."""
+
+    worker_host: str
+    worker_port: int = Field(ge=0, le=65535)
+    redis_timeout_s: float = Field(gt=0)
+
+
 class Config(Settings):
     extraction: ExtractionSettings
     budget: BudgetSettings
@@ -507,6 +520,7 @@ class Config(Settings):
     api: ApiSettings
     jobs: JobSettings
     fallback: FallbackSettings
+    metrics: MetricsSettings
 
     @model_validator(mode="after")
     def api_key_groups_exist(self) -> "Config":

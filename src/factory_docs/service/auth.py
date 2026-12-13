@@ -106,4 +106,5 @@ def require_key(
     if name is None:
         message = f"Missing {HEADER} header." if not presented else f"Unknown {HEADER}."
         raise ApiError(401, "unauthorized", message)
+    request.state.caller = name  # S4-17: the key name label of the request's HTTP metrics
     return Caller(name, list(services.config.api.keys[name].groups))

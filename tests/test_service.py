@@ -334,6 +334,7 @@ class Opened:
         self.closed = 0
         self.url = None
         self.keys: list[str] = []
+        self.hooks: list = []
 
 
 @pytest.fixture
@@ -359,8 +360,9 @@ def lifespan_parts(monkeypatch, tmp_path):
         finally:
             retriever_count.closed += 1
 
-    def fake_client(key, config, transport=None):
+    def fake_client(key, config, transport=None, on_attempt_error=None):
         client_count.keys.append(key)  # S4-15: the primary, then the fallback
+        client_count.hooks.append(on_attempt_error)  # S4-17: each client reports its attempts
         return ClientContext()
 
     monkeypatch.setattr(service_app, "make_async_client", fake_client)
@@ -396,6 +398,7 @@ def test_the_lifespan_opens_the_client_and_retriever_once_and_closes_them(tmp_pa
             assert http.post("/v1/ask", json={"question": "Hi"}, headers=DEMO).status_code == 200
         # one client per model (S4-15: the primary and the fallback), each opened once
         assert client_count.keys == [CONFIG.agent.model, CONFIG.fallback.model]
+        assert all(callable(hook) for hook in client_count.hooks)  # S4-17: attempts counted
         assert (client_count.opened, retriever_count.opened) == (2, 1)
         assert (client_count.closed, retriever_count.closed) == (0, 0)
     assert (client_count.closed, retriever_count.closed) == (2, 1)

@@ -22,7 +22,7 @@ Each stage builds on the one before. The stage 3 agent uses the stage 2 search a
 2. Make an API key for the service: `docker compose run --rm --no-deps api python scripts/api_key.py --name demo`. Put the line it prints into `API_KEYS` in `.env`. `config.toml` `[api.keys.demo]` gives the key its access groups and limits.
 3. `docker compose up` (or `make up`). The API is on http://127.0.0.1:8000.
 
-`compose.yaml` starts five containers from one image:
+`compose.yaml` starts five containers from one image, plus Prometheus:
 
 | Container | What it does |
 |---|---|
@@ -31,8 +31,9 @@ Each stage builds on the one before. The stage 3 agent uses the stage 2 search a
 | `redis` | Sessions, memory, pending tickets, the cache, the limits, the budgets and the job queue. It saves to disk, so jobs survive a restart. |
 | `api` | The FastAPI service. It starts only after `init` succeeds and Redis answers. |
 | `worker` | Answers background jobs, next to the API. |
+| `prometheus` | Scrapes the metrics of the API and the worker every 15 s (see "Metrics" below). Its UI is on http://127.0.0.1:9090. It gets no keys. |
 
-The first start takes longer: `init` embeds every chunk on the CPU and downloads two models (about 1.8 GB) into a volume. On an M4 Pro Mac (Docker Desktop, 2026-12-11) the first `docker compose up` took 18 min, almost all of it embedding the 4223 chunks of the two collections (9 and 7.5 min). Later starts reuse the volumes and are ready in about 20 s. The image is 716 MB (170 MB compressed). It runs as a non-root user and holds no secrets: `.env` stays on your machine and goes only to `api` and `worker`, when they start. Only port 8000 is published, and only on 127.0.0.1.
+The first start takes longer: `init` embeds every chunk on the CPU and downloads two models (about 1.8 GB) into a volume. On an M4 Pro Mac (Docker Desktop, 2026-12-11) the first `docker compose up` took 18 min, almost all of it embedding the 4223 chunks of the two collections (9 and 7.5 min). Later starts reuse the volumes and are ready in about 20 s. The image is 716 MB (170 MB compressed). It runs as a non-root user and holds no secrets: `.env` stays on your machine and goes only to `api` and `worker`, when they start. Only port 8000 (the API) and port 9090 (the Prometheus UI) are published, and only on 127.0.0.1.
 
 **Without Docker** (for development):
 1. Make a key with `make api-key NAME=demo`, and put the line it prints into `API_KEYS` in `.env`.
@@ -248,7 +249,8 @@ The stage 3 limits hold through the API too:
 The processes have only what they need:
 - the image runs as a non-root user ([`test_the_image_runs_as_a_non_root_user`](tests/test_docker.py));
 - `.env` reaches only `api` and `worker`, at start, so `init`, `qdrant` and `redis` get no keys ([`test_secrets_reach_only_api_and_worker_at_run_time`](tests/test_docker.py));
-- only the API port is published, on 127.0.0.1 ([`test_only_the_api_port_is_published_on_loopback`](tests/test_docker.py));
+- only the API port and the Prometheus UI are published, on 127.0.0.1; the worker's metrics port stays on the compose network ([`test_only_the_api_and_prometheus_ports_are_published_on_loopback`](tests/test_docker.py));
+- `/metrics` needs no key, so Prometheus can scrape it. It holds key names, counts, times and spend, never user text, a mask, a trace ID or a secret ([`test_the_scrape_holds_no_question_mask_trace_id_or_secret`](tests/test_service_metrics.py));
 - the MCP server gets no OpenRouter key ([`test_the_server_process_does_not_get_the_api_key`](tests/test_mcp_client.py)).
 
 <!-- /threat-model -->
@@ -259,6 +261,7 @@ What this does not cover:
 - keys with the same groups share cache entries, so a fast reply shows that someone asked the same question before;
 - a session in Redis keeps the text of the chunks its answers cited;
 - names and addresses are not masked;
+- anyone who reaches the API port can read `/metrics`: the key names, each key's spend and the error counts. A real deployment would serve it only to the internal network, for example with a rule in the reverse proxy;
 - the injection rules look for keywords, so a paraphrase gets past the input check (the `known_miss` cases above), and only the confirm and the output checks remain.
 
 **Model fallback and honest degradation.** The model provider can answer 503 at three in the morning. The service then switches to a second model from another vendor, and when that fails too it says so honestly instead of crashing (`src/factory_docs/fallback.py`, decision 40):
@@ -370,6 +373,23 @@ The logs are JSON lines with the same trace ID, so a reply leads to its log line
 ```json
 {"time": "2026-12-12T00:00:50.176+00:00", "level": "WARNING", "logger": "factory_docs.service", "message": "input blocked, trace_id=d2471aee24604a3c8b54daee46ffddd4, rules=('override', 'prompt_leak')", "trace_id": "d2471aee24604a3c8b54daee46ffddd4"}
 ```
+
+**Metrics.** `GET /metrics` serves the service's metrics in the Prometheus format, and the Prometheus container in compose scrapes it every 15 s, with the worker's own metrics (`src/factory_docs/service/metrics.py`, decision 36). Open http://127.0.0.1:9090/targets: both targets, `api` and `worker`, should be `UP`. The metrics are counted from the same finished trace the trace file holds, so a metric and a trace of one request never disagree. The four signals:
+
+| Signal | Metrics | Example query |
+|---|---|---|
+| Latency | `fd_http_request_duration_seconds` (route, method; a stream until its last byte), `fd_answer_duration_seconds` (endpoint, cache; jobs too), `fd_model_ttft_seconds` (model), `fd_stage_duration_seconds` (stage: every span name, such as `search.rerank` or `model.call`) | p95 per stage: `histogram_quantile(0.95, sum by (le, stage) (rate(fd_stage_duration_seconds_bucket[5m])))` |
+| Traffic | `fd_http_requests_total` (route, method, status, key), `fd_answers_total` (endpoint, key, outcome), `fd_model_tokens_total` (model, kind), `fd_cost_usd_total` (key, model), `fd_tool_calls_total` (tool, status) | answers per second by key: `sum by (key) (rate(fd_answers_total[5m]))` |
+| Errors | `fd_api_errors_total` (code: `rate_limited`, `model_unavailable`, `input_blocked`...), `fd_model_calls_total` (model, role, outcome: `ok` or the HTTP status), `fd_provider_attempt_errors_total` (model, status: every failed attempt, the retried ones too), `fd_fallbacks_total` (reason), `fd_guardrail_events_total` (kind), `fd_pii_masked_total` (kind), `fd_searches_total` (weak_match) | the share of "not in documents" answers: `sum(rate(fd_answers_total{outcome="not_in_documents"}[5m])) / sum(rate(fd_answers_total[5m]))` |
+| Saturation | `fd_http_requests_in_flight` (route), `fd_jobs_queued`, `fd_jobs_processing`, `fd_workers_alive`, `fd_jobs_total` (outcome: how the worker's jobs ended), `fd_guard_spent_usd` and `fd_guard_limit_usd`, `fd_key_spent_today_usd` and `fd_key_daily_limit_usd` (key), `fd_key_rate_window_requests` and `fd_key_rate_limit_per_minute` (key), `fd_model_breaker_open`, `fd_redis_up` | budget used per key: `fd_key_spent_today_usd / fd_key_daily_limit_usd` |
+
+Things to know when reading them:
+- **"Not in documents" is a proxy.** The agent answers in free text and has no refusal flag. So an answer counts as `not_in_documents` when it called at least one document tool (`search_corpus`, `read_chunk`, `lookup_product`, `find_by_cas`) and cited nothing. An uncited answer that does state a value counts too. A cache hit is its own outcome, `cached`. `fd_searches_total{weak_match="true"}` counts the searches whose best hit scored below the threshold. Rules in `docs/METRICS.md`.
+- **What the API counts and what the worker counts.** The worker is a separate process with its own counters (`endpoint="job"`), served on port 9101 inside the compose network. The job queue, the budgets and the rate windows live in Redis and are read once per scrape, by the API only, so they are not counted twice. `fd_http_requests_in_flight` and `fd_model_breaker_open` are per process. The API runs as one uvicorn process, so its counters need no multiprocess mode.
+- **Series start at 0.** Prometheus' `rate()` and `increase()` cannot see the event that creates a series, so the first 503 or the first "not in documents" answer would be lost, and a share over no series is empty instead of 0. The first live run showed exactly that. So each process creates at start, at 0, the series an alert or a share reads: every outcome per endpoint and key, the error codes, the model call outcomes, the fallbacks, the guardrail events and the masked data kinds.
+- **Labels are bounded.** A route is counted by its template (`/v1/jobs/{job_id}`), never with an ID in it. Keys and models are names from `config.toml`, and an unknown model name is counted as `other`. No label holds a trace ID or user text.
+
+Without Docker, `curl http://127.0.0.1:8000/metrics` shows the same text, and `make worker` serves its metrics on http://127.0.0.1:9101/metrics.
 
 Most of the code was written with a coding agent (Claude Code). [REFLECTION.md](REFLECTION.md) describes how it was used and how its code was checked. Its instructions are in this repo, in `.claude/CLAUDE.md` and `.claude/docs/`.
 

@@ -5,7 +5,8 @@
 #   redis   sessions, memory, pending actions, cache, rate limits, budgets, the job queue
 #   api     the FastAPI service on http://127.0.0.1:8000
 #   worker  answers background jobs (decision 35)
-# Only the API port is published, on the loopback address.
+#   prometheus  scrapes the metrics of the api and the worker (S4-17, decision 36)
+# Only the API port and the Prometheus UI are published, on the loopback address.
 
 x-app: &app
   build: .
@@ -77,6 +78,10 @@ services:
   worker:
     <<: *app
     command: ["python", "-m", "factory_docs.worker"]
+    environment:
+      QDRANT_URL: http://qdrant:6333
+      REDIS_URL: redis://redis:6379/0
+      METRICS_HOST: 0.0.0.0  # its metrics port, reachable on the compose network only
     env_file:
       - path: .env
         required: true
@@ -86,6 +91,21 @@ services:
     stop_grace_period: 120s  # SIGTERM finishes the current question first (S4-10)
     restart: unless-stopped
 
+  prometheus:
+    image: prom/prometheus:v3.17.0  # the current release on 2026-12-13
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "127.0.0.1:9090:9090"
+    depends_on:
+      - api
+      - worker
+    restart: unless-stopped
+
 volumes:
   models:
   index:
@@ -93,3 +113,4 @@ volumes:
   service-results:
   qdrant-data:
   redis-data:
+  prometheus-data:

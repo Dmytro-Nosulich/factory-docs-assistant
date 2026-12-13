@@ -1,6 +1,6 @@
 # Roadmap overview
 
-Last updated: 2026-12-12
+Last updated: 2026-12-13
 
 | Stage | Name | Status | File |
 |-------|------|--------|------|
@@ -9,7 +9,7 @@ Last updated: 2026-12-12
 | 3 | Agent with tools (MCP, memory, feedback) | SUBMITTED 2026-12-01 | `stage-3-agent.md` |
 | 4 | Hardened production service (API, guardrails, observability, failover) | ACTIVE | `stage-4-service.md` |
 
-## Now (2026-12-12)
+## Now (2026-12-13)
 Stage 4 is ACTIVE. Stages 1-3 scored 109 of 110 points. The assignment (Homework 4, "Hardened Production System + Demo", 40 points) was read in Chrome on 2026-12-10 and summarized in `course-materials/Stage4/homework-4-summary.md`. On the page the case deadline and the course project pitch are 10.12, and the course project (50 points + 1) is handed in by 17.12. The user said to plan the full stage and not around dates (2026-12-10).
 
 S4-00 (roadmap and decisions) done 2026-12-10, reviewed by the user:
@@ -173,7 +173,15 @@ S4-16 (tracing with stages) done 2026-12-12:
 - `make test` (2612, 24 new) and `make lint` pass.
 - First live run ($0.0080): the F 80 density request took 14.44 s, with 2.6 ms outside any span. The reranker took 9.86 s of it (68 %), and the model 3.88 s.
 
-Next: S4-17 (metrics for the four signals).
+S4-17 (metrics for the four signals) done 2026-12-13:
+- `GET /metrics` (no key; user's choice) and the worker's port 9101 serve Prometheus metrics (`prometheus-client`, `service/metrics.py`), counted from each request's finished trace, the HTTP middleware, the error envelope and a provider attempt hook. The queue, budgets and rate windows are read from Redis at each scrape.
+- "Not in documents" = answered, a document tool called, no citation (user's choice; a proxy).
+- Prometheus v3.17.0 in compose (UI on 127.0.0.1:9090); CI runs `promtool check config`.
+- The first live run found that `increase()` misses a series' first event; each process now creates the alerting series at 0.
+- Live: both targets up, the fallback and every first event counted ($0.0228). The proxy missed both live "not in documents" answers (they cited the record that lacks the value).
+- `make test` (2649) and `make lint` pass.
+
+Next: S4-18 (actionable alert).
 
 ## Stage 3 history (2026-12-01)
 Stage 3 is SUBMITTED (S3-19, 2026-12-01). The assignment (Homework 3, "Agent System", 40 points; deadline 02.12 at 23:59, checkpoint already passed) was read in Chrome and summarized in `course-materials/Stage3/homework-3-summary.md`.

@@ -12,6 +12,10 @@ that passes each text piece to a callback and records the time to the first toke
 clients wait as long as a `Retry-After` header asks, up to `retry_after_max_s`. Since S4-04 the
 async client also has `complete`, for the agent's session summary call (S3-11); its body is
 built by the same `request_body`, so it is byte-identical to the sync client's.
+
+S4-17: `on_attempt_error(status)` is told about every failed attempt of the async client, the
+retried ones too (status: the HTTP status, or None for a timeout or a network error), so the
+service can count a provider 429 or 503 that a retry hid. The default (None) changes nothing.
 """
 
 import asyncio
@@ -179,9 +183,11 @@ class AsyncOpenRouterClient(_OpenRouterBase):
         sampling: dict[str, float] | None = None,
         transport: httpx.AsyncBaseTransport | None = None,
         sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
+        on_attempt_error: Callable[[int | None], None] | None = None,
     ):
         super().__init__(settings, model, sampling)
         self.sleep = sleep
+        self.on_attempt_error = on_attempt_error
         self.http = httpx.AsyncClient(
             base_url=settings.base_url,
             timeout=settings.timeout_s,
@@ -236,8 +242,23 @@ class AsyncOpenRouterClient(_OpenRouterBase):
     async def _retry(self, attempt):
         s = self.settings
         return await acall_with_retry(
-            attempt, s.max_retries, s.backoff_s, self.sleep, s.retry_after_max_s
+            self._reported(attempt), s.max_retries, s.backoff_s, self.sleep, s.retry_after_max_s
         )
+
+    def _reported(self, attempt):
+        """The attempt, telling `on_attempt_error` about each failure before it is retried."""
+        hook = self.on_attempt_error
+        if hook is None:
+            return attempt
+
+        async def reported():
+            try:
+                return await attempt()
+            except AttemptFailed as e:
+                hook(e.status)
+                raise
+
+        return reported
 
     async def _post(self, body: dict) -> dict:
         try:

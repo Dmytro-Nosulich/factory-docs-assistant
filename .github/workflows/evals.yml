@@ -5,7 +5,8 @@
 # Needs the repository secret OPENROUTER_API_KEY. About $0.07 per run; the local stage 2 budget
 # guard does not see CI spending, only the key's own OpenRouter limit does (docs/ISSUES.md I-012).
 # The `docker` job (S4-11) builds the service image next to it and boots the API from it; it
-# needs no secrets and makes no model call.
+# needs no secrets and makes no model call. S4-17: it also checks the Prometheus config with
+# promtool and that the booted API serves /metrics.
 name: evals
 
 on:
@@ -131,8 +132,14 @@ jobs:
           cp .env.example .env
           docker compose config --quiet
 
-      # The API alone, with no Redis and no index server: it must start, answer /healthz, and
-      # say in /readyz what is missing. The model key is a dummy; no model is called.
+      - name: Check the Prometheus config
+        run: |
+          docker run --rm -v "$PWD/monitoring:/m:ro" --entrypoint promtool \
+            prom/prometheus:v3.17.0 check config /m/prometheus.yml
+
+      # The API alone, with no Redis and no index server: it must start, answer /healthz, say in
+      # /readyz what is missing, and serve /metrics with Redis reported down (S4-17). The model
+      # key is a dummy; no model is called.
       - name: Boot the API from the image
         run: |
           key=$(python3 -c "import secrets; print(secrets.token_urlsafe(24))")
@@ -145,6 +152,7 @@ jobs:
               ready=$(curl -sS http://127.0.0.1:8000/readyz)
               echo "$ready"
               echo "$ready" | grep -q '"index":false'
+              curl -fsS http://127.0.0.1:8000/metrics | grep -q '^fd_redis_up 0'
               exit 0
             fi
             sleep 1

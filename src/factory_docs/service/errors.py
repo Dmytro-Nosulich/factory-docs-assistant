@@ -9,6 +9,9 @@ Every error body is `{"error": {"code", "message", "details"}, "trace_id"}`, wit
 - Redis down or failing (S4-07): 503 `state_unavailable` with `Retry-After`, logged on the server;
 - anything else: 500 `internal_error`, logged on the server with its traceback. The client gets
   the envelope only, never the traceback or Starlette's plain-text page.
+
+S4-17: every envelope counts its code in `fd_api_errors_total` (service.metrics), through the
+app's `state.metrics`.
 """
 
 import logging
@@ -60,6 +63,9 @@ def error_response(
     headers: dict[str, str] | None = None,
 ) -> JSONResponse:
     trace_id = trace_id_of(request)
+    metrics = getattr(request.app.state, "metrics", None)  # S4-17 (service.metrics)
+    if metrics is not None:
+        metrics.api_error(code)
     body = {
         "error": {"code": code, "message": message, "details": details},
         "trace_id": trace_id,

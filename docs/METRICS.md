@@ -203,3 +203,20 @@ Added 2026-12-11 (S4-13). Code: `evals/guardrail_eval.py`, `scripts/eval_guardra
 - **Fails** when a case is wrong, a known miss comes out right, a false-positive row differs, there are no tool results to scan, or there is no blocked input attack or no passing normal input (the S4-13 done-when minimum).
 - **Known limits:** the cases were written by the same author as the rules, so the rates show that the rules do what they were written for, not how they hold against an unknown attacker. They are deterministic, so one run is the result.
 
+
+## Service metrics (stage 4)
+Added 2026-12-13 (S4-17). Code: `src/factory_docs/service/metrics.py`; tests: `tests/test_service_metrics.py`. `GET /metrics` on the API and port 9101 of the worker serve them in the Prometheus format. The names, labels and example queries are in the README section "Metrics".
+- **Source:** each request's finished trace (`tracing.request_trace(on_finish=...)`), so a metric and the trace file of the same request never disagree. The HTTP middleware adds the route template, method, status, key name, duration and requests in flight. The error envelope adds the error code (stream `error` events included). The async model client adds every failed HTTP attempt, the retried ones too. The job queue, the budgets and the rate windows are read from Redis at each scrape of the API.
+- **Outcome of an answer** (`fd_answers_total{outcome}`), first rule that applies:
+  - `input_blocked`, `cached` and `cancelled` (or `error`) come from the kind of the small service traces;
+  - `degraded`: the trace has a `degraded` block (both models failed, a stale answer was served);
+  - `output_blocked`: the output checks withheld the answer;
+  - `model_error`: the run stopped on a model failure (the reply was 503);
+  - `partial`: any other stop than `answered` (a limit);
+  - `no_tool`: answered without a call to `search_corpus`, `read_chunk`, `lookup_product` or `find_by_cas`;
+  - `not_in_documents`: answered after at least one of those calls, with citation status `none` (user's choice, 2026-12-13);
+  - `cited`: the rest, a failed citation check included (the answer then carries the code's flag line).
+- **"Not in documents" share:** `not_in_documents` over all answers in the window, cache hits included. It is a proxy. The agent has no refusal flag, so an uncited answer that does give a value counts too, and so does an access denial with no citation. `fd_searches_total{weak_match}` is the retrieval side of the same question.
+- **Model call outcome** (`fd_model_calls_total`): one count per `model.attempt` span, after the client's own retries. `ok`, the HTTP status of the final failure, `no_response` (timeout or network) or `cancelled`. `fd_provider_attempt_errors_total` counts each failed attempt before its retry, so `503:1` shows one 503 there and an `ok` call here.
+- **Series at 0:** each process creates at start the series an alert or a share reads (`init_series`), because `rate()` and `increase()` miss the event that creates a series.
+- **Known limits:** counters live in memory and restart at 0 with the process (Prometheus `rate()` handles that). A cache hit's outcome is `cached`, not the outcome of the answer it repeats. The per-process gauges (requests in flight, the breaker) describe one API process or one worker.

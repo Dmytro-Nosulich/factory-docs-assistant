@@ -1,7 +1,7 @@
 # Project: Industrial Documentation AI Assistant (working title)
 
 > Source of truth for WHAT we are building and WHY. Task-level work lives in `docs/roadmap/`.
-> Last updated: 2026-12-12
+> Last updated: 2026-12-13
 
 ## 1. Summary
 A portfolio-grade AI system built incrementally over an 8-week AI engineering course. It turns open industrial documentation (equipment manuals, safety data sheets, material certificates, technical reports) into structured data, then grows into a cited question-answering system (RAG), an agent that performs multi-step checks with tools, and finally a production-style service (API, security, monitoring, cost tracking).
@@ -209,6 +209,12 @@ Each stage builds on the previous one. Do not design later stages in detail unti
       - No tracer in the CLI and the evals, so their traces are unchanged.
       - The timing (`spans`, `timing`, `stages`) is written into the saved trace once, when the request ends.
       - JSON logs through `logging.json`. `GET /v1/traces/{id}` serves the key's own traces only.
+    - **Built in S4-17 (2026-12-13, user's choices: "not in documents" = searched and cited nothing; `/metrics` on the API port with no key):**
+      - `prometheus-client` 0.26.0 (new dependency). `service/metrics.py` keeps one registry per process.
+      - The metrics come from the finished trace (`request_trace(on_finish=...)`), plus the middleware (route template, status, key name, duration, in flight), the error envelope (codes) and an attempt hook in the async client (retried 429/503 too).
+      - The job queue, the budgets and the rate windows are read from Redis at each API scrape. The worker serves its own counters on `[metrics] worker_port` (9101).
+      - "Not in documents" is a proxy: answered, a document tool called, no citation (`docs/METRICS.md`).
+      - Prometheus v3.17.0 in compose, UI on 127.0.0.1:9090, config in `monitoring/prometheus.yml`; CI checks it with promtool.
   - **PII (decision 37, user's choice):**
     - Our own rules, standard library only:
       - email;

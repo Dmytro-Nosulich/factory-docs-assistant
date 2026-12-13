@@ -26,6 +26,10 @@ request ends, `request_trace` writes the whole timing into the saved file once, 
 - `stages`: count and total seconds per span name, for the S4-20 breakdown.
 
 Spans hold numbers, statuses and IDs, never the question, a search query or document text.
+
+S4-17: `request_trace(..., on_finish=...)` hands the finished trace to an observer, which is how
+the service's Prometheus metrics (service.metrics) are counted: from the same record the trace
+file holds, so a metric and a trace never disagree.
 """
 
 import asyncio
@@ -107,20 +111,25 @@ class Tracer:
             "spans": spans,
         }
 
-    def finish(self) -> None:
-        """Write the summary into the trace the request saved; nothing when it saved none. A
-        failure is logged, never raised: the answer has already gone to the client."""
+    def finish(self) -> dict:
+        """Write the summary into the trace the request saved, and return that whole trace
+        (S4-17: the metrics read it). With no saved trace, or when it cannot be read, only the
+        summary and the trace ID are returned. A failure is logged, never raised: the answer has
+        already gone to the client."""
+        summary = self.summary()
         if self.saved_path is None:
-            return
+            return {"trace_id": self.trace_id, **summary}
         try:
             trace = json.loads(self.saved_path.read_text(encoding="utf-8"))
             trace.setdefault("trace_id", self.trace_id)  # the agent trace has only its file name
-            trace.update(self.summary())
+            trace.update(summary)
             self.saved_path.write_text(
                 json.dumps(trace, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
             )
         except (OSError, json.JSONDecodeError) as e:
             log.warning("spans not written to %s: %r", self.saved_path.name, e)
+            return {"trace_id": self.trace_id, **summary}
+        return trace
 
 
 def covered_s(intervals: list[tuple[float, float]]) -> float:
@@ -206,9 +215,13 @@ def span(name: str, /, **attrs: object) -> Iterator[Span]:
 
 @contextmanager
 def request_trace(
-    trace_id: str, clock: Callable[[], float] = time.perf_counter
+    trace_id: str,
+    clock: Callable[[], float] = time.perf_counter,
+    on_finish: Callable[[dict], None] | None = None,
 ) -> Iterator[Tracer]:
-    """The tracer of one request; on exit (a cancel included) the spans go into its trace."""
+    """The tracer of one request; on exit (a cancel included) the spans go into its trace.
+    on_finish (S4-17): called with the finished trace (`Tracer.finish`), so the service's
+    metrics are read from the same record the trace file holds. Its failure is logged only."""
     tracer = Tracer(trace_id, clock)
     tracer_token = _tracer.set(tracer)
     parent_token = _parent.set(None)
@@ -217,7 +230,12 @@ def request_trace(
     finally:
         _parent.reset(parent_token)
         _tracer.reset(tracer_token)
-        tracer.finish()
+        trace = tracer.finish()
+        if on_finish is not None:
+            try:
+                on_finish(trace)
+            except Exception as e:  # metrics must never break a request
+                log.warning("trace observer failed, trace_id=%s: %r", trace_id, e)
 
 
 SHOWN_ATTRS = (  # the span attributes `waterfall` prints, in this order

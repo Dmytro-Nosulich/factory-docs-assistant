@@ -24,6 +24,12 @@ Reliability (service.jobs):
 
 Until S4-11 adds the Qdrant server (decision 34), the local index can be open in one process
 only, so the worker and `make serve` run in turns.
+
+Metrics (S4-17, service.metrics): the worker is a separate process, so it has its own registry,
+served for Prometheus on `[metrics] worker_host:worker_port`. Each job question's finished trace
+is counted as the API counts a request (endpoint `job`), and `fd_jobs_total` counts how jobs end
+here: done, failed, released (put back on a stop) and, for jobs of dead workers, requeued or
+failed. The queue length and the budgets are read from Redis by the API's scrape only.
 """
 
 import argparse
@@ -38,6 +44,7 @@ import time
 from contextlib import AsyncExitStack
 from uuid import uuid4
 
+from prometheus_client import start_http_server
 from redis.exceptions import RedisError
 
 from factory_docs.agent_request import mcp_connection
@@ -56,6 +63,7 @@ from factory_docs.service.auth import Caller, KeyRing
 from factory_docs.service.cache import index_build_id
 from factory_docs.service.errors import INTERNAL_MESSAGE, ApiError
 from factory_docs.service.jobs import DONE, FAILED, FINISHED, JobStore, LostJob, error_of
+from factory_docs.service.metrics import Metrics, model_slugs
 from factory_docs.service.quota import Quota
 from factory_docs.service.schemas import AskRequest
 from factory_docs.service.state import open_redis
@@ -87,6 +95,15 @@ class Worker:
         self.connect = connect
         self.id = worker_id or new_worker_id()
         self.store = JobStore(services.redis, services.config.jobs)
+        self.metrics = services.metrics  # S4-17; None: nothing counted
+
+    def counted(self, outcome: str) -> None:
+        if self.metrics is not None:
+            self.metrics.job_finished(outcome)
+
+    def observe(self, trace: dict) -> None:
+        if self.metrics is not None:
+            self.metrics.observe_trace(trace, "job")
 
     @property
     def settings(self):
@@ -127,6 +144,7 @@ class Worker:
         await self.store.beat(self.id)
         for item, outcome in await self.store.reap(self.id):
             log.warning("job %s of a worker that stopped beating: %s", item, outcome)
+            self.counted(f"reaped_{outcome}")
         item = await self.store.own(self.id)
         if item is None:
             wait_s = self.settings.poll_s if timeout_s is None else timeout_s
@@ -144,6 +162,7 @@ class Worker:
             try:  # a forced stop: back to the queue, this attempt not counted
                 await asyncio.shield(self.store.release(item, self.id))
                 log.warning("forced stop: job %s put back on the queue", item)
+                self.counted("released")
             except (RedisError, LostJob) as e:
                 log.warning("forced stop: job %s left for the heartbeat check: %r", item, e)
             raise
@@ -157,6 +176,7 @@ class Worker:
         if record["caller"] not in self.services.config.api.keys:
             message = "The job's API key is no longer configured."
             await self.store.finish(item, self.id, FAILED, error_of("unknown_key", message))
+            self.counted(FAILED)
             return
         caller = Caller(record["caller"], list(record["groups"]))
         quota = quota_for(self.services, self.store.redis, caller)
@@ -176,12 +196,16 @@ class Worker:
             if stop is not None and stop.is_set():
                 await self.store.release(item, self.id)
                 log.info("stopping: job %s put back on the queue at %d/%d", job_id, done, total)
+                self.counted("released")
                 return
             try:
                 await quota.admit(n=0)  # the budgets only; the rate slots were taken at submit
             except ApiError as e:
                 await self.store.finish(item, self.id, FAILED, error_of(e.code, e.message))
                 log.warning("job %s failed at %d/%d: %s", job_id, done, total, e.code)
+                self.counted(FAILED)
+                if self.metrics is not None:
+                    self.metrics.api_error(e.code)
                 return
             result = await self.answer(caller, quota, index, question, record["limits"])
             await self.store.add_result(item, self.id, result)
@@ -196,17 +220,19 @@ class Worker:
             )
         await self.store.finish(item, self.id, DONE)
         log.info("job %s done", job_id)
+        self.counted(DONE)
 
     async def answer(
         self, caller: Caller, quota: Quota, index: int, question: str, limits: dict | None
     ) -> dict:
         """One question's result: the answer, or the error `/v1/ask` would have given. It runs
-        under its own tracer, as an API request does (S4-16)."""
+        under its own tracer, as an API request does (S4-16), and its finished trace is counted
+        in the worker's metrics (S4-17)."""
         trace_id = uuid4().hex
         result = {"index": index, "question": question, "trace_id": trace_id}
         try:
             body = AskRequest(question=question, limits=limits)
-            with request_trace(trace_id):
+            with request_trace(trace_id, on_finish=self.observe):
                 answer, _ = await answer_question(
                     self.services,
                     caller,
@@ -220,6 +246,8 @@ class Worker:
                     self.connect,
                 )
         except ApiError as e:
+            if self.metrics is not None:
+                self.metrics.api_error(e.code)
             return result | {"status": "error", "error": error_of(e.code, e.message, e.details)}
         except RedisError:
             raise
@@ -234,9 +262,13 @@ class Worker:
 
 async def serve(config: Config, stop: asyncio.Event) -> None:
     """Open what the API's lifespan opens, then run one worker until stop is set."""
-    services = Services(config, KeyRing({}))
+    services = Services(config, KeyRing({}), metrics=Metrics(models=model_slugs(config)))
+    services.metrics.init_series(config, ["job"])
+    serve_metrics(config, services.metrics)
     async with AsyncExitStack() as stack:
-        services.client, services.fallback = await open_model_clients(stack, config)
+        services.client, services.fallback = await open_model_clients(
+            stack, config, services.metrics
+        )
         services.retriever = await asyncio.to_thread(
             stack.enter_context, open_retriever(config, url=index_url(config))
         )
@@ -246,6 +278,19 @@ async def serve(config: Config, stop: asyncio.Event) -> None:
         stack.push_async_callback(services.redis.aclose)
         services.ready = True
         await Worker(services).run(stop)
+
+
+METRICS_HOST_ENV = "METRICS_HOST"
+
+
+def serve_metrics(config: Config, metrics: Metrics) -> None:
+    """Serve the worker's registry for Prometheus on a daemon thread (S4-17); port 0: none."""
+    settings = config.metrics
+    if settings.worker_port == 0:
+        return
+    host = os.environ.get(METRICS_HOST_ENV) or settings.worker_host
+    start_http_server(settings.worker_port, addr=host, registry=metrics.registry)
+    log.info("worker metrics on http://%s:%d/metrics", host, settings.worker_port)
 
 
 async def amain(config: Config) -> None:

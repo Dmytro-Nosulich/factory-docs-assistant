@@ -440,3 +440,14 @@ ttl_hours = 24
 model = "gpt-6-luna"
 cooldown_s = 30
 stale_ttl_s = 604800       # 7 days
+
+# Prometheus metrics (S4-17, decision 36; factory_docs.service.metrics). The API serves them at
+# GET /metrics, with no API key (keep that route internal in a real deployment). The worker is a
+# separate process with its own counters, served on worker_host:worker_port (0 turns it off;
+# METRICS_HOST in the environment wins, and compose sets 0.0.0.0 for the container). A scrape
+# reads the shared numbers (queue, budgets, rate windows) from Redis and waits at most
+# redis_timeout_s for them. Starting values, untuned.
+[metrics]
+worker_host = "127.0.0.1"
+worker_port = 9101
+redis_timeout_s = 1.0

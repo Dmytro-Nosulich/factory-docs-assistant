@@ -1,6 +1,6 @@
 # Stage 4: Hardened production service
 
-Status: ACTIVE. Last updated: 2026-12-12.
+Status: ACTIVE. Last updated: 2026-12-13.
 
 Assignment: https://docs.superhuman.com/d/2-AI-Engineering_d0Z0RsMXXN6/4_suvKFhZL (Homework 4, "Hardened Production System + Demo", 40 points). The page needs JavaScript, so open it in a browser.
 
@@ -660,7 +660,37 @@ Decisions 31-43 are in `docs/PROJECT.md`. The user chose 32, 34, 35, 36 and 37 o
     - JSON logs with `trace_id`;
     - `GET /v1/traces/{id}` for a key's own traces.
   - Done when: a test trace has every span, their durations add up to about the end-to-end time, and the README shows an example.
-- [ ] **S4-17 Metrics for the four signals** (Claude).
+- [x] **S4-17 Metrics for the four signals** (Claude). DONE 2026-12-13.
+  - User's choices (2026-12-13):
+    - "not in documents" = searched and cited nothing: answered, at least one document tool called, citation status `none`. A proxy, documented in the README and `docs/METRICS.md`;
+    - `/metrics` on the API port with no API key, not rate-limited, not in OpenAPI.
+  - Code:
+    - `prometheus-client` 0.26.0 (new dependency);
+    - `service/metrics.py`: `Metrics` on its own registry per process. `observe_trace` reads the finished trace, through `request_trace(on_finish=...)` in tracing.py (standard library only; the CLI and the evals start no tracer). `outcome_of` classifies an answer;
+    - `TraceIdMiddleware`: route template (resolved from the app's routes, so `/v1/jobs/{job_id}` is one label), method, status, key name (`require_key` sets `request.state.caller`), duration to the last byte, requests in flight. An escaping exception counts as 500;
+    - `error_response` and the stream's `error_event` count `fd_api_errors_total{code}`;
+    - `AsyncOpenRouterClient(on_attempt_error=...)` reports every failed attempt, retried ones too (`fd_provider_attempt_errors_total`). The default is None, so the CLI is unchanged;
+    - `GET /metrics` reads the job queue, the processing lists, the live workers, the guard and each key's spend and rate window from Redis at each scrape (`[metrics] redis_timeout_s`; with Redis down only `fd_redis_up 0`);
+    - the worker serves its own registry on `[metrics] worker_host:worker_port` (9101; `METRICS_HOST` wins, compose sets 0.0.0.0), with `fd_jobs_total{outcome}`;
+    - `init_series`: each process creates at 0 the series an alert or a share reads (outcomes per endpoint and key, error codes, model call outcomes, fallbacks, guardrails, PII kinds, the answer routes' main statuses). `fd_answers_total` lost its `cache` label (it repeated the `cached` / `degraded` outcomes and multiplied the series);
+    - `monitoring/prometheus.yml` and a `prometheus` service (v3.17.0, the release of 2026-12-11) in compose, UI on 127.0.0.1:9090. The CI docker job runs `promtool check config` and checks `fd_redis_up 0` on the booted API.
+  - Tests:
+    - `test_service_metrics.py` (36): one scripted run (cited, cache hit, not in documents, greeting, attack, PII, stream with TTFT, fallback, both down, 401, 422, a queued job, a 429) and one scrape, checked per signal; the degraded answer; the worker's registry; the outcome table; route templates; no key needed; Redis down; the observer failing; model names; the attempt hook (`503:1`, `429:2`, `timeout:1`); the series at 0; the README table names exactly the registered metrics;
+    - `test_docker.py`: six services, the published ports (API and Prometheus UI only), the scrape targets match the config;
+    - deliberate break: without the `on_finish` call, 8 of the metrics tests fail;
+    - `make test` (2649) and `make lint` pass, and the stage 1-3 snapshot tests are unchanged.
+  - First live run (`docker compose up --build` from empty volumes: 17.6 min, almost all embedding; a throwaway key through a compose override in the scratchpad, `.env` unchanged; $0.0228 of service requests in all):
+    - Prometheus targets `api` and `worker` were both `up`;
+    - all requests went as planned: an answer ($0.0014), a cache hit, a greeting, a blocked attack, a masked phone, a stream, 401, 422, a job answered by the worker (`fd_jobs_total{outcome="done"}` 1 on port 9101), and a 429 after 20 requests (`Retry-After: 35`);
+    - `MODEL_FAULTS=503`: the fallback answered in 16 s, and the metrics showed `fd_model_calls_total{role="primary",outcome="503"}` 1, `fd_provider_attempt_errors_total{status="503"}` 4 and `fd_fallbacks_total{reason="primary_failed"}` 1;
+    - **found:** `increase()` in Prometheus missed every series' first event (unauthorized, the masked email, the first fallback), and the not-in-documents share was empty, because `prometheus_client` creates a labelled series only when it is first used. Fixed with `init_series`. On the re-run every first event was counted, and the share read 0;
+    - also lost on the first try: increments made less than one scrape (15 s) before an API restart. That was my test procedure; in-memory counters restarting is in `docs/METRICS.md`;
+    - **the proxy's limit, seen live:** neither "not in documents" question was counted as one. The RM 120 near miss cited a chunk that failed the check (`citations=failed`, counted `cited`), and "OTTOSEAL S 100 boiling point" answered "the record does not list a boiling point" citing `[D061]` (counted `cited`). So the share undercounts answers that cite the record that lacks the value. Left as the user chose; a candidate for S4-18 / S4-23;
+    - p95 by stage over the run: `agent` 19.3 s, `tool` 15 s, `search.rerank` 9.75 s, `model.call` 2.4 s (the S4-16 lead again);
+    - no traceback in the api or worker logs.
+  - Noticed:
+    - a `docker compose config` call without `--quiet` prints the merged environment, `.env` keys included. It happened once in this task's terminal output (not written anywhere); only `--quiet` is used now;
+    - `fd_workers_alive` and `fd_jobs_queued` share a label set, so `a or b` in PromQL shows only one of them.
   - Work:
     - `/metrics` with:
       - latency histograms (end-to-end, TTFT, per stage);

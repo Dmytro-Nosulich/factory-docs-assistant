@@ -17,13 +17,13 @@ def service(name: str) -> str:
     return match.group(1)
 
 
-def test_compose_starts_the_five_services():
+def test_compose_starts_the_six_services():
     services = re.findall(
         r"^  (\w[\w-]*):\n",
         COMPOSE.split("\nservices:\n")[1].split("\nvolumes:\n")[0],
         re.MULTILINE,
     )
-    assert services == ["init", "qdrant", "redis", "api", "worker"]
+    assert services == ["init", "qdrant", "redis", "api", "worker", "prometheus"]
 
 
 def test_api_and_worker_wait_for_init_and_redis():
@@ -44,8 +44,23 @@ def test_api_and_worker_search_the_qdrant_server_and_init_runs_the_init_script()
     assert steps == ["scripts/build_index.py", "scripts/build_registry.py", "scripts/load_index.py"]
 
 
-def test_only_the_api_port_is_published_on_loopback():
-    assert re.findall(r'^\s+- "(.*:\d+:\d+)"', COMPOSE, re.MULTILINE) == ["127.0.0.1:8000:8000"]
+def test_only_the_api_and_prometheus_ports_are_published_on_loopback():
+    published = re.findall(r'^\s+- "(.*:\d+:\d+)"', COMPOSE, re.MULTILINE)
+    assert published == ["127.0.0.1:8000:8000", "127.0.0.1:9090:9090"]  # S4-17: the Prometheus UI
+    assert "ports:" not in service("worker")  # its metrics port stays on the compose network
+
+
+def test_prometheus_scrapes_the_api_and_the_worker_on_their_configured_ports():
+    """S4-17: monitoring/prometheus.yml names the API's port and [metrics] worker_port, the
+    worker listens on every interface inside its container only, and Prometheus gets no keys."""
+    scrape = (ROOT / "monitoring" / "prometheus.yml").read_text(encoding="utf-8")
+    port = load_config().metrics.worker_port
+    assert re.findall(r'targets: \["([^"]+)"\]', scrape) == ["api:8000", f"worker:{port}"]
+    assert "metrics_path: /metrics" in scrape
+    assert "METRICS_HOST: 0.0.0.0" in service("worker")
+    prometheus = service("prometheus")
+    assert "./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro" in prometheus
+    assert "env_file" not in prometheus and "<<: *app" not in prometheus
 
 
 def test_secrets_reach_only_api_and_worker_at_run_time():
