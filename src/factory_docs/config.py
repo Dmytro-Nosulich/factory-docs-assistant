@@ -553,6 +553,36 @@ class BenefitSettings(Settings):
     usd_per_eur_checked: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
 
 
+class WalkthroughSettings(Settings):
+    """One request through every layer (S5-05; evals/walkthrough.py, `make walkthrough`). key: the
+    `[api.keys]` name it sends as. question and fallback_question: IDs of the benefit set;
+    pii_suffix is added to question so the PII mask shows. job: test-set IDs of one background
+    job. fallback_port and fallback_faults: the throwaway second API container with
+    MODEL_FAULTS. ready_wait_s, job_wait_s and trace_wait_s: how long it waits for that
+    container, the job and a saved trace. out_dir: the record, from the repo root."""
+
+    key: str
+    question: str
+    pii_suffix: str = Field(min_length=1)
+    job: list[str] = Field(min_length=1)
+    fallback_question: str
+    fallback_port: int = Field(gt=1024, lt=65536)
+    fallback_faults: str = Field(min_length=1)
+    ready_wait_s: float = Field(gt=0)
+    job_wait_s: float = Field(gt=0)
+    trace_wait_s: float = Field(gt=0)
+    out_dir: str
+
+    @model_validator(mode="after")
+    def distinct_questions(self) -> "WalkthroughSettings":
+        if self.question == self.fallback_question:
+            raise ValueError(
+                "[walkthrough] fallback_question must differ from question, which is cached by "
+                "then, so the fallback would never be called"
+            )
+        return self
+
+
 class Config(Settings):
     extraction: ExtractionSettings
     budget: BudgetSettings
@@ -584,6 +614,7 @@ class Config(Settings):
     metrics: MetricsSettings
     bench: BenchSettings
     benefit: BenefitSettings
+    walkthrough: WalkthroughSettings
 
     @model_validator(mode="after")
     def api_key_groups_exist(self) -> "Config":
@@ -601,6 +632,11 @@ class Config(Settings):
             raise ValueError(f"[run.service] key {run.key!r} has no [api.keys.{run.key}] table")
         if len(run.job) > self.jobs.max_questions:
             raise ValueError("[run.service] job has more questions than [jobs] max_questions")
+        walk = self.walkthrough
+        if walk.key not in self.api.keys:
+            raise ValueError(f"[walkthrough] key {walk.key!r} has no [api.keys.{walk.key}] table")
+        if len(walk.job) > self.jobs.max_questions:
+            raise ValueError("[walkthrough] job has more questions than [jobs] max_questions")
         for name, key in self.api.keys.items():
             if self.jobs.max_questions > key.requests_per_minute:
                 raise ValueError(

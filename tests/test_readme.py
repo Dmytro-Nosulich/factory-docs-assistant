@@ -27,6 +27,9 @@ S5-04 moves that text to "Why AI: the evidence" and adds a product-level top:
 - "One question, one answer" is B07, run 2 of the committed benefit run, copied unchanged, and its
   citations, section and page match the committed chunk;
 - every item of "Known limits (all stages)" links its detail.
+S5-05 adds "One request through every layer", the first detail section: its step table,
+waterfalls, metric lines, job lines and every number are copied from the committed
+`make walkthrough` run and its traces.
 """
 
 import csv
@@ -476,7 +479,7 @@ TOP = [
     "Example requests",
     "Known limits (all stages)",
 ]
-FIRST_DETAIL = "Why AI: the evidence"
+FIRST_DETAIL = "One request through every layer"  # S5-05
 # Prose words a newcomer reads in 10 minutes, at 250 words per minute.
 TOP_MAX_WORDS = 2500
 BENEFIT_RUN = "evals/results/benefit/20261214T193916Z.json"
@@ -488,8 +491,9 @@ def top_part(markdown: str) -> str:
 
 def test_the_top_sections_come_first_in_the_order_of_decision_46(text):
     headings = re.findall(r"^## (.+)$", FENCE.sub("", text), flags=re.M)
-    assert headings[: len(TOP) + 2] == [*TOP, FIRST_DETAIL, "How it was built: four stages"]
-    assert headings[len(TOP) + 2].startswith("Stage 4")
+    after = [FIRST_DETAIL, WHY_AI, "How it was built: four stages"]
+    assert headings[: len(TOP) + len(after)] == [*TOP, *after]
+    assert headings[len(TOP) + len(after)].startswith("Stage 4")
 
 
 def prose_words(markdown: str) -> int:
@@ -600,3 +604,140 @@ def test_every_top_limit_links_its_detail(text):
     items = re.findall(r"^- (.+)$", body, flags=re.M)
     assert len(items) >= 8
     assert [item for item in items if not links(item)] == []
+
+
+# S5-05: one request through every layer, copied from the committed walkthrough run.
+WALK_RUN = "evals/results/walkthrough/20261214T205629Z"
+NO_ERROR_SERIES = ("fd_api_errors_total", "fd_provider_attempt_errors_total", "fd_fallbacks_total")
+
+
+def walk_run() -> tuple[dict, dict[str, dict]]:
+    folder = ROOT / WALK_RUN
+    run = json.loads((folder / "run.json").read_text(encoding="utf-8"))
+    traces = {
+        path.stem: json.loads(path.read_text(encoding="utf-8"))
+        for path in folder.glob("*.json")
+        if path.name != "run.json"
+    }
+    return run, traces
+
+
+def blocks_of(markdown: str) -> list[str]:
+    """The bodies of the code blocks, without their fences."""
+    return [block.split("\n", 1)[1].rsplit("\n", 1)[0] for block in FENCE.findall(markdown)]
+
+
+def until_end_to_end(lines: list[str]) -> list[str]:
+    end = next(i for i, line in enumerate(lines) if line.startswith("end-to-end"))
+    return lines[: end + 1]
+
+
+def test_the_walkthrough_run_is_complete_and_holds_no_raw_email():
+    from evals.walkthrough import pii_leaks
+
+    run, traces = walk_run()
+    assert run["complete"] is True
+    ids = [run["main"]["trace_id"], run["hit"]["trace_id"], *run["job"]["trace_ids"]]
+    ids.append(run["fallback"]["trace_id"])
+    assert sorted(ids) == sorted(traces) and run["trace_files"] == sorted(f"{t}.json" for t in ids)
+    replies = [run["main"]["done"], run["hit"]["done"], run["fallback"]["body"]]
+    assert pii_leaks([traces, replies], "shift@example.com") == []
+    assert "shift@example.com" in run["main"]["question"]  # it was sent, and masked
+    assert "[EMAIL_1]" in traces[run["main"]["trace_id"]]["question"]
+    # the run's cost is the guard difference, and the four parts add up to it
+    parts = [run["main"]["done"]["cost_usd"], run["hit"]["done"]["cost_usd"]]
+    parts += [run["job"]["cost_usd"], run["fallback"]["body"]["cost_usd"]]
+    assert sum(parts) == pytest.approx(run["cost_usd"], abs=1e-6)
+
+
+def test_the_walkthrough_section_copies_its_committed_run(text):
+    from evals.walkthrough import layer_steps, moved_lines, steps_table
+    from factory_docs.tracing import waterfall
+
+    body = section(text, FIRST_DETAIL)
+    blocks = blocks_of(body)
+    run, traces = walk_run()
+    main, hit, job, fb = run["main"], run["hit"], run["job"], run["fallback"]
+    main_t, hit_t, fb_t = (traces[r["trace_id"]] for r in (main, hit, fb))
+    done = main["done"]
+    assert f"[{WALK_RUN}/]({WALK_RUN}/)" in body
+    assert f"The whole run cost ${run['cost_usd']:.4f}" in body
+    assert main["question"] in blocks
+
+    # the request: a miss, one email masked, the citations of one chunk
+    assert (main["x_cache"], done["guardrails"]["pii_masked"]) == ("miss", {"email": 1})
+    assert '`"pii_masked": {"email": 1}`' in body
+    chunk = "D003-s-0015"
+    assert f"with {done['answer'].count('[' + chunk)} citations of chunk `{chunk}`" in body
+    assert "[EMAIL_1]" in done["answer"] and "Butyl" not in done["answer"]  # answered in uk
+
+    # the step table and the waterfall, from the saved trace
+    assert "\n".join(steps_table(layer_steps(main_t))) in body
+    assert "\n".join(until_end_to_end(waterfall(main_t))) in blocks
+    tools = [s for s in main_t["spans"] if s["name"] == "tool"]
+    rerank = next(s for s in main_t["spans"] if s["name"] == "search.rerank")
+    assert (
+        f"The search took {tools[0]['duration_s']:.2f} s, {rerank['duration_s']:.2f} s of it in "
+        f"the reranker, and the registry lookup took {tools[1]['duration_s'] * 1000:.1f} ms"
+    ) in body
+
+    # the stream
+    e, c = main["events"], main["client"]
+    assert (
+        f"{e['step']} `step`, {e['tool']} `tool`, {e['token']} `token` and {e['done']} `done`"
+    ) in body
+    assert f"The first event came after {c['first_event_s']:.2f} s" in body
+    assert f"The first text came after {c['first_token_s']:.2f} s" in body
+    assert f"`done` came after {c['e2e_s']:.2f} s" in body
+    assert (
+        f"citations `{done['citations']}`, {done['model_calls']} model calls, "
+        f"{done['tokens']} tokens and ${done['cost_usd']:.4f}"
+    ) in body
+
+    # the metrics block: every line is one the request moved, and no error counter moved
+    metrics = next(b for b in blocks if b.startswith("# traffic"))
+    shown = [line for line in metrics.splitlines() if not line.startswith("#")]
+    assert len(shown) >= 15
+    assert set(shown) <= set(moved_lines(main["metrics_moved"]))
+    assert not [r for r in main["metrics_moved"] if r["name"] in NO_ERROR_SERIES]
+
+    # the same request again
+    assert (hit["x_cache"], hit["events"], hit["done"]["model_calls"]) == ("hit", {"done": 1}, 0)
+    assert hit["done"]["cost_usd"] == 0
+    assert f"after {hit['client']['e2e_s'] * 1000:.1f} ms on the client" in body
+    assert f"Its trace (`{hit['trace_id']}`)" in body
+    assert hit_t["cache"]["source_trace_id"] == main["trace_id"]
+    assert f"`cache.lookup` found the answer of trace `{main['trace_id']}`" in body
+    rate = next(r for r in hit["metrics_moved"] if r["name"] == "fd_key_rate_window_requests")
+    assert f"`fd_key_rate_window_requests` {rate['before']:.0f} -> {rate['after']:.0f}" in body
+    assert not [r for r in hit["metrics_moved"] if "spent" in r["name"]]
+
+    # the job
+    assert all(check["passed"] for check in job["checks"])
+    assert "\n".join(job["lines"]) in blocks
+    assert f"for ${job['cost_usd']:.4f} in all" in body
+    e2e = [traces[t]["timing"]["e2e_s"] for t in job["trace_ids"]]
+    assert f"({min(e2e):.1f}-{max(e2e):.1f} s each)" in body
+    spent = next(r for r in job["metrics_moved"] if r["name"] == "fd_key_spent_today_usd")
+    assert f"`fd_key_spent_today_usd` {spent['before']:g} -> {spent['after']:g}" in body
+
+    # the fallback
+    reply = fb["body"]
+    assert (fb["http_status"], reply["fallback"], fb["x_cache"]) == (200, True, "miss")
+    assert fb["container"]["model_faults"] == "503" and "-e MODEL_FAULTS=503" in body
+    assert f"The reply was 200 after {fb['client']['e2e_s']:.2f} s" in body
+    assert f'and ${reply["cost_usd"]:.4f}: "{reply["answer"]}"' in body
+    excerpt = next(b for b in blocks if b.startswith(f"trace {fb['trace_id']}"))
+    assert set(excerpt.splitlines()) <= set(until_end_to_end(waterfall(fb_t)))
+    (error,) = fb_t["fallback"]["errors"]
+    assert error["status"] == 503 and f"failed {error['attempts']} times" in body
+    attempts: dict[str, dict] = {}  # the first attempt of each role, in call 1
+    for s in fb_t["spans"]:
+        if s["name"] == "model.attempt":
+            attempts.setdefault(s["attrs"]["role"], s)
+    assert f"`model.attempt` span of {attempts['primary']['duration_s']:.2f} s" in body
+    assert f"took {attempts['fallback']['duration_s']:.2f} s" in body
+    fb_moved = moved_lines(fb["metrics_moved"])
+    fallback_part = body.split("### The fallback")[1]
+    for line in re.findall(r"`(fd_[^`]+)`", fallback_part):
+        assert line in fb_moved, line

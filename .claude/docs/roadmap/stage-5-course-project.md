@@ -122,7 +122,16 @@ Decisions 44-50 are in `docs/PROJECT.md`. The user chose 44, 47 (scope), 48 and 
   - The stage sections stay below as details. Anchors quoted by other files and tests stay.
   - `tests/test_readme.py` covers the new sections and links.
   - Done when: `make test` and `make lint` pass, and the user has read the top part in 10 minutes or less.
-- [ ] **S5-05 One request through every layer** (Claude).
+- [x] **S5-05 One request through every layer** (Claude). DONE 2026-12-14.
+  - User's choices: a paid script with a committed record (`make walkthrough`, `evals/walkthrough.py`, `[walkthrough]` in `config.toml`); a live fallback from a throwaway second API container (`docker compose run` on port 8001 with `MODEL_FAULTS=503`, `.env` and `compose.yaml` unchanged); the B07 question plus a made-up `shift@example.com`.
+  - Run `20261214T205629Z` ($0.0114, the guard after minus before), in `evals/results/walkthrough/` with its 6 service traces (no chunk text, only masked text; the script refuses a record that holds the raw email):
+    - B07 + email on the stream route: miss, 1 email masked, 2 tools, 2 model calls, citations `ok`, `done` at 10.07 s, $0.0024. The model saw `[EMAIL_1]` and said it has no address to send to;
+    - the same again: hit in 4.4 ms, $0, steps 6-12 not run;
+    - the job T02, T03, T05: 202, done 3/3, $0.0078;
+    - B01 on the faulty container: the main model failed 4 times (503) in 14.02 s, gpt-6-luna answered, `fallback: true`, not cached, 21.67 s, $0.0012.
+  - README section "One request through every layer", the first detail section (after "Known limits (all stages)"), linked from the architecture section and the reading guide: the 13 steps from the trace, the stream, the waterfall, the metrics the request moved, the hit, the job, the fallback, and what the run does not show.
+  - `tests/test_readme.py` (2 new) checks every number, table row, waterfall line and metric line against the committed run; 11 mutated numbers each failed. `tests/test_walkthrough.py` (8). `make test` (2856) and `make lint` pass.
+  - No answer-path file changed, so the S4-21 runs stay the final version.
   - A README section that follows one real request on the compose stack: API key, quota, cache miss, PII mask, input guardrail, the agent with its tools, the stream, the output check, the trace waterfall (`make trace-spans`) and the metrics it moved.
   - Then the same request again as a cache hit, and a job and a fallback from the `make run` samples (`scripts/service_run.py`).
   - Real output from one live run, with its cost.

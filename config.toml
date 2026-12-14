@@ -522,3 +522,25 @@ usd_per_eur = 1.0820
 usd_per_eur_date = "2026-12-11"
 usd_per_eur_url = "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml"
 usd_per_eur_checked = "2026-12-13"
+
+# One request through every layer (S5-05): `make walkthrough` sends one question to the running
+# compose stack and records what each layer did, for the README section of that name. question:
+# an ID of the benefit set; pii_suffix is added to it so the PII mask shows (example.com is a
+# reserved domain, not a real address). It must be a cache miss, because a request with no
+# session uses the answer cache. job: test-set IDs, the `[run.service] job` sample. The fallback:
+# a throwaway second API container (`docker compose run` on fallback_port, with
+# MODEL_FAULTS=fallback_faults; .env and compose.yaml unchanged) answers fallback_question, an ID
+# of the benefit set that was never asked without a session, so it is not cached either. Paid,
+# about $0.01; the record goes to out_dir (committed).
+[walkthrough]
+key = "demo"
+question = "B07"
+pii_suffix = " Відповідь також надішліть на shift@example.com."
+job = ["T02", "T03", "T05"]
+fallback_question = "B01"
+fallback_port = 8001
+fallback_faults = "503"
+ready_wait_s = 180
+job_wait_s = 300
+trace_wait_s = 10
+out_dir = "evals/results/walkthrough"

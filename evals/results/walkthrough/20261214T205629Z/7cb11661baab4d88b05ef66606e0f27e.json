@@ -1,0 +1,629 @@
+{
+  "kind": "agent_trace",
+  "started_at": "2026-12-14T20:56:02+00:00",
+  "question": "Which port does the Telegraf Siemens S7 input plugin use if none is given in the server address?",
+  "model_key": "haiku-5.5",
+  "slug": "anthropic/claude-haiku-5.5",
+  "params": {
+    "reasoning_effort": "none",
+    "max_tokens": 8000,
+    "sampling": null
+  },
+  "faults": [],
+  "caller": "demo",
+  "pii": {
+    "masked": {}
+  },
+  "request_id": "bfbf051627dca107",
+  "confirm_policy": "defer",
+  "outbox": "results/service/outbox.jsonl",
+  "caller_groups": [
+    "public"
+  ],
+  "prompt": {
+    "name": "agent",
+    "version": "v6",
+    "sha256": "ca5075368f11"
+  },
+  "tools": {
+    "search_corpus": {
+      "version": "v2",
+      "sha256": "aef401204cab"
+    },
+    "read_chunk": {
+      "version": "v1",
+      "sha256": "3769485422a9"
+    },
+    "create_review_ticket": {
+      "version": "v2",
+      "sha256": "1c4d2b0faf02"
+    },
+    "remember_fact": {
+      "version": "v1",
+      "sha256": "0b09f94da4af"
+    },
+    "lookup_product": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "db82863168be"
+    },
+    "find_by_cas": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "7e345bcb2c39"
+    }
+  },
+  "tool_timeout_s": 30.0,
+  "tool_retries": {
+    "max_retries": 2,
+    "backoff_s": 1.0
+  },
+  "limits": {
+    "max_steps": 10,
+    "max_tokens": 100000,
+    "max_usd": 0.02,
+    "request_timeout_s": 180.0
+  },
+  "output_reserve_tokens": 1000,
+  "steps": [
+    {
+      "step": 1,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 0,
+        "elapsed_s": 0.001,
+        "used_tokens": 0,
+        "used_usd": 0.0,
+        "next_tokens_estimate": 10275,
+        "next_usd_estimate": 0.001427,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": "I'll search the corpus for this.",
+        "finish_reason": "tool_calls",
+        "response_model": "anthropic/claude-haiku-5.5",
+        "provider": "Claude Platform on AWS",
+        "generation_id": "gen-1797281756-6LRgW54fwYqdOk8tXIKE",
+        "prompt_tokens": 6194,
+        "completion_tokens": 80,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.0006594,
+        "latency_s": 0.849,
+        "total_s": 0.849,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "ttft_s": null,
+        "cost_usd_counted": 0.0006594,
+        "tool_calls": [
+          {
+            "id": "toolu_01DD48KmnAkKhb7Fs4PanNqV",
+            "name": "search_corpus",
+            "arguments": "{\"query\": \"Telegraf Siemens S7 input plugin default port server address\"}"
+          }
+        ]
+      },
+      "tool_results": [
+        {
+          "call_id": "toolu_01DD48KmnAkKhb7Fs4PanNqV",
+          "name": "search_corpus",
+          "arguments": "{\"query\": \"Telegraf Siemens S7 input plugin default port server address\"}",
+          "status": "ok",
+          "content": "{\"query\": \"Telegraf Siemens S7 input plugin default port server address\", \"filter\": \"none\", \"hits\": [{\"chunk_id\": \"D077-s-0001\", \"doc_id\": \"D077\", \"title\": \"Telegraf Siemens S7 input plugin README (v1.40.3)\", \"section\": \"Siemens S7 Input Plugin > Configuration\", \"pages\": null, \"date\": \"v1.40.3, 2026-11-02\", \"supersedes\": null, \"superseded_by\": null, \"language\": \"en\", \"text_chars\": 1489, \"score\": 3.8375113010406494}, {\"chunk_id\": \"D077-s-0000\", \"doc_id\": \"D077\", \"title\": \"Telegraf Siemens S7 input plugin README (v1.40.3)\", \"section\": \"Siemens S7 Input Plugin\", \"pages\": null, \"date\": \"v1.40.3, 2026-11-02\", \"supersedes\": null, \"superseded_by\": null, \"language\": \"en\", \"text_chars\": 1238, \"score\": 0.12461492419242859}, {\"chunk_id\": \"D077-s-0002\", \"doc_id\": \"D077\", \"title\": \"Telegraf Siemens S7 input plugin README (v1.40.3)\", \"section\": \"Siemens S7 Input Plugin\", \"pages\": null, \"date\": \"v1.40.3, 2026-11-02\", \"supersedes\": null, \"superseded_by\": null, \"language\": \"en\", \"text_chars\": 1495, \"score\": -2.1796252727508545}, {\"chunk_id\": \"D074-s-0001\", \"doc_id\": \"D074\", \"title\": \"Telegraf Modbus input plugin README (v1.20.0)\", \"section\": \"Modbus Input Plugin > Configuration\", \"pages\": null, \"date\": \"v1.20.0, 2021-09-20\", \"supersedes\": null, \"superseded_by\": \"D075\", \"language\": \"en\", \"text_chars\": 1490, \"score\": -2.5197272300720215}, {\"chunk_id\": \"D076-s-0002\", \"doc_id\": \"D076\", \"title\": \"Telegraf OPC UA client input plugin README (v1.40.3)\", \"section\": \"OPC UA Client Reader Input Plugin > Configuration\", \"pages\": null, \"date\": \"v1.40.3, 2026-11-02\", \"supersedes\": null, \"superseded_by\": null, \"language\": \"en\", \"text_chars\": 1406, \"score\": -2.5658273696899414}, {\"chunk_id\": \"D076-s-0007\", \"doc_id\": \"D076\", \"title\": \"Telegraf OPC UA client input plugin README (v1.40.3)\", \"section\": \"OPC UA Client Reader Input Plugin > Configuration > Client Certificate Configuration\", \"pages\": null, \"date\": \"v1.40.3, 2026-11-02\", \"supersedes\": null, \"superseded_by\": null, \"language\": \"en\", \"text_chars\": 692, \"score\": -2.745211124420166}, {\"chunk_id\": \"D076-s-0000\", \"doc_id\": \"D076\", \"title\": \"Telegraf OPC UA client input plugin README (v1.40.3)\", \"section\": \"OPC UA Client Reader Input Plugin\", \"pages\": null, \"date\": \"v1.40.3, 2026-11-02\", \"supersedes\": null, \"superseded_by\": null, \"language\": \"en\", \"text_chars\": 583, \"score\": -3.1555497646331787}, {\"chunk_id\": \"D075-s-0012\", \"doc_id\": \"D075\", \"title\": \"Telegraf Modbus input plugin README (v1.40.3)\", \"section\": \"Modbus Input Plugin > Configuration\", \"pages\": null, \"date\": \"v1.40.3, 2026-11-02\", \"supersedes\": \"D074\", \"superseded_by\": null, \"language\": \"en\", \"text_chars\": 977, \"score\": -3.168626070022583}, {\"chunk_id\": \"D074-s-0006\", \"doc_id\": \"D074\", \"title\": \"Telegraf Modbus input plugin README (v1.20.0)\", \"section\": \"Modbus Input Plugin > Example Output\", \"pages\": null, \"date\": \"v1.20.0, 2021-09-20\", \"supersedes\": null, \"superseded_by\": \"D075\", \"language\": \"en\", \"text_chars\": 227, \"score\": -3.364333391189575}, {\"chunk_id\": \"D075-s-0000\", \"doc_id\": \"D075\", \"title\": \"Telegraf Modbus input plugin README (v1.40.3)\", \"section\": \"Modbus Input Plugin\", \"pages\": null, \"date\": \"v1.40.3, 2026-11-02\", \"supersedes\": \"D074\", \"superseded_by\": null, \"language\": \"en\", \"text_chars\": 436, \"score\": -3.4910764694213867}], \"left_out\": 0, \"best_score\": 3.8375113010406494, \"threshold\": -1.03, \"weak_match\": false}",
+          "duration_s": 3.994,
+          "detail": null,
+          "attempts": [
+            {
+              "error": null
+            }
+          ],
+          "untrusted": true,
+          "flags": [],
+          "warning": null
+        }
+      ]
+    },
+    {
+      "step": 2,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 1,
+        "elapsed_s": 4.844,
+        "used_tokens": 6274,
+        "used_usd": 0.000659,
+        "next_tokens_estimate": 14693,
+        "next_usd_estimate": 0.001869,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": "The Telegraf Siemens S7 input plugin uses port **102** by default. The plugin's configuration reads: \"The server is in the <host>[:port] format where the port defaults to 102 if not explicitly specified.\" [D077-s-0001 \"the port defaults to 102\"]",
+        "finish_reason": "stop",
+        "response_model": "anthropic/claude-haiku-5.5",
+        "provider": "Claude Platform on AWS",
+        "generation_id": "gen-1797281761-L9ajoxsMkV2nglmE65TP",
+        "prompt_tokens": 12024,
+        "completion_tokens": 92,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.0012484,
+        "latency_s": 1.006,
+        "total_s": 1.006,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "ttft_s": null,
+        "cost_usd_counted": 0.0012484,
+        "tool_calls": []
+      }
+    }
+  ],
+  "stop_reason": "answered",
+  "partial": false,
+  "wrap_up": false,
+  "error": null,
+  "answer": "The Telegraf Siemens S7 input plugin uses port **102** by default. The plugin's configuration reads: \"The server is in the <host>[:port] format where the port defaults to 102 if not explicitly specified.\" [D077-s-0001 \"the port defaults to 102\"]",
+  "citations": {
+    "status": "ok",
+    "first": {
+      "chunks": [
+        "D077-s-0001"
+      ],
+      "records": [],
+      "errors": []
+    },
+    "final": null
+  },
+  "searches": [
+    {
+      "step": 1,
+      "arguments": {
+        "query": "Telegraf Siemens S7 input plugin default port server address"
+      },
+      "status": "ok",
+      "hits": 10,
+      "best_score": 3.8375113010406494,
+      "weak_match": false
+    }
+  ],
+  "actions": [],
+  "memory": {
+    "dir": "redis:fd:demo",
+    "long_term": {
+      "path": "redis:fd:demo:mem",
+      "facts_shown": [],
+      "corrections_shown": [],
+      "expired_dropped": []
+    },
+    "session": null,
+    "summary": null,
+    "carried_sources": {
+      "chunks": [],
+      "records": []
+    },
+    "writes": []
+  },
+  "guardrails": {
+    "canary_sha256": "96c6ec7e300c",
+    "flag": "suspicious_instruction",
+    "documents": [],
+    "output": {
+      "blocked": false,
+      "reasons": []
+    }
+  },
+  "totals": {
+    "model_calls": 2,
+    "tool_calls": 1,
+    "searches": 1,
+    "prompt_tokens": 18218,
+    "completion_tokens": 172,
+    "tokens": 18390,
+    "cost_usd": 0.0019078,
+    "memory_cost_usd": 0.0,
+    "elapsed_s": 5.851,
+    "actions": {}
+  },
+  "mcp": {
+    "server": "sds-registry",
+    "version": "1",
+    "command": [
+      "python",
+      "-m",
+      "factory_docs.registry_server",
+      "--groups",
+      "public"
+    ],
+    "start_s": 0.449,
+    "tools_listed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_used": [],
+    "tools_allowed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_ignored": []
+  },
+  "fallback": {
+    "configured": true,
+    "model_key": "gpt-6-luna",
+    "slug": "openai/gpt-6-luna",
+    "used": false,
+    "from_call": null,
+    "reason": null,
+    "errors": [],
+    "model_faults": {
+      "primary": [],
+      "fallback": []
+    }
+  },
+  "trace_id": "7cb11661baab4d88b05ef66606e0f27e",
+  "timing": {
+    "e2e_s": 6.4186,
+    "spans_s": 6.4175,
+    "unaccounted_s": 0.001
+  },
+  "stages": {
+    "guardrails.input": {
+      "count": 1,
+      "total_s": 0.0001
+    },
+    "cache.lookup": {
+      "count": 1,
+      "total_s": 0.001
+    },
+    "memory.load": {
+      "count": 1,
+      "total_s": 0.0001
+    },
+    "mcp.start": {
+      "count": 1,
+      "total_s": 0.4488
+    },
+    "agent": {
+      "count": 1,
+      "total_s": 5.8513
+    },
+    "model.call": {
+      "count": 2,
+      "total_s": 1.8553
+    },
+    "model.attempt": {
+      "count": 2,
+      "total_s": 1.8553
+    },
+    "tool": {
+      "count": 1,
+      "total_s": 3.994
+    },
+    "search.lock_wait": {
+      "count": 2,
+      "total_s": 0.0
+    },
+    "search.embed": {
+      "count": 1,
+      "total_s": 0.0419
+    },
+    "search.vector": {
+      "count": 1,
+      "total_s": 0.0149
+    },
+    "search.bm25": {
+      "count": 1,
+      "total_s": 0.0049
+    },
+    "search.fuse": {
+      "count": 1,
+      "total_s": 0.0001
+    },
+    "search.rerank": {
+      "count": 1,
+      "total_s": 3.911
+    },
+    "guardrails.documents": {
+      "count": 1,
+      "total_s": 0.0038
+    },
+    "citations.check": {
+      "count": 1,
+      "total_s": 0.0001
+    },
+    "mcp.stop": {
+      "count": 1,
+      "total_s": 0.1149
+    },
+    "guardrails.output": {
+      "count": 1,
+      "total_s": 0.0
+    },
+    "trace.save": {
+      "count": 1,
+      "total_s": 0.0005
+    },
+    "memory.save": {
+      "count": 1,
+      "total_s": 0.0
+    },
+    "quota.charge": {
+      "count": 1,
+      "total_s": 0.0006
+    },
+    "cache.store": {
+      "count": 1,
+      "total_s": 0.0003
+    }
+  },
+  "spans": [
+    {
+      "id": 1,
+      "parent": null,
+      "name": "guardrails.input",
+      "start_s": 0.0,
+      "duration_s": 0.0001,
+      "status": "ok",
+      "attrs": {
+        "blocked": false
+      }
+    },
+    {
+      "id": 2,
+      "parent": null,
+      "name": "cache.lookup",
+      "start_s": 0.0001,
+      "duration_s": 0.001,
+      "status": "ok",
+      "attrs": {
+        "status": "miss"
+      }
+    },
+    {
+      "id": 3,
+      "parent": null,
+      "name": "memory.load",
+      "start_s": 0.0012,
+      "duration_s": 0.0001,
+      "status": "ok",
+      "attrs": {}
+    },
+    {
+      "id": 4,
+      "parent": null,
+      "name": "mcp.start",
+      "start_s": 0.0014,
+      "duration_s": 0.4488,
+      "status": "ok",
+      "attrs": {}
+    },
+    {
+      "id": 5,
+      "parent": null,
+      "name": "agent",
+      "start_s": 0.4508,
+      "duration_s": 5.8513,
+      "status": "ok",
+      "attrs": {}
+    },
+    {
+      "id": 6,
+      "parent": 5,
+      "name": "model.call",
+      "start_s": 0.4516,
+      "duration_s": 0.8493,
+      "status": "ok",
+      "attrs": {
+        "step": 1,
+        "kind": "tool_step",
+        "model": "anthropic/claude-haiku-5.5",
+        "prompt_tokens": 6194,
+        "completion_tokens": 80,
+        "cost_usd": 0.0006594,
+        "ttft_s": null,
+        "latency_s": 0.849,
+        "attempts": 1
+      }
+    },
+    {
+      "id": 7,
+      "parent": 6,
+      "name": "model.attempt",
+      "start_s": 0.4516,
+      "duration_s": 0.8493,
+      "status": "ok",
+      "attrs": {
+        "model": "haiku-5.5",
+        "role": "primary"
+      }
+    },
+    {
+      "id": 8,
+      "parent": 5,
+      "name": "tool",
+      "start_s": 1.301,
+      "duration_s": 3.994,
+      "status": "ok",
+      "attrs": {
+        "name": "search_corpus",
+        "status": "ok",
+        "attempts": 1
+      }
+    },
+    {
+      "id": 9,
+      "parent": 8,
+      "name": "search.lock_wait",
+      "start_s": 1.3017,
+      "duration_s": 0.0,
+      "status": "ok",
+      "attrs": {}
+    },
+    {
+      "id": 10,
+      "parent": 8,
+      "name": "search.embed",
+      "start_s": 1.3017,
+      "duration_s": 0.0419,
+      "status": "ok",
+      "attrs": {}
+    },
+    {
+      "id": 11,
+      "parent": 8,
+      "name": "search.vector",
+      "start_s": 1.3436,
+      "duration_s": 0.0149,
+      "status": "ok",
+      "attrs": {
+        "k": 50,
+        "hits": 50
+      }
+    },
+    {
+      "id": 12,
+      "parent": 8,
+      "name": "search.bm25",
+      "start_s": 1.3587,
+      "duration_s": 0.0049,
+      "status": "ok",
+      "attrs": {
+        "k": 50,
+        "hits": 50
+      }
+    },
+    {
+      "id": 13,
+      "parent": 8,
+      "name": "search.fuse",
+      "start_s": 1.3638,
+      "duration_s": 0.0001,
+      "status": "ok",
+      "attrs": {}
+    },
+    {
+      "id": 14,
+      "parent": 8,
+      "name": "search.rerank",
+      "start_s": 1.3639,
+      "duration_s": 3.911,
+      "status": "ok",
+      "attrs": {
+        "candidates": 15
+      }
+    },
+    {
+      "id": 15,
+      "parent": 8,
+      "name": "search.lock_wait",
+      "start_s": 5.275,
+      "duration_s": 0.0,
+      "status": "ok",
+      "attrs": {}
+    },
+    {
+      "id": 16,
+      "parent": 8,
+      "name": "guardrails.documents",
+      "start_s": 5.2912,
+      "duration_s": 0.0038,
+      "status": "ok",
+      "attrs": {
+        "flagged": 0
+      }
+    },
+    {
+      "id": 17,
+      "parent": 5,
+      "name": "model.call",
+      "start_s": 5.2952,
+      "duration_s": 1.0061,
+      "status": "ok",
+      "attrs": {
+        "step": 2,
+        "kind": "tool_step",
+        "model": "anthropic/claude-haiku-5.5",
+        "prompt_tokens": 12024,
+        "completion_tokens": 92,
+        "cost_usd": 0.0012484,
+        "ttft_s": null,
+        "latency_s": 1.006,
+        "attempts": 1
+      }
+    },
+    {
+      "id": 18,
+      "parent": 17,
+      "name": "model.attempt",
+      "start_s": 5.2952,
+      "duration_s": 1.006,
+      "status": "ok",
+      "attrs": {
+        "model": "haiku-5.5",
+        "role": "primary"
+      }
+    },
+    {
+      "id": 19,
+      "parent": 5,
+      "name": "citations.check",
+      "start_s": 6.3017,
+      "duration_s": 0.0001,
+      "status": "ok",
+      "attrs": {}
+    },
+    {
+      "id": 20,
+      "parent": null,
+      "name": "mcp.stop",
+      "start_s": 6.3022,
+      "duration_s": 0.1149,
+      "status": "ok",
+      "attrs": {}
+    },
+    {
+      "id": 21,
+      "parent": null,
+      "name": "guardrails.output",
+      "start_s": 6.4172,
+      "duration_s": 0.0,
+      "status": "ok",
+      "attrs": {}
+    },
+    {
+      "id": 22,
+      "parent": null,
+      "name": "trace.save",
+      "start_s": 6.4172,
+      "duration_s": 0.0005,
+      "status": "ok",
+      "attrs": {}
+    },
+    {
+      "id": 23,
+      "parent": null,
+      "name": "memory.save",
+      "start_s": 6.4177,
+      "duration_s": 0.0,
+      "status": "ok",
+      "attrs": {}
+    },
+    {
+      "id": 24,
+      "parent": null,
+      "name": "quota.charge",
+      "start_s": 6.4177,
+      "duration_s": 0.0006,
+      "status": "ok",
+      "attrs": {}
+    },
+    {
+      "id": 25,
+      "parent": null,
+      "name": "cache.store",
+      "start_s": 6.4183,
+      "duration_s": 0.0003,
+      "status": "ok",
+      "attrs": {
+        "stored": true
+      }
+    }
+  ]
+}

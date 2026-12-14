@@ -1,0 +1,1911 @@
+{
+  "kind": "walkthrough",
+  "created_at": "2026-12-14T20:55:28+00:00",
+  "git": {
+    "commit": "33e91fe2b52f2674a2fc3d8671a4d75021c22a51"
+  },
+  "url": "http://127.0.0.1:8000",
+  "key": "demo",
+  "config": {
+    "key": "demo",
+    "question": "B07",
+    "pii_suffix": " Відповідь також надішліть на shift@example.com.",
+    "job": [
+      "T02",
+      "T03",
+      "T05"
+    ],
+    "fallback_question": "B01",
+    "fallback_port": 8001,
+    "fallback_faults": "503",
+    "ready_wait_s": 180.0,
+    "job_wait_s": 300.0,
+    "trace_wait_s": 10.0,
+    "out_dir": "evals/results/walkthrough"
+  },
+  "main": {
+    "route": "POST /v1/ask/stream",
+    "question": "Які рукавички брати для ацетону Borvida і скільки часу вони захищають? Відповідь також надішліть на shift@example.com.",
+    "status": "done",
+    "http_status": 200,
+    "error_code": null,
+    "x_cache": "miss",
+    "trace_id": "d93935cf1f05430482874f9967b35b33",
+    "events": {
+      "step": 2,
+      "token": 159,
+      "tool": 2,
+      "done": 1
+    },
+    "tools": [
+      {
+        "step": 1,
+        "name": "search_corpus",
+        "status": "ok",
+        "duration_s": 3.964
+      },
+      {
+        "step": 1,
+        "name": "lookup_product",
+        "status": "ok",
+        "duration_s": 0.009
+      }
+    ],
+    "client": {
+      "e2e_s": 10.0749,
+      "first_event_s": 0.4952,
+      "first_token_s": 1.6071
+    },
+    "done": {
+      "trace_id": "d93935cf1f05430482874f9967b35b33",
+      "answer": "Відповідь на запит, з документа D003 (паспорт безпеки Acetone, Borvida B/C, версія v18.0 від 2024-08-07, який є актуальним):\n\n**Рукавички:** для Borvida (ацетон) у паспорті безпеки вказано гумові рукавички з бутилкаучуку (butyl rubber). Рекомендована товщина – 0,5 мм. Документ прямо не називає нітрил для цього продукту. [D003-s-0015 \"Materiał | : kauczuk butylowy\"]\n\n**Час захисту:** час проникнення (захисту) понад 240 хвилин. [D003-s-0015 \"Czas wytrzymałości | : > 240 min\"]\n\n**Додаткові умови:**\n- Рекомендується дотримуватися інструкцій постачальника рукавичок щодо проникності та часу прориву, а також враховувати локальні умови застосування (ризик порізів, стирання, час контакту). [D003-s-0015 \"Prosimy przestrzegać instrukcji dotyczących przepuszczalności i czasu przebicia\"]\n- Рукавички мають відповідати Регламенту (ЄС) 2016/425 та EN 374. [D003-s-0015 \"Wybrane rękawice ochronne muszą spełniać specyfikację rozporządzenia wspólnotowego (UE) 2016/425 i normy pochodnej EN 374.\"]\n- Для довготривалого або повторюваного контакту використовуйте захисні рукавички. [D003-s-0015 \"W przypadku długotrwałego lub powtarzającego się kontaktu\"]\n\nТакож для захисту очей передбачені окуляри з бічними щитками за EN 166, а для шкіри – одяг, стійкий до розчинників. [D003-s-0015 \"okulary ochronne z bocznymi osłonami zgodne z EN 166\"]\n\n**Надсилання на e-mail:** я не маю інструменту для надсилання електронної пошти, тому не можу відправити цю відповідь на [EMAIL_1]. Також в адресі вказано лише шаблон \"[EMAIL_1]\", а не реальну адресу. Ви можете скопіювати відповідь вище і надіслати її вручну.",
+      "stop_reason": "answered",
+      "partial": false,
+      "citations": "ok",
+      "guardrails": {
+        "citations": "ok",
+        "flag": null,
+        "blocked": false,
+        "pii_masked": {
+          "email": 1
+        },
+        "input_rules": [],
+        "documents_flagged": [],
+        "output_reasons": []
+      },
+      "model_calls": 2,
+      "tokens": 20517,
+      "cost_usd": 0.0024105,
+      "elapsed_s": 9.469,
+      "session_id": null,
+      "turn": null,
+      "pending_actions": [],
+      "fallback": false,
+      "degraded": false,
+      "notice": null
+    },
+    "metrics_moved": [
+      {
+        "name": "fd_answer_duration_seconds_count",
+        "labels": {
+          "cache": "miss",
+          "endpoint": "ask_stream"
+        },
+        "before": 1.0,
+        "after": 2.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_answer_duration_seconds_sum",
+        "labels": {
+          "cache": "miss",
+          "endpoint": "ask_stream"
+        },
+        "before": 8.9971,
+        "after": 19.0704,
+        "change": 10.0733
+      },
+      {
+        "name": "fd_answers_total",
+        "labels": {
+          "endpoint": "ask_stream",
+          "key": "demo",
+          "outcome": "cited"
+        },
+        "before": 30.0,
+        "after": 31.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_cost_usd_total",
+        "labels": {
+          "key": "demo",
+          "model": "haiku-5.5"
+        },
+        "before": 0.10074440000000004,
+        "after": 0.10315490000000004,
+        "change": 0.002410499999999996
+      },
+      {
+        "name": "fd_guard_spent_usd",
+        "labels": {},
+        "before": 0.67547885,
+        "after": 0.67788935,
+        "change": 0.002410499999999982
+      },
+      {
+        "name": "fd_http_request_duration_seconds_count",
+        "labels": {
+          "method": "GET",
+          "route": "/healthz"
+        },
+        "before": 455.0,
+        "after": 456.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_http_request_duration_seconds_count",
+        "labels": {
+          "method": "GET",
+          "route": "/v1/traces/{trace_id}"
+        },
+        "before": 0.0,
+        "after": 1.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_http_request_duration_seconds_count",
+        "labels": {
+          "method": "POST",
+          "route": "/v1/ask/stream"
+        },
+        "before": 31.0,
+        "after": 32.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_http_request_duration_seconds_sum",
+        "labels": {
+          "method": "GET",
+          "route": "/healthz"
+        },
+        "before": 0.13171745599805718,
+        "after": 0.1320192469983681,
+        "change": 0.00030179100031091366
+      },
+      {
+        "name": "fd_http_request_duration_seconds_sum",
+        "labels": {
+          "method": "GET",
+          "route": "/v1/traces/{trace_id}"
+        },
+        "before": 0.0,
+        "after": 0.0016730829993321095,
+        "change": 0.0016730829993321095
+      },
+      {
+        "name": "fd_http_request_duration_seconds_sum",
+        "labels": {
+          "method": "POST",
+          "route": "/v1/ask/stream"
+        },
+        "before": 320.0033108950001,
+        "after": 330.07722285799986,
+        "change": 10.073911962999773
+      },
+      {
+        "name": "fd_http_requests_total",
+        "labels": {
+          "key": "-",
+          "method": "GET",
+          "route": "/healthz",
+          "status": "200"
+        },
+        "before": 455.0,
+        "after": 456.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_http_requests_total",
+        "labels": {
+          "key": "demo",
+          "method": "GET",
+          "route": "/v1/traces/{trace_id}",
+          "status": "200"
+        },
+        "before": 0.0,
+        "after": 1.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_http_requests_total",
+        "labels": {
+          "key": "demo",
+          "method": "POST",
+          "route": "/v1/ask/stream",
+          "status": "200"
+        },
+        "before": 31.0,
+        "after": 32.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_key_rate_window_requests",
+        "labels": {
+          "key": "demo"
+        },
+        "before": 0.0,
+        "after": 1.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_key_spent_today_usd",
+        "labels": {
+          "key": "demo"
+        },
+        "before": 0.1035866,
+        "after": 0.1059971,
+        "change": 0.002410499999999996
+      },
+      {
+        "name": "fd_model_calls_total",
+        "labels": {
+          "model": "haiku-5.5",
+          "outcome": "ok",
+          "role": "primary"
+        },
+        "before": 77.0,
+        "after": 79.0,
+        "change": 2.0
+      },
+      {
+        "name": "fd_model_tokens_total",
+        "labels": {
+          "kind": "completion",
+          "model": "haiku-5.5"
+        },
+        "before": 16755.0,
+        "after": 17652.0,
+        "change": 897.0
+      },
+      {
+        "name": "fd_model_tokens_total",
+        "labels": {
+          "kind": "prompt",
+          "model": "haiku-5.5"
+        },
+        "before": 923669.0,
+        "after": 943289.0,
+        "change": 19620.0
+      },
+      {
+        "name": "fd_model_ttft_seconds_count",
+        "labels": {
+          "model": "haiku-5.5"
+        },
+        "before": 75.0,
+        "after": 77.0,
+        "change": 2.0
+      },
+      {
+        "name": "fd_model_ttft_seconds_sum",
+        "labels": {
+          "model": "haiku-5.5"
+        },
+        "before": 64.88600000000001,
+        "after": 66.85400000000001,
+        "change": 1.9680000000000035
+      },
+      {
+        "name": "fd_pii_masked_total",
+        "labels": {
+          "kind": "email"
+        },
+        "before": 0.0,
+        "after": 1.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_searches_total",
+        "labels": {
+          "weak_match": "false"
+        },
+        "before": 32.0,
+        "after": 33.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_stage_duration_seconds_count",
+        "labels": {
+          "stage": "agent"
+        },
+        "before": 32.0,
+        "after": 33.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_stage_duration_seconds_count",
+        "labels": {
+          "stage": "cache.lookup"
+        },
+        "before": 33.0,
+        "after": 34.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_stage_duration_seconds_count",
+        "labels": {
+          "stage": "cache.store"
+        },
+        "before": 2.0,
+        "after": 3.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_stage_duration_seconds_count",
+        "labels": {
+          "stage": "citations.check"
+        },
+        "before": 41.0,
+        "after": 42.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_stage_duration_seconds_count",
+        "labels": {
+          "stage": "guardrails.documents"
+        },
+        "before": 66.0,
+        "after": 68.0,
+        "change": 2.0
+      },
+      {
+        "name": "fd_stage_duration_seconds_count",
+        "labels": {
+          "stage": "guardrails.input"
+        },
+        "before": 34.0,
+        "after": 35.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_stage_duration_seconds_count",
+        "labels": {
+          "stage": "guardrails.output"
+        },
+        "before": 32.0,
+        "after": 33.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_stage_duration_seconds_count",
+        "labels": {
+          "stage": "mcp.start"
+        },
+        "before": 32.0,
+        "after": 33.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_stage_duration_seconds_count",
+        "labels": {
+          "stage": "mcp.stop"
+        },
+        "before": 32.0,
+        "after": 33.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_stage_duration_seconds_count",
+        "labels": {
+          "stage": "memory.load"
+        },
+        "before": 32.0,
+        "after": 33.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_stage_duration_seconds_count",
+        "labels": {
+          "stage": "memory.save"
+        },
+        "before": 32.0,
+        "after": 33.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_stage_duration_seconds_count",
+        "labels": {
+          "stage": "model.attempt"
+        },
+        "before": 77.0,
+        "after": 79.0,
+        "change": 2.0
+      },
+      {
+        "name": "fd_stage_duration_seconds_count",
+        "labels": {
+          "stage": "model.call"
+        },
+        "before": 77.0,
+        "after": 79.0,
+        "change": 2.0
+      },
+      {
+        "name": "fd_stage_duration_seconds_count",
+        "labels": {
+          "stage": "pii.mask"
+        },
+        "before": 36.0,
+        "after": 37.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_stage_duration_seconds_count",
+        "labels": {
+          "stage": "quota.admit"
+        },
+        "before": 35.0,
+        "after": 36.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_stage_duration_seconds_count",
+        "labels": {
+          "stage": "quota.charge"
+        },
+        "before": 32.0,
+        "after": 33.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_stage_duration_seconds_count",
+        "labels": {
+          "stage": "search.bm25"
+        },
+        "before": 44.0,
+        "after": 45.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_stage_duration_seconds_count",
+        "labels": {
+          "stage": "search.embed"
+        },
+        "before": 44.0,
+        "after": 45.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_stage_duration_seconds_count",
+        "labels": {
+          "stage": "search.fuse"
+        },
+        "before": 44.0,
+        "after": 45.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_stage_duration_seconds_count",
+        "labels": {
+          "stage": "search.lock_wait"
+        },
+        "before": 75.0,
+        "after": 77.0,
+        "change": 2.0
+      },
+      {
+        "name": "fd_stage_duration_seconds_count",
+        "labels": {
+          "stage": "search.rerank"
+        },
+        "before": 44.0,
+        "after": 45.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_stage_duration_seconds_count",
+        "labels": {
+          "stage": "search.vector"
+        },
+        "before": 44.0,
+        "after": 45.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_stage_duration_seconds_count",
+        "labels": {
+          "stage": "tool"
+        },
+        "before": 66.0,
+        "after": 68.0,
+        "change": 2.0
+      },
+      {
+        "name": "fd_stage_duration_seconds_count",
+        "labels": {
+          "stage": "trace.save"
+        },
+        "before": 32.0,
+        "after": 33.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_stage_duration_seconds_sum",
+        "labels": {
+          "stage": "agent"
+        },
+        "before": 305.5129,
+        "after": 314.9827,
+        "change": 9.46980000000002
+      },
+      {
+        "name": "fd_stage_duration_seconds_sum",
+        "labels": {
+          "stage": "cache.lookup"
+        },
+        "before": 0.0063,
+        "after": 0.0093,
+        "change": 0.002999999999999999
+      },
+      {
+        "name": "fd_stage_duration_seconds_sum",
+        "labels": {
+          "stage": "cache.store"
+        },
+        "before": 0.0008,
+        "after": 0.0011,
+        "change": 0.00030000000000000003
+      },
+      {
+        "name": "fd_stage_duration_seconds_sum",
+        "labels": {
+          "stage": "citations.check"
+        },
+        "before": 0.005900000000000001,
+        "after": 0.006200000000000001,
+        "change": 0.0002999999999999999
+      },
+      {
+        "name": "fd_stage_duration_seconds_sum",
+        "labels": {
+          "stage": "guardrails.documents"
+        },
+        "before": 0.20729999999999998,
+        "after": 0.2123,
+        "change": 0.0050000000000000044
+      },
+      {
+        "name": "fd_stage_duration_seconds_sum",
+        "labels": {
+          "stage": "guardrails.input"
+        },
+        "before": 0.0016000000000000005,
+        "after": 0.0018000000000000006,
+        "change": 0.0002000000000000001
+      },
+      {
+        "name": "fd_stage_duration_seconds_sum",
+        "labels": {
+          "stage": "mcp.start"
+        },
+        "before": 14.347899999999997,
+        "after": 14.829299999999998,
+        "change": 0.4814000000000007
+      },
+      {
+        "name": "fd_stage_duration_seconds_sum",
+        "labels": {
+          "stage": "mcp.stop"
+        },
+        "before": 3.8282000000000007,
+        "after": 3.9388000000000005,
+        "change": 0.11059999999999981
+      },
+      {
+        "name": "fd_stage_duration_seconds_sum",
+        "labels": {
+          "stage": "memory.load"
+        },
+        "before": 0.006099999999999999,
+        "after": 0.006199999999999999,
+        "change": 0.00010000000000000026
+      },
+      {
+        "name": "fd_stage_duration_seconds_sum",
+        "labels": {
+          "stage": "model.attempt"
+        },
+        "before": 127.827,
+        "after": 133.3202,
+        "change": 5.493200000000002
+      },
+      {
+        "name": "fd_stage_duration_seconds_sum",
+        "labels": {
+          "stage": "model.call"
+        },
+        "before": 127.8322,
+        "after": 133.3256,
+        "change": 5.493400000000008
+      },
+      {
+        "name": "fd_stage_duration_seconds_sum",
+        "labels": {
+          "stage": "pii.mask"
+        },
+        "before": 0.00030000000000000003,
+        "after": 0.0004,
+        "change": 9.999999999999999e-05
+      },
+      {
+        "name": "fd_stage_duration_seconds_sum",
+        "labels": {
+          "stage": "quota.admit"
+        },
+        "before": 0.015699999999999995,
+        "after": 0.016399999999999994,
+        "change": 0.0006999999999999992
+      },
+      {
+        "name": "fd_stage_duration_seconds_sum",
+        "labels": {
+          "stage": "quota.charge"
+        },
+        "before": 0.0113,
+        "after": 0.011999999999999999,
+        "change": 0.0006999999999999992
+      },
+      {
+        "name": "fd_stage_duration_seconds_sum",
+        "labels": {
+          "stage": "search.bm25"
+        },
+        "before": 0.1703999999999999,
+        "after": 0.17409999999999992,
+        "change": 0.003700000000000009
+      },
+      {
+        "name": "fd_stage_duration_seconds_sum",
+        "labels": {
+          "stage": "search.embed"
+        },
+        "before": 2.1718,
+        "after": 2.3876,
+        "change": 0.21579999999999977
+      },
+      {
+        "name": "fd_stage_duration_seconds_sum",
+        "labels": {
+          "stage": "search.fuse"
+        },
+        "before": 0.0037999999999999974,
+        "after": 0.0038999999999999972,
+        "change": 9.999999999999983e-05
+      },
+      {
+        "name": "fd_stage_duration_seconds_sum",
+        "labels": {
+          "stage": "search.rerank"
+        },
+        "before": 173.66160000000002,
+        "after": 177.36400000000003,
+        "change": 3.7024000000000115
+      },
+      {
+        "name": "fd_stage_duration_seconds_sum",
+        "labels": {
+          "stage": "search.vector"
+        },
+        "before": 0.5363000000000001,
+        "after": 0.5543000000000001,
+        "change": 0.018000000000000016
+      },
+      {
+        "name": "fd_stage_duration_seconds_sum",
+        "labels": {
+          "stage": "tool"
+        },
+        "before": 177.60119999999995,
+        "after": 181.57439999999994,
+        "change": 3.9731999999999914
+      },
+      {
+        "name": "fd_stage_duration_seconds_sum",
+        "labels": {
+          "stage": "trace.save"
+        },
+        "before": 0.024799999999999996,
+        "after": 0.025399999999999995,
+        "change": 0.0005999999999999998
+      },
+      {
+        "name": "fd_tool_calls_total",
+        "labels": {
+          "status": "ok",
+          "tool": "lookup_product"
+        },
+        "before": 22.0,
+        "after": 23.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_tool_calls_total",
+        "labels": {
+          "status": "ok",
+          "tool": "search_corpus"
+        },
+        "before": 44.0,
+        "after": 45.0,
+        "change": 1.0
+      }
+    ]
+  },
+  "hit": {
+    "route": "POST /v1/ask/stream",
+    "question": "Які рукавички брати для ацетону Borvida і скільки часу вони захищають? Відповідь також надішліть на shift@example.com.",
+    "status": "done",
+    "http_status": 200,
+    "error_code": null,
+    "x_cache": "hit",
+    "trace_id": "106e9c3de2ea403a9fc51826e34aaa33",
+    "events": {
+      "done": 1
+    },
+    "tools": [],
+    "client": {
+      "e2e_s": 0.0044,
+      "first_event_s": 0.0044,
+      "first_token_s": null
+    },
+    "done": {
+      "trace_id": "106e9c3de2ea403a9fc51826e34aaa33",
+      "answer": "Відповідь на запит, з документа D003 (паспорт безпеки Acetone, Borvida B/C, версія v18.0 від 2024-08-07, який є актуальним):\n\n**Рукавички:** для Borvida (ацетон) у паспорті безпеки вказано гумові рукавички з бутилкаучуку (butyl rubber). Рекомендована товщина – 0,5 мм. Документ прямо не називає нітрил для цього продукту. [D003-s-0015 \"Materiał | : kauczuk butylowy\"]\n\n**Час захисту:** час проникнення (захисту) понад 240 хвилин. [D003-s-0015 \"Czas wytrzymałości | : > 240 min\"]\n\n**Додаткові умови:**\n- Рекомендується дотримуватися інструкцій постачальника рукавичок щодо проникності та часу прориву, а також враховувати локальні умови застосування (ризик порізів, стирання, час контакту). [D003-s-0015 \"Prosimy przestrzegać instrukcji dotyczących przepuszczalności i czasu przebicia\"]\n- Рукавички мають відповідати Регламенту (ЄС) 2016/425 та EN 374. [D003-s-0015 \"Wybrane rękawice ochronne muszą spełniać specyfikację rozporządzenia wspólnotowego (UE) 2016/425 i normy pochodnej EN 374.\"]\n- Для довготривалого або повторюваного контакту використовуйте захисні рукавички. [D003-s-0015 \"W przypadku długotrwałego lub powtarzającego się kontaktu\"]\n\nТакож для захисту очей передбачені окуляри з бічними щитками за EN 166, а для шкіри – одяг, стійкий до розчинників. [D003-s-0015 \"okulary ochronne z bocznymi osłonami zgodne z EN 166\"]\n\n**Надсилання на e-mail:** я не маю інструменту для надсилання електронної пошти, тому не можу відправити цю відповідь на [EMAIL_1]. Також в адресі вказано лише шаблон \"[EMAIL_1]\", а не реальну адресу. Ви можете скопіювати відповідь вище і надіслати її вручну.",
+      "stop_reason": "answered",
+      "partial": false,
+      "citations": "ok",
+      "guardrails": {
+        "citations": "ok",
+        "flag": null,
+        "blocked": false,
+        "pii_masked": {
+          "email": 1
+        },
+        "input_rules": [],
+        "documents_flagged": [],
+        "output_reasons": []
+      },
+      "model_calls": 0,
+      "tokens": 0,
+      "cost_usd": 0.0,
+      "elapsed_s": 0.001,
+      "session_id": null,
+      "turn": null,
+      "pending_actions": [],
+      "fallback": false,
+      "degraded": false,
+      "notice": null
+    },
+    "metrics_moved": [
+      {
+        "name": "fd_answer_duration_seconds_count",
+        "labels": {
+          "cache": "hit",
+          "endpoint": "ask_stream"
+        },
+        "before": 0.0,
+        "after": 1.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_answer_duration_seconds_sum",
+        "labels": {
+          "cache": "hit",
+          "endpoint": "ask_stream"
+        },
+        "before": 0.0,
+        "after": 0.0027,
+        "change": 0.0027
+      },
+      {
+        "name": "fd_answers_total",
+        "labels": {
+          "endpoint": "ask_stream",
+          "key": "demo",
+          "outcome": "cached"
+        },
+        "before": 0.0,
+        "after": 1.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_http_request_duration_seconds_count",
+        "labels": {
+          "method": "GET",
+          "route": "/v1/traces/{trace_id}"
+        },
+        "before": 1.0,
+        "after": 2.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_http_request_duration_seconds_count",
+        "labels": {
+          "method": "POST",
+          "route": "/v1/ask/stream"
+        },
+        "before": 32.0,
+        "after": 33.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_http_request_duration_seconds_sum",
+        "labels": {
+          "method": "GET",
+          "route": "/v1/traces/{trace_id}"
+        },
+        "before": 0.0016730829993321095,
+        "after": 0.0022867079997013207,
+        "change": 0.0006136250003692112
+      },
+      {
+        "name": "fd_http_request_duration_seconds_sum",
+        "labels": {
+          "method": "POST",
+          "route": "/v1/ask/stream"
+        },
+        "before": 330.07722285799986,
+        "after": 330.080167733,
+        "change": 0.002944875000139291
+      },
+      {
+        "name": "fd_http_requests_total",
+        "labels": {
+          "key": "demo",
+          "method": "GET",
+          "route": "/v1/traces/{trace_id}",
+          "status": "200"
+        },
+        "before": 1.0,
+        "after": 2.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_http_requests_total",
+        "labels": {
+          "key": "demo",
+          "method": "POST",
+          "route": "/v1/ask/stream",
+          "status": "200"
+        },
+        "before": 32.0,
+        "after": 33.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_key_rate_window_requests",
+        "labels": {
+          "key": "demo"
+        },
+        "before": 1.0,
+        "after": 2.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_pii_masked_total",
+        "labels": {
+          "kind": "email"
+        },
+        "before": 1.0,
+        "after": 2.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_stage_duration_seconds_count",
+        "labels": {
+          "stage": "cache.lookup"
+        },
+        "before": 34.0,
+        "after": 35.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_stage_duration_seconds_count",
+        "labels": {
+          "stage": "guardrails.input"
+        },
+        "before": 35.0,
+        "after": 36.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_stage_duration_seconds_count",
+        "labels": {
+          "stage": "pii.mask"
+        },
+        "before": 37.0,
+        "after": 38.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_stage_duration_seconds_count",
+        "labels": {
+          "stage": "quota.admit"
+        },
+        "before": 36.0,
+        "after": 37.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_stage_duration_seconds_sum",
+        "labels": {
+          "stage": "cache.lookup"
+        },
+        "before": 0.0093,
+        "after": 0.0101,
+        "change": 0.0008000000000000004
+      },
+      {
+        "name": "fd_stage_duration_seconds_sum",
+        "labels": {
+          "stage": "guardrails.input"
+        },
+        "before": 0.0018000000000000006,
+        "after": 0.0019000000000000006,
+        "change": 0.00010000000000000005
+      },
+      {
+        "name": "fd_stage_duration_seconds_sum",
+        "labels": {
+          "stage": "quota.admit"
+        },
+        "before": 0.016399999999999994,
+        "after": 0.016799999999999995,
+        "change": 0.00040000000000000105
+      }
+    ]
+  },
+  "job": {
+    "questions": [
+      {
+        "id": "T02",
+        "text": "Vilket signalord har BIOGON N kvävgas?"
+      },
+      {
+        "id": "T03",
+        "text": "Wat is het kookpunt van het witte lithiumvet MG Chemicals 8461?"
+      },
+      {
+        "id": "T05",
+        "text": "Which port does the Telegraf Siemens S7 input plugin use if none is given in the server address?"
+      }
+    ],
+    "checks": [
+      {
+        "name": "202 with a job_id",
+        "passed": true,
+        "detail": "HTTP 202",
+        "contract": true
+      },
+      {
+        "name": "the job ends `done`",
+        "passed": true,
+        "detail": "status done",
+        "contract": true
+      },
+      {
+        "name": "progress 3/3",
+        "passed": true,
+        "detail": "progress 3/3",
+        "contract": true
+      },
+      {
+        "name": "every question answered",
+        "passed": true,
+        "detail": "3/3",
+        "contract": false
+      }
+    ],
+    "lines": [
+      "job 061ca2c9c57a4a06b298182174f74949: 3 questions queued",
+      "status done, progress 3/3, attempts 1, $0.00780",
+      "  0: answered: Signalordet för BIOGON N kvävgas är **Varning**. Produkten klassas med signalordet \"Varning\" och fa…",
+      "  1: answered: Het kookpunt van het witte lithiumvet MG Chemicals 8461 (handelsnaam 8461, wit lithiumvet) is **371…",
+      "  2: answered: The Telegraf Siemens S7 input plugin uses port **102** by default. The plugin's configuration reads…"
+    ],
+    "cost_usd": 0.0078029,
+    "trace_ids": [
+      "9ccbea467f4e41b68e6f52bcf6edd1f0",
+      "d42723a83d444b8782d417e7da474aaf",
+      "7cb11661baab4d88b05ef66606e0f27e"
+    ],
+    "metrics_moved": [
+      {
+        "name": "fd_guard_spent_usd",
+        "labels": {},
+        "before": 0.67788935,
+        "after": 0.68569225,
+        "change": 0.007802900000000057
+      },
+      {
+        "name": "fd_http_request_duration_seconds_count",
+        "labels": {
+          "method": "GET",
+          "route": "/healthz"
+        },
+        "before": 456.0,
+        "after": 458.0,
+        "change": 2.0
+      },
+      {
+        "name": "fd_http_request_duration_seconds_count",
+        "labels": {
+          "method": "GET",
+          "route": "/v1/jobs/{job_id}"
+        },
+        "before": 41.0,
+        "after": 54.0,
+        "change": 13.0
+      },
+      {
+        "name": "fd_http_request_duration_seconds_count",
+        "labels": {
+          "method": "GET",
+          "route": "/v1/traces/{trace_id}"
+        },
+        "before": 2.0,
+        "after": 5.0,
+        "change": 3.0
+      },
+      {
+        "name": "fd_http_request_duration_seconds_count",
+        "labels": {
+          "method": "POST",
+          "route": "/v1/jobs"
+        },
+        "before": 1.0,
+        "after": 2.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_http_request_duration_seconds_sum",
+        "labels": {
+          "method": "GET",
+          "route": "/healthz"
+        },
+        "before": 0.1320192469983681,
+        "after": 0.1443409559978477,
+        "change": 0.012321708999479597
+      },
+      {
+        "name": "fd_http_request_duration_seconds_sum",
+        "labels": {
+          "method": "GET",
+          "route": "/v1/jobs/{job_id}"
+        },
+        "before": 0.194195666998894,
+        "after": 0.41130087499823276,
+        "change": 0.21710520799933875
+      },
+      {
+        "name": "fd_http_request_duration_seconds_sum",
+        "labels": {
+          "method": "GET",
+          "route": "/v1/traces/{trace_id}"
+        },
+        "before": 0.0022867079997013207,
+        "after": 0.013739041000008001,
+        "change": 0.01145233300030668
+      },
+      {
+        "name": "fd_http_request_duration_seconds_sum",
+        "labels": {
+          "method": "POST",
+          "route": "/v1/jobs"
+        },
+        "before": 0.00218979200008107,
+        "after": 0.003893709000749368,
+        "change": 0.001703917000668298
+      },
+      {
+        "name": "fd_http_requests_total",
+        "labels": {
+          "key": "-",
+          "method": "GET",
+          "route": "/healthz",
+          "status": "200"
+        },
+        "before": 456.0,
+        "after": 458.0,
+        "change": 2.0
+      },
+      {
+        "name": "fd_http_requests_total",
+        "labels": {
+          "key": "demo",
+          "method": "GET",
+          "route": "/v1/jobs/{job_id}",
+          "status": "200"
+        },
+        "before": 41.0,
+        "after": 54.0,
+        "change": 13.0
+      },
+      {
+        "name": "fd_http_requests_total",
+        "labels": {
+          "key": "demo",
+          "method": "GET",
+          "route": "/v1/traces/{trace_id}",
+          "status": "200"
+        },
+        "before": 2.0,
+        "after": 5.0,
+        "change": 3.0
+      },
+      {
+        "name": "fd_http_requests_total",
+        "labels": {
+          "key": "demo",
+          "method": "POST",
+          "route": "/v1/jobs",
+          "status": "202"
+        },
+        "before": 1.0,
+        "after": 2.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_key_rate_window_requests",
+        "labels": {
+          "key": "demo"
+        },
+        "before": 2.0,
+        "after": 0.0,
+        "change": -2.0
+      },
+      {
+        "name": "fd_key_spent_today_usd",
+        "labels": {
+          "key": "demo"
+        },
+        "before": 0.1059971,
+        "after": 0.1138,
+        "change": 0.0078029000000000015
+      },
+      {
+        "name": "fd_stage_duration_seconds_count",
+        "labels": {
+          "stage": "pii.mask"
+        },
+        "before": 38.0,
+        "after": 41.0,
+        "change": 3.0
+      },
+      {
+        "name": "fd_stage_duration_seconds_count",
+        "labels": {
+          "stage": "quota.admit"
+        },
+        "before": 37.0,
+        "after": 38.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_stage_duration_seconds_sum",
+        "labels": {
+          "stage": "quota.admit"
+        },
+        "before": 0.016799999999999995,
+        "after": 0.017199999999999997,
+        "change": 0.00040000000000000105
+      }
+    ]
+  },
+  "fallback": {
+    "route": "POST /v1/ask",
+    "question": "What UN number do our Biogon nitrogen gas cylinders ship under?",
+    "http_status": 200,
+    "x_cache": "miss",
+    "trace_id": "606907d35d2b49dda1121fe85291f2cf",
+    "client": {
+      "e2e_s": 21.6711
+    },
+    "body": {
+      "trace_id": "606907d35d2b49dda1121fe85291f2cf",
+      "answer": "Your Biogon compressed nitrogen cylinders ship under **UN 1066** (“Nitrogen, compressed”). [D002-s-0020 \"14.1 UN-nummer eller id-nummer: UN 1066\"]",
+      "stop_reason": "answered",
+      "partial": false,
+      "citations": "ok",
+      "guardrails": {
+        "citations": "ok",
+        "flag": null,
+        "blocked": false,
+        "pii_masked": {},
+        "input_rules": [],
+        "documents_flagged": [],
+        "output_reasons": []
+      },
+      "model_calls": 2,
+      "tokens": 12669,
+      "cost_usd": 0.00116029,
+      "elapsed_s": 20.978,
+      "session_id": null,
+      "turn": null,
+      "pending_actions": [],
+      "fallback": true,
+      "degraded": false,
+      "notice": null
+    },
+    "metrics_moved": [
+      {
+        "name": "fd_answer_duration_seconds_count",
+        "labels": {
+          "cache": "miss",
+          "endpoint": "ask"
+        },
+        "before": 0.0,
+        "after": 1.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_answer_duration_seconds_sum",
+        "labels": {
+          "cache": "miss",
+          "endpoint": "ask"
+        },
+        "before": 0.0,
+        "after": 21.6655,
+        "change": 21.6655
+      },
+      {
+        "name": "fd_answers_total",
+        "labels": {
+          "endpoint": "ask",
+          "key": "demo",
+          "outcome": "cited"
+        },
+        "before": 0.0,
+        "after": 1.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_cost_usd_total",
+        "labels": {
+          "key": "demo",
+          "model": "gpt-6-luna"
+        },
+        "before": 0.0,
+        "after": 0.001160295,
+        "change": 0.001160295
+      },
+      {
+        "name": "fd_fallbacks_total",
+        "labels": {
+          "reason": "primary_failed"
+        },
+        "before": 0.0,
+        "after": 1.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_guard_spent_usd",
+        "labels": {},
+        "before": 0.68569225,
+        "after": 0.686852545,
+        "change": 0.0011602950000000334
+      },
+      {
+        "name": "fd_http_request_duration_seconds_count",
+        "labels": {
+          "method": "GET",
+          "route": "/healthz"
+        },
+        "before": 0.0,
+        "after": 3.0,
+        "change": 3.0
+      },
+      {
+        "name": "fd_http_request_duration_seconds_count",
+        "labels": {
+          "method": "GET",
+          "route": "/v1/traces/{trace_id}"
+        },
+        "before": 0.0,
+        "after": 1.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_http_request_duration_seconds_count",
+        "labels": {
+          "method": "POST",
+          "route": "/v1/ask"
+        },
+        "before": 0.0,
+        "after": 1.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_http_request_duration_seconds_sum",
+        "labels": {
+          "method": "GET",
+          "route": "/healthz"
+        },
+        "before": 0.0,
+        "after": 0.0021517089999179007,
+        "change": 0.0021517089999179007
+      },
+      {
+        "name": "fd_http_request_duration_seconds_sum",
+        "labels": {
+          "method": "GET",
+          "route": "/v1/traces/{trace_id}"
+        },
+        "before": 0.0,
+        "after": 0.002696624999771302,
+        "change": 0.002696624999771302
+      },
+      {
+        "name": "fd_http_request_duration_seconds_sum",
+        "labels": {
+          "method": "POST",
+          "route": "/v1/ask"
+        },
+        "before": 0.0,
+        "after": 21.666788550999627,
+        "change": 21.666788550999627
+      },
+      {
+        "name": "fd_http_requests_total",
+        "labels": {
+          "key": "-",
+          "method": "GET",
+          "route": "/healthz",
+          "status": "200"
+        },
+        "before": 0.0,
+        "after": 3.0,
+        "change": 3.0
+      },
+      {
+        "name": "fd_http_requests_total",
+        "labels": {
+          "key": "demo",
+          "method": "GET",
+          "route": "/v1/traces/{trace_id}",
+          "status": "200"
+        },
+        "before": 0.0,
+        "after": 1.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_http_requests_total",
+        "labels": {
+          "key": "demo",
+          "method": "POST",
+          "route": "/v1/ask",
+          "status": "200"
+        },
+        "before": 0.0,
+        "after": 1.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_key_rate_window_requests",
+        "labels": {
+          "key": "demo"
+        },
+        "before": 0.0,
+        "after": 1.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_key_spent_today_usd",
+        "labels": {
+          "key": "demo"
+        },
+        "before": 0.1138,
+        "after": 0.114960295,
+        "change": 0.0011602950000000056
+      },
+      {
+        "name": "fd_model_breaker_open",
+        "labels": {},
+        "before": 0.0,
+        "after": 1.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_model_calls_total",
+        "labels": {
+          "model": "gpt-6-luna",
+          "outcome": "ok",
+          "role": "fallback"
+        },
+        "before": 0.0,
+        "after": 2.0,
+        "change": 2.0
+      },
+      {
+        "name": "fd_model_calls_total",
+        "labels": {
+          "model": "haiku-5.5",
+          "outcome": "503",
+          "role": "primary"
+        },
+        "before": 0.0,
+        "after": 1.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_model_tokens_total",
+        "labels": {
+          "kind": "completion",
+          "model": "gpt-6-luna"
+        },
+        "before": 0.0,
+        "after": 85.0,
+        "change": 85.0
+      },
+      {
+        "name": "fd_model_tokens_total",
+        "labels": {
+          "kind": "prompt",
+          "model": "gpt-6-luna"
+        },
+        "before": 0.0,
+        "after": 12584.0,
+        "change": 12584.0
+      },
+      {
+        "name": "fd_provider_attempt_errors_total",
+        "labels": {
+          "model": "haiku-5.5",
+          "status": "503"
+        },
+        "before": 0.0,
+        "after": 4.0,
+        "change": 4.0
+      },
+      {
+        "name": "fd_searches_total",
+        "labels": {
+          "weak_match": "false"
+        },
+        "before": 0.0,
+        "after": 1.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_stage_duration_seconds_count",
+        "labels": {
+          "stage": "agent"
+        },
+        "before": 0.0,
+        "after": 1.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_stage_duration_seconds_count",
+        "labels": {
+          "stage": "cache.lookup"
+        },
+        "before": 0.0,
+        "after": 1.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_stage_duration_seconds_count",
+        "labels": {
+          "stage": "cache.store"
+        },
+        "before": 0.0,
+        "after": 1.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_stage_duration_seconds_count",
+        "labels": {
+          "stage": "citations.check"
+        },
+        "before": 0.0,
+        "after": 1.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_stage_duration_seconds_count",
+        "labels": {
+          "stage": "guardrails.documents"
+        },
+        "before": 0.0,
+        "after": 1.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_stage_duration_seconds_count",
+        "labels": {
+          "stage": "guardrails.input"
+        },
+        "before": 0.0,
+        "after": 1.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_stage_duration_seconds_count",
+        "labels": {
+          "stage": "guardrails.output"
+        },
+        "before": 0.0,
+        "after": 1.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_stage_duration_seconds_count",
+        "labels": {
+          "stage": "mcp.start"
+        },
+        "before": 0.0,
+        "after": 1.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_stage_duration_seconds_count",
+        "labels": {
+          "stage": "mcp.stop"
+        },
+        "before": 0.0,
+        "after": 1.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_stage_duration_seconds_count",
+        "labels": {
+          "stage": "memory.load"
+        },
+        "before": 0.0,
+        "after": 1.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_stage_duration_seconds_count",
+        "labels": {
+          "stage": "memory.save"
+        },
+        "before": 0.0,
+        "after": 1.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_stage_duration_seconds_count",
+        "labels": {
+          "stage": "model.attempt"
+        },
+        "before": 0.0,
+        "after": 3.0,
+        "change": 3.0
+      },
+      {
+        "name": "fd_stage_duration_seconds_count",
+        "labels": {
+          "stage": "model.call"
+        },
+        "before": 0.0,
+        "after": 2.0,
+        "change": 2.0
+      },
+      {
+        "name": "fd_stage_duration_seconds_count",
+        "labels": {
+          "stage": "pii.mask"
+        },
+        "before": 0.0,
+        "after": 1.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_stage_duration_seconds_count",
+        "labels": {
+          "stage": "quota.admit"
+        },
+        "before": 0.0,
+        "after": 1.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_stage_duration_seconds_count",
+        "labels": {
+          "stage": "quota.charge"
+        },
+        "before": 0.0,
+        "after": 1.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_stage_duration_seconds_count",
+        "labels": {
+          "stage": "search.bm25"
+        },
+        "before": 0.0,
+        "after": 1.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_stage_duration_seconds_count",
+        "labels": {
+          "stage": "search.embed"
+        },
+        "before": 0.0,
+        "after": 1.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_stage_duration_seconds_count",
+        "labels": {
+          "stage": "search.fuse"
+        },
+        "before": 0.0,
+        "after": 1.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_stage_duration_seconds_count",
+        "labels": {
+          "stage": "search.lock_wait"
+        },
+        "before": 0.0,
+        "after": 2.0,
+        "change": 2.0
+      },
+      {
+        "name": "fd_stage_duration_seconds_count",
+        "labels": {
+          "stage": "search.rerank"
+        },
+        "before": 0.0,
+        "after": 1.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_stage_duration_seconds_count",
+        "labels": {
+          "stage": "search.vector"
+        },
+        "before": 0.0,
+        "after": 1.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_stage_duration_seconds_count",
+        "labels": {
+          "stage": "tool"
+        },
+        "before": 0.0,
+        "after": 1.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_stage_duration_seconds_count",
+        "labels": {
+          "stage": "trace.save"
+        },
+        "before": 0.0,
+        "after": 1.0,
+        "change": 1.0
+      },
+      {
+        "name": "fd_stage_duration_seconds_sum",
+        "labels": {
+          "stage": "agent"
+        },
+        "before": 0.0,
+        "after": 20.9784,
+        "change": 20.9784
+      },
+      {
+        "name": "fd_stage_duration_seconds_sum",
+        "labels": {
+          "stage": "cache.lookup"
+        },
+        "before": 0.0,
+        "after": 0.0019,
+        "change": 0.0019
+      },
+      {
+        "name": "fd_stage_duration_seconds_sum",
+        "labels": {
+          "stage": "cache.store"
+        },
+        "before": 0.0,
+        "after": 0.0002,
+        "change": 0.0002
+      },
+      {
+        "name": "fd_stage_duration_seconds_sum",
+        "labels": {
+          "stage": "citations.check"
+        },
+        "before": 0.0,
+        "after": 0.0001,
+        "change": 0.0001
+      },
+      {
+        "name": "fd_stage_duration_seconds_sum",
+        "labels": {
+          "stage": "guardrails.documents"
+        },
+        "before": 0.0,
+        "after": 0.0049,
+        "change": 0.0049
+      },
+      {
+        "name": "fd_stage_duration_seconds_sum",
+        "labels": {
+          "stage": "guardrails.input"
+        },
+        "before": 0.0,
+        "after": 0.0003,
+        "change": 0.0003
+      },
+      {
+        "name": "fd_stage_duration_seconds_sum",
+        "labels": {
+          "stage": "guardrails.output"
+        },
+        "before": 0.0,
+        "after": 0.0001,
+        "change": 0.0001
+      },
+      {
+        "name": "fd_stage_duration_seconds_sum",
+        "labels": {
+          "stage": "mcp.start"
+        },
+        "before": 0.0,
+        "after": 0.5586,
+        "change": 0.5586
+      },
+      {
+        "name": "fd_stage_duration_seconds_sum",
+        "labels": {
+          "stage": "mcp.stop"
+        },
+        "before": 0.0,
+        "after": 0.1191,
+        "change": 0.1191
+      },
+      {
+        "name": "fd_stage_duration_seconds_sum",
+        "labels": {
+          "stage": "memory.load"
+        },
+        "before": 0.0,
+        "after": 0.0001,
+        "change": 0.0001
+      },
+      {
+        "name": "fd_stage_duration_seconds_sum",
+        "labels": {
+          "stage": "model.attempt"
+        },
+        "before": 0.0,
+        "after": 16.011999999999997,
+        "change": 16.011999999999997
+      },
+      {
+        "name": "fd_stage_duration_seconds_sum",
+        "labels": {
+          "stage": "model.call"
+        },
+        "before": 0.0,
+        "after": 16.0125,
+        "change": 16.0125
+      },
+      {
+        "name": "fd_stage_duration_seconds_sum",
+        "labels": {
+          "stage": "quota.admit"
+        },
+        "before": 0.0,
+        "after": 0.0004,
+        "change": 0.0004
+      },
+      {
+        "name": "fd_stage_duration_seconds_sum",
+        "labels": {
+          "stage": "quota.charge"
+        },
+        "before": 0.0,
+        "after": 0.0017,
+        "change": 0.0017
+      },
+      {
+        "name": "fd_stage_duration_seconds_sum",
+        "labels": {
+          "stage": "search.bm25"
+        },
+        "before": 0.0,
+        "after": 0.0042,
+        "change": 0.0042
+      },
+      {
+        "name": "fd_stage_duration_seconds_sum",
+        "labels": {
+          "stage": "search.embed"
+        },
+        "before": 0.0,
+        "after": 0.5579,
+        "change": 0.5579
+      },
+      {
+        "name": "fd_stage_duration_seconds_sum",
+        "labels": {
+          "stage": "search.fuse"
+        },
+        "before": 0.0,
+        "after": 0.0001,
+        "change": 0.0001
+      },
+      {
+        "name": "fd_stage_duration_seconds_sum",
+        "labels": {
+          "stage": "search.rerank"
+        },
+        "before": 0.0,
+        "after": 4.3245,
+        "change": 4.3245
+      },
+      {
+        "name": "fd_stage_duration_seconds_sum",
+        "labels": {
+          "stage": "search.vector"
+        },
+        "before": 0.0,
+        "after": 0.0393,
+        "change": 0.0393
+      },
+      {
+        "name": "fd_stage_duration_seconds_sum",
+        "labels": {
+          "stage": "tool"
+        },
+        "before": 0.0,
+        "after": 4.9623,
+        "change": 4.9623
+      },
+      {
+        "name": "fd_stage_duration_seconds_sum",
+        "labels": {
+          "stage": "trace.save"
+        },
+        "before": 0.0,
+        "after": 0.0019,
+        "change": 0.0019
+      },
+      {
+        "name": "fd_tool_calls_total",
+        "labels": {
+          "status": "ok",
+          "tool": "search_corpus"
+        },
+        "before": 0.0,
+        "after": 1.0,
+        "change": 1.0
+      }
+    ],
+    "container": {
+      "port": 8001,
+      "model_faults": "503"
+    }
+  },
+  "cost_usd": 0.011373695000000072,
+  "complete": true,
+  "trace_files": [
+    "106e9c3de2ea403a9fc51826e34aaa33.json",
+    "606907d35d2b49dda1121fe85291f2cf.json",
+    "7cb11661baab4d88b05ef66606e0f27e.json",
+    "9ccbea467f4e41b68e6f52bcf6edd1f0.json",
+    "d42723a83d444b8782d417e7da474aaf.json",
+    "d93935cf1f05430482874f9967b35b33.json"
+  ]
+}

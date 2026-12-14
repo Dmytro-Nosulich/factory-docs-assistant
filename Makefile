@@ -1,4 +1,4 @@
-.PHONY: run up load-index serve worker redis bench optimization-report trace-spans test-alerts alert-receiver api-key eval-guardrails api-task run-agent run-rag model-info tool-smoke tool agent memory feedback registry mcp-server mcp-call samples cost eval judge eval-gate answer-errors report-summary calibration-answers calibrate-judge run-extraction repair texts parse clean-corpus ingest compare-embeddings compare-rerankers index search ask retrieval-gold-check dev-questions-check test-set-check agent-tasks-check benefit-check benefit-sheet benefit-run benefit eval-agent agent-gate agent-errors agent-samples eval-retrieval eval-refusal section-labels golden-check extract-one metrics comparison errors test lint format
+.PHONY: run up load-index serve worker redis bench optimization-report trace-spans test-alerts alert-receiver api-key eval-guardrails api-task run-agent run-rag model-info tool-smoke tool agent memory feedback registry mcp-server mcp-call samples cost eval judge eval-gate answer-errors report-summary calibration-answers calibrate-judge run-extraction repair texts parse clean-corpus ingest compare-embeddings compare-rerankers index search ask retrieval-gold-check dev-questions-check test-set-check agent-tasks-check benefit-check benefit-sheet benefit-run benefit walkthrough eval-agent agent-gate agent-errors agent-samples eval-retrieval eval-refusal section-labels golden-check extract-one metrics comparison errors test lint format
 
 # Stage 4 one-command run (S4-22): checks .env (the OpenRouter key and the `demo` key of
 # API_KEYS, [run.service] key) and that Docker answers, runs the guardrail eval (free), starts the
@@ -318,6 +318,14 @@ benefit-run:
 # the same rules, and rewrite the REPORT.md "Benefit" section (S5-02). Free, no request.
 benefit:
 	PYTHONPATH=. uv run python scripts/benefit.py $(if $(RUN),--run-file $(RUN))
+
+# One request through every layer (S5-05): one question (with a made-up email) to the running
+# stack on the stream route, the same question again (a cache hit), a background job, and a
+# throwaway second API container with MODEL_FAULTS so the fallback model answers. Paid (about
+# $0.01). Writes [walkthrough] out_dir/<run>/: run.json and the traces, which `make trace-spans
+# TRACE=<file>` prints. The README section "One request through every layer" quotes it.
+walkthrough:
+	PYTHONPATH=. uv run python scripts/walkthrough.py $(if $(API_URL),--url $(API_URL))
 
 # Check evals/test_set.toml: fields match each category, no dev or gold question repeated, at
 # least 20 questions in all four categories, every label grounded in the corpus (S2-16)

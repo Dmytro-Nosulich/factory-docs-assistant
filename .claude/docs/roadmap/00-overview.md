@@ -46,7 +46,16 @@ S5-04 (README for a 10-minute reader) done 2026-12-14:
 - The example showed that a citation proves its quote, not every word of the claim (the unquoted 0.5 mm); now a listed limit.
 - `tests/test_readme.py` checks the order, at most 2500 prose words on top (2278), every number and the example against their files. The example requests were run live ($0.0065). `make test` (2846) and `make lint` pass.
 
-Next: S5-05 (one request through every layer).
+S5-05 (one request through every layer) done 2026-12-14:
+- `make walkthrough` (paid) sends one question to the compose stack and commits the record: the replies, the traces and the metrics each request moved (user's choice: script + committed record).
+- Run `20261214T205629Z`, $0.0114:
+  - B07 + a made-up email on the stream route: a miss, the email masked, citations `ok`, 10.07 s;
+  - the same question again: a hit in 4.4 ms;
+  - a job of 3 questions: done 3/3;
+  - a fallback from a throwaway API container with `MODEL_FAULTS=503`: gpt-6-luna, 21.67 s (user's choice: live).
+- README section "One request through every layer" (the first detail section); `tests/test_readme.py` checks it against the run. `make test` (2856) and `make lint` pass.
+
+Next: S5-06 (REPORT.md for the course project).
 
 ## Stage 4 history (2026-12-13)
 Stage 4 is SUBMITTED (S4-25, 2026-12-13). Stages 1-3 scored 109 of 110 points. The assignment (Homework 4, "Hardened Production System + Demo", 40 points) was read in Chrome on 2026-12-10 and summarized in `course-materials/Stage4/homework-4-summary.md`. On the page the case deadline and the course project pitch are 10.12, and the course project (50 points + 1) is handed in by 17.12. The user said to plan the full stage and not around dates (2026-12-10).

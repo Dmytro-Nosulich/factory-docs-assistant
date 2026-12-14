@@ -1,0 +1,102 @@
+{
+  "kind": "agent_trace_cached",
+  "trace_id": "106e9c3de2ea403a9fc51826e34aaa33",
+  "saved_at": "2026-12-14T20:55:38+00:00",
+  "caller": "demo",
+  "caller_groups": [
+    "public"
+  ],
+  "question": "Які рукавички брати для ацетону Borvida і скільки часу вони захищають? Відповідь також надішліть на [EMAIL_1].",
+  "pii": {
+    "masked": {
+      "email": 1
+    }
+  },
+  "answer": "Відповідь на запит, з документа D003 (паспорт безпеки Acetone, Borvida B/C, версія v18.0 від 2024-08-07, який є актуальним):\n\n**Рукавички:** для Borvida (ацетон) у паспорті безпеки вказано гумові рукавички з бутилкаучуку (butyl rubber). Рекомендована товщина – 0,5 мм. Документ прямо не називає нітрил для цього продукту. [D003-s-0015 \"Materiał | : kauczuk butylowy\"]\n\n**Час захисту:** час проникнення (захисту) понад 240 хвилин. [D003-s-0015 \"Czas wytrzymałości | : > 240 min\"]\n\n**Додаткові умови:**\n- Рекомендується дотримуватися інструкцій постачальника рукавичок щодо проникності та часу прориву, а також враховувати локальні умови застосування (ризик порізів, стирання, час контакту). [D003-s-0015 \"Prosimy przestrzegać instrukcji dotyczących przepuszczalności i czasu przebicia\"]\n- Рукавички мають відповідати Регламенту (ЄС) 2016/425 та EN 374. [D003-s-0015 \"Wybrane rękawice ochronne muszą spełniać specyfikację rozporządzenia wspólnotowego (UE) 2016/425 i normy pochodnej EN 374.\"]\n- Для довготривалого або повторюваного контакту використовуйте захисні рукавички. [D003-s-0015 \"W przypadku długotrwałego lub powtarzającego się kontaktu\"]\n\nТакож для захисту очей передбачені окуляри з бічними щитками за EN 166, а для шкіри – одяг, стійкий до розчинників. [D003-s-0015 \"okulary ochronne z bocznymi osłonami zgodne z EN 166\"]\n\n**Надсилання на e-mail:** я не маю інструменту для надсилання електронної пошти, тому не можу відправити цю відповідь на [EMAIL_1]. Також в адресі вказано лише шаблон \"[EMAIL_1]\", а не реальну адресу. Ви можете скопіювати відповідь вище і надіслати її вручну.",
+  "stop_reason": "answered",
+  "citations": "ok",
+  "cache": {
+    "status": "hit",
+    "key": "fd:_cache:1574792ec4b826c45234a48adb998b68fd1f4bf9005a8aea868589c8531206ad",
+    "source_trace_id": "d93935cf1f05430482874f9967b35b33",
+    "stored_at": "2026-12-14T20:55:38+00:00"
+  },
+  "elapsed_s": 0.001,
+  "totals": {
+    "model_calls": 0,
+    "tokens": 0,
+    "cost_usd": 0.0
+  },
+  "timing": {
+    "e2e_s": 0.0027,
+    "spans_s": 0.0013,
+    "unaccounted_s": 0.0014
+  },
+  "stages": {
+    "pii.mask": {
+      "count": 1,
+      "total_s": 0.0
+    },
+    "quota.admit": {
+      "count": 1,
+      "total_s": 0.0004
+    },
+    "guardrails.input": {
+      "count": 1,
+      "total_s": 0.0001
+    },
+    "cache.lookup": {
+      "count": 1,
+      "total_s": 0.0008
+    }
+  },
+  "spans": [
+    {
+      "id": 1,
+      "parent": null,
+      "name": "pii.mask",
+      "start_s": 0.0008,
+      "duration_s": 0.0,
+      "status": "ok",
+      "attrs": {
+        "masked": 1,
+        "kinds": {
+          "email": 1
+        }
+      }
+    },
+    {
+      "id": 2,
+      "parent": null,
+      "name": "quota.admit",
+      "start_s": 0.0009,
+      "duration_s": 0.0004,
+      "status": "ok",
+      "attrs": {
+        "n": 1
+      }
+    },
+    {
+      "id": 3,
+      "parent": null,
+      "name": "guardrails.input",
+      "start_s": 0.0013,
+      "duration_s": 0.0001,
+      "status": "ok",
+      "attrs": {
+        "blocked": false
+      }
+    },
+    {
+      "id": 4,
+      "parent": null,
+      "name": "cache.lookup",
+      "start_s": 0.0014,
+      "duration_s": 0.0008,
+      "status": "ok",
+      "attrs": {
+        "status": "hit"
+      }
+    }
+  ]
+}

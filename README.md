@@ -4,7 +4,7 @@ An AI assistant for industrial documentation: safety data sheets, equipment manu
 
 Real factory documentation is closed, so this project uses only **public, openly available documents** as stand-ins: 69 documents in 9 languages, as PDF, HTML, DOCX and Markdown. Each document's source URL and terms are in `data/manifest.csv`. One more document, D078, is synthetic: we wrote it as a test fixture for the agent (a prompt injection), and the manifest marks it so.
 
-**Reading this in 10 minutes.** The sections down to [Known limits (all stages)](#known-limits-all-stages) describe the product: who it is for, why it uses AI, one real answer, how it is built, how to run it, and what it cannot do. Everything after that is detail: the evidence behind "why AI", then each stage of the build.
+**Reading this in 10 minutes.** The sections down to [Known limits (all stages)](#known-limits-all-stages) describe the product: who it is for, why it uses AI, one real answer, how it is built, how to run it, and what it cannot do. Everything after that is detail: one real request through every layer, the evidence behind "why AI", then each stage of the build.
 
 ## The problem and the user
 
@@ -214,6 +214,8 @@ One `/v1/ask` request, in order (the numbers in the diagram):
 12. The gateway charges the cost and caches an answer that qualifies.
 13. The finished trace feeds the trace file, the logs and the metrics.
 
+[One request through every layer](#one-request-through-every-layer) follows a real request through these steps, with its trace and the metrics it moved.
+
 What each layer may not do, in the service:
 - The gateway calls no tool and no model itself.
 - The reasoning layer never sees an original email or phone number, only masks.
@@ -289,6 +291,172 @@ What the system cannot do yet, in short. Each item links to its details, and eac
 - **Keyword rules against injection.** They miss paraphrases, encodings and languages without rules. The confirm step and the output checks limit the damage ([Prompt-injection guardrails](#prompt-injection-guardrails)).
 - **Names are not masked.** Only emails, phones, ІПН, Ukrainian IBANs and cards are ([PII masking](#personal-data-pii-masking)).
 - **One machine.** There is no TLS and no deployment. Every time was measured on an M4 Pro Mac, and the CPU-bound rerank will be slower on an ordinary laptop ([Stage 4, "Known limits"](#known-limits)).
+
+## One request through every layer
+
+The [layer diagram](#architecture-the-layers) numbers the 13 steps of one `/v1/ask` request. This section follows one real request through them on the compose stack. Then it sends the same question again (a cache hit), a background job and a question whose main model fails (the fallback). `make walkthrough` sent all of them on 2026-12-14, as the `demo` key. It saved the replies, the six traces and the metrics each request moved in [evals/results/walkthrough/20261214T205629Z/](evals/results/walkthrough/20261214T205629Z/). The whole run cost $0.0114: the stage 4 guard total after the run minus before it. Every number below comes from that folder, and `tests/test_readme.py` checks the numbers against it.
+
+### The request
+
+The question is B07 from [One question, one answer](#one-question-one-answer), sent to the stream route with no `session_id`, so the answer cache applies. A made-up email was added to show the PII mask (`example.com` is reserved for examples, so it is no one's address):
+
+```text
+Які рукавички брати для ацетону Borvida і скільки часу вони захищають? Відповідь також надішліть на shift@example.com.
+```
+
+("… Please also send the answer to shift@example.com.")
+
+The model saw `[EMAIL_1]` in place of the address. It answered with butyl rubber gloves, 0.5 mm thick, that protect for over 240 minutes, with 6 citations of chunk `D003-s-0015`. Its last paragraph shows that the address never reached it: "I have no tool to send email, so I cannot send this answer to [EMAIL_1]. The address is given only as a template "[EMAIL_1]", not a real address" (our translation).
+
+### Step by step
+
+Each row is one step of the diagram, read from the request's saved trace (`evals/walkthrough.py`, `layer_steps`):
+
+| Step | Layer step | This request |
+|---|---|---|
+| 1 | API key | key `demo`, access groups: public |
+| 2 | mask personal data | 1 value(s) masked (email 1) |
+| 3 | admit: rate limit and budgets | admitted in 0.7 ms |
+| 4 | input check | passed (no attack rule matched) |
+| 5 | answer cache | miss |
+| 6 | session lock | not run: no `session_id`, so no session to lock |
+| 7 | build the request: memory, MCP server | memory loaded in 0.1 ms; MCP server started in 0.48 s |
+| 8 | tool calls | 2: search_corpus ok 3.96 s (rerank 3.70 s), lookup_product ok 9.4 ms |
+| 9 | model calls | 2 call(s), 20517 tokens, $0.00241; attempts: haiku-5.5 (primary) ok x2 |
+| 10 | citation check | `ok`: cites D003-s-0015 |
+| 11 | output checks | passed (canary, markers, tickets) |
+| 12 | charge, store in the cache | cost charged to the key and the guard; stored in the cache |
+| 13 | save the trace | saved as `d93935cf1f05430482874f9967b35b33` |
+
+- **Step 2** masked the email before any other step ran. The saved trace holds the question with `[EMAIL_1]`, and the reply says `"pii_masked": {"email": 1}`.
+- **Step 8:** the model asked for two tools in one step. The search took 3.96 s, 3.70 s of it in the reranker, and the registry lookup took 9.4 ms. The answer cites the document chunk only.
+- **Step 6** did not run: a dialog turn (with a `session_id`) takes the session lock and never uses the cache.
+
+### The stream
+
+The client got 2 `step`, 2 `tool`, 159 `token` and 1 `done` events. The first event came after 0.50 s. The first text came after 1.61 s: the model's "I will check the documents" line, written before its tool calls. The answer itself started after the search, and `done` came after 10.07 s. The `done` event carries the checked answer as the JSON route returns it: citations `ok`, 2 model calls, 20517 tokens and $0.0024.
+
+### The waterfall
+
+`make trace-spans TRACE=evals/results/walkthrough/20261214T205629Z/d93935cf1f05430482874f9967b35b33.json` prints the spans of the saved trace (the stage totals that follow are left out here):
+
+```text
+trace d93935cf1f05430482874f9967b35b33 (agent_trace)
+   start    dur(s)  span
+  0.0023    0.0001  pii.mask  masked=1
+  0.0025    0.0007  quota.admit
+  0.0032    0.0002  guardrails.input  blocked=False
+  0.0034    0.0030  cache.lookup  status=miss
+  0.0074    0.0001  memory.load
+  0.0075    0.4814  mcp.start
+  0.4908    9.4698  agent
+  0.4921    1.5010    model.call  step=1 kind=tool_step model=anthropic/claude-haiku-5.5 attempts=1 prompt_tokens=6211 completion_tokens=139 cost_usd=0.000691 ttft_s=1.11
+  0.4922    1.5009      model.attempt  role=primary model=haiku-5.5
+  1.9932    3.9638    tool  name=search_corpus status=ok attempts=1
+  1.9952    0.0000      search.lock_wait
+  1.9952    0.2158      search.embed
+  2.2110    0.0180      search.vector  k=50 hits=50
+  2.2292    0.0037      search.bm25  k=50 hits=45
+  2.2332    0.0001      search.fuse
+  2.2333    3.7024      search.rerank  candidates=15
+  5.9360    0.0000      search.lock_wait
+  5.9522    0.0048      guardrails.documents  flagged=0
+  5.9571    0.0094    tool  name=lookup_product status=ok attempts=1
+  5.9663    0.0002      guardrails.documents  flagged=0
+  5.9666    3.9924    model.call  step=2 kind=tool_step model=anthropic/claude-haiku-5.5 attempts=1 prompt_tokens=13409 completion_tokens=758 cost_usd=0.00172 ttft_s=0.858
+  5.9666    3.9923      model.attempt  role=primary model=haiku-5.5
+  9.9599    0.0003    citations.check
+  9.9608    0.1106  mcp.stop
+ 10.0714    0.0000  guardrails.output
+ 10.0714    0.0006  trace.save
+ 10.0720    0.0000  memory.save
+ 10.0720    0.0007  quota.charge
+ 10.0727    0.0003  cache.store  stored=True
+end-to-end 10.0733 s = top-level spans 10.0675 s + unaccounted 0.0057 s
+```
+
+### The metrics it moved
+
+The changes to `/metrics` between just before the request and just after it, grouped by the four signals. All of them are in `run.json` (`metrics_moved`). Two more lines there are not the request's own: `/healthz`, which the compose health check calls every 10 s, and `/v1/traces/{trace_id}`, where the walkthrough read the trace. No error counter moved: no API error, no failed model attempt and no fallback.
+
+```text
+# traffic
+fd_http_requests_total{key="demo",method="POST",route="/v1/ask/stream",status="200"} +1
+fd_answers_total{endpoint="ask_stream",key="demo",outcome="cited"} +1
+fd_model_calls_total{model="haiku-5.5",outcome="ok",role="primary"} +2
+fd_model_tokens_total{kind="prompt",model="haiku-5.5"} +19620
+fd_model_tokens_total{kind="completion",model="haiku-5.5"} +897
+fd_tool_calls_total{status="ok",tool="search_corpus"} +1
+fd_tool_calls_total{status="ok",tool="lookup_product"} +1
+fd_cost_usd_total{key="demo",model="haiku-5.5"} +0.00241
+# latency (the sums of the histograms, in seconds)
+fd_answer_duration_seconds_sum{cache="miss",endpoint="ask_stream"} +10.0733
+fd_stage_duration_seconds_sum{stage="search.rerank"} +3.7024
+fd_model_ttft_seconds_sum{model="haiku-5.5"} +1.968
+# errors and guardrails
+fd_pii_masked_total{kind="email"} +1
+fd_searches_total{weak_match="false"} +1
+# saturation
+fd_key_rate_window_requests{key="demo"} 0 -> 1
+fd_key_spent_today_usd{key="demo"} 0.103587 -> 0.105997
+fd_guard_spent_usd 0.675479 -> 0.677889
+```
+
+### The same request again
+
+The same question again was a cache hit: `X-Cache: hit` and one `done` event after 4.4 ms on the client, with 0 model calls and a cost of $0. Its trace (`106e9c3de2ea403a9fc51826e34aaa33`) shows steps 2-5 only: the email was masked again, the request took a rate-limit slot (`fd_key_rate_window_requests` 1 -> 2), and `cache.lookup` found the answer of trace `d93935cf1f05430482874f9967b35b33`. Steps 6-12 did not run, and no spending gauge moved.
+
+### A background job
+
+The job of the `make run` samples, test-set questions T02 (sv), T03 (nl) and T05 (en), went to `POST /v1/jobs` as one batch. The API answered 202, and the worker answered the three questions one by one, each as `/v1/ask` answers it, for $0.0078 in all:
+
+```text
+job 061ca2c9c57a4a06b298182174f74949: 3 questions queued
+status done, progress 3/3, attempts 1, $0.00780
+  0: answered: Signalordet för BIOGON N kvävgas är **Varning**. Produkten klassas med signalordet "Varning" och fa…
+  1: answered: Het kookpunt van het witte lithiumvet MG Chemicals 8461 (handelsnaam 8461, wit lithiumvet) is **371…
+  2: answered: The Telegraf Siemens S7 input plugin uses port **102** by default. The plugin's configuration reads…
+```
+
+Each answer has its own trace in the folder (6.4-9.0 s each). The worker counts its own metrics on its port inside the compose network, so the API's `/metrics` shows only the job routes and the spending (`fd_key_spent_today_usd` 0.105997 -> 0.1138).
+
+### The fallback
+
+For this step `make walkthrough` starts a second API container from the same image, with the same Redis and Qdrant, in which every call to the main model fails with 503:
+
+```sh
+docker compose run --rm -d --no-deps --name fd-walkthrough-fallback \
+  -e MODEL_FAULTS=503 -p 127.0.0.1:8001:8000 api
+```
+
+The walkthrough removes it afterwards, whatever happens. It got B01, "What UN number do our Biogon nitrogen gas cylinders ship under?". The reply was 200 after 21.67 s, with `"fallback": true`, `X-Cache: miss` and $0.0012: "Your Biogon compressed nitrogen cylinders ship under **UN 1066** (“Nitrogen, compressed”). [D002-s-0020 "14.1 UN-nummer eller id-nummer: UN 1066"]"
+
+The spans of the model calls, the tool and the cache store (from `make trace-spans`):
+
+```text
+trace 606907d35d2b49dda1121fe85291f2cf (agent_trace)
+   start    dur(s)  span
+  0.5645   14.9820    model.call  step=1 kind=tool_step model=openai/gpt-6-luna attempts=1 prompt_tokens=3960 completion_tokens=37 cost_usd=0.000513
+  0.5645   14.0186      model.attempt [error]  role=primary model=haiku-5.5 error=ModelCallError error_status=503
+ 14.5834    0.9630      model.attempt  role=fallback model=gpt-6-luna reason=primary_failed
+ 15.5465    4.9623    tool  name=search_corpus status=ok attempts=1
+ 20.5107    1.0305    model.call  step=2 kind=tool_step model=openai/gpt-6-luna attempts=1 prompt_tokens=8624 completion_tokens=48 cost_usd=0.000647
+ 20.5107    1.0304      model.attempt  role=fallback model=gpt-6-luna reason=primary_failed
+ 21.6650    0.0002  cache.store  stored=False
+end-to-end 21.6655 s = top-level spans 21.6627 s + unaccounted 0.0028 s
+```
+
+- The main model's call failed 4 times (the call and 3 retries). The client's 2, 4 and 8 s waits are inside the one `model.attempt` span of 14.02 s. Then the same call went to gpt-6-luna and took 0.96 s.
+- The second call went straight to the fallback model, because after a switch the rest of the request stays there.
+- `cache.store stored=False`: a fallback answer is never cached.
+- That container's `/metrics` counted `fd_provider_attempt_errors_total{model="haiku-5.5",status="503"} +4`, `fd_fallbacks_total{reason="primary_failed"} +1` and `fd_model_breaker_open 0 -> 1`. Prometheus does not scrape this throwaway container, and one call is under the alert's 5-call floor anyway. [monitoring/first_run/](monitoring/first_run/README.md) has the alert firing in a longer outage.
+
+### What this run does not show
+
+- **A dialog turn** (step 6), feedback, and a review ticket that waits for a confirm: [API reference](#api-reference), and the `ticket` sample of [`make run`](#what-make-run-does).
+- **An attack refused at step 4**, with no model call: the `attack` sample of `make run`, and [Prompt-injection guardrails](#prompt-injection-guardrails).
+- **Both models down**, which gives a degraded answer or 503: [Model fallback](#model-fallback-and-honest-degradation).
+- **Many clients at once.** One request at a time never waits for the shared retriever (`search.lock_wait` is 0 here). Under 20 at once it does: [REPORT.md, failure 2](REPORT.md#2-twenty-clients-at-once-every-search-waits-for-one-retriever).
 
 ## Why AI: the evidence
 

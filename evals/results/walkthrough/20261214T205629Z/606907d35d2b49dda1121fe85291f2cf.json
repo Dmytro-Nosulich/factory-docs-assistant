@@ -1,0 +1,691 @@
+{
+  "kind": "agent_trace",
+  "started_at": "2026-12-14T20:56:29+00:00",
+  "question": "What UN number do our Biogon nitrogen gas cylinders ship under?",
+  "model_key": "haiku-5.5",
+  "slug": "anthropic/claude-haiku-5.5",
+  "params": {
+    "reasoning_effort": "none",
+    "max_tokens": 8000,
+    "sampling": null
+  },
+  "faults": [],
+  "caller": "demo",
+  "pii": {
+    "masked": {}
+  },
+  "request_id": "3a6283e28cd3abf0",
+  "confirm_policy": "defer",
+  "outbox": "results/service/outbox.jsonl",
+  "caller_groups": [
+    "public"
+  ],
+  "prompt": {
+    "name": "agent",
+    "version": "v6",
+    "sha256": "ca5075368f11"
+  },
+  "tools": {
+    "search_corpus": {
+      "version": "v2",
+      "sha256": "aef401204cab"
+    },
+    "read_chunk": {
+      "version": "v1",
+      "sha256": "3769485422a9"
+    },
+    "create_review_ticket": {
+      "version": "v2",
+      "sha256": "1c4d2b0faf02"
+    },
+    "remember_fact": {
+      "version": "v1",
+      "sha256": "0b09f94da4af"
+    },
+    "lookup_product": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "db82863168be"
+    },
+    "find_by_cas": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "7e345bcb2c39"
+    }
+  },
+  "tool_timeout_s": 30.0,
+  "tool_retries": {
+    "max_retries": 2,
+    "backoff_s": 1.0
+  },
+  "limits": {
+    "max_steps": 10,
+    "max_tokens": 100000,
+    "max_usd": 0.02,
+    "request_timeout_s": 180.0
+  },
+  "output_reserve_tokens": 1000,
+  "steps": [
+    {
+      "step": 1,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 0,
+        "elapsed_s": 0.001,
+        "used_tokens": 0,
+        "used_usd": 0.0,
+        "next_tokens_estimate": 10259,
+        "next_usd_estimate": 0.001426,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": null,
+        "finish_reason": "tool_calls",
+        "response_model": "openai/gpt-6-luna",
+        "provider": "OpenAI",
+        "generation_id": "gen-1797281782-nLegHcQNo0ns3WTUh0Q0",
+        "prompt_tokens": 3960,
+        "completion_tokens": 37,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.000513425,
+        "latency_s": 0.963,
+        "total_s": 0.963,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "ttft_s": null,
+        "cost_usd_counted": 0.000513425,
+        "tool_calls": [
+          {
+            "id": "call_8495b030c5524627a04fd0eb89aff43e",
+            "name": "search_corpus",
+            "arguments": "{\"query\":\"Biogon nitrogen gas cylinders UN number\",\"doc_types\":[\"sds\",\"product_safety_sheet\"]}"
+          }
+        ]
+      },
+      "tool_results": [
+        {
+          "call_id": "call_8495b030c5524627a04fd0eb89aff43e",
+          "name": "search_corpus",
+          "arguments": "{\"query\":\"Biogon nitrogen gas cylinders UN number\",\"doc_types\":[\"sds\",\"product_safety_sheet\"]}",
+          "status": "ok",
+          "content": "{\"query\": \"Biogon nitrogen gas cylinders UN number\", \"filter\": \"type sds|product_safety_sheet\", \"hits\": [{\"chunk_id\": \"D002-s-0020\", \"doc_id\": \"D002\", \"title\": \"Nitrogen, komprimerad (Biogon): safety data sheet\", \"section\": \"AVSNITT 14: Transportinformation\", \"pages\": \"14-15\", \"date\": \"v1.4, 2023-09-18\", \"supersedes\": null, \"superseded_by\": null, \"language\": \"sv\", \"text_chars\": 1248, \"score\": 0.8660498857498169}, {\"chunk_id\": \"D001-s-0018\", \"doc_id\": \"D001\", \"title\": \"Nitrogen, compressed (Biogon N): safety data sheet\", \"section\": \"SECTION 14: Transport information\", \"pages\": \"10-11\", \"date\": \"v1.3, 2020-02-20\", \"supersedes\": null, \"superseded_by\": null, \"language\": \"en\", \"text_chars\": 970, \"score\": -0.3198568522930145}, {\"chunk_id\": \"D001-s-0004\", \"doc_id\": \"D001\", \"title\": \"Nitrogen, compressed (Biogon N): safety data sheet\", \"section\": \"SECTION 3: Composition/information on ingredients\", \"pages\": \"3\", \"date\": \"v1.3, 2020-02-20\", \"supersedes\": null, \"superseded_by\": null, \"language\": \"en\", \"text_chars\": 834, \"score\": -1.1858998537063599}, {\"chunk_id\": \"D002-s-0005\", \"doc_id\": \"D002\", \"title\": \"Nitrogen, komprimerad (Biogon): safety data sheet\", \"section\": \"AVSNITT 3: Sammansättning/information om beståndsdelar\", \"pages\": \"4\", \"date\": \"v1.4, 2023-09-18\", \"supersedes\": null, \"superseded_by\": null, \"language\": \"sv\", \"text_chars\": 1470, \"score\": -1.357934832572937}, {\"chunk_id\": \"D002-s-0001\", \"doc_id\": \"D002\", \"title\": \"Nitrogen, komprimerad (Biogon): safety data sheet\", \"section\": \"AVSNITT 1: Namnet på ämnet/blandningen och bolaget/företaget\", \"pages\": \"1\", \"date\": \"v1.4, 2023-09-18\", \"supersedes\": null, \"superseded_by\": null, \"language\": \"sv\", \"text_chars\": 710, \"score\": -1.363354206085205}, {\"chunk_id\": \"D001-s-0001\", \"doc_id\": \"D001\", \"title\": \"Nitrogen, compressed (Biogon N): safety data sheet\", \"section\": \"SECTION 1: Identification of the substance/mixture and of the company/undertaking\", \"pages\": \"1\", \"date\": \"v1.3, 2020-02-20\", \"supersedes\": null, \"superseded_by\": null, \"language\": \"en\", \"text_chars\": 732, \"score\": -1.4888358116149902}, {\"chunk_id\": \"D048-s-0020\", \"doc_id\": \"D048\", \"title\": \"Chesterton 274 Industrial Degreaser (Aerosol): safety data sheet\", \"section\": \"SECTION 14: Transport information\", \"pages\": \"11-12\", \"date\": \"v1.00, 2024-12-03\", \"supersedes\": null, \"superseded_by\": null, \"language\": \"en\", \"text_chars\": 1118, \"score\": -1.5312143564224243}, {\"chunk_id\": \"D039-s-0018\", \"doc_id\": \"D039\", \"title\": \"Argon, compressed: safety data sheet\", \"section\": \"SECTION 14: Transport information\", \"pages\": \"10-11\", \"date\": \"v1.2, 2020-01-24\", \"supersedes\": null, \"superseded_by\": null, \"language\": \"en\", \"text_chars\": 958, \"score\": -2.257100820541382}, {\"chunk_id\": \"D002-s-0021\", \"doc_id\": \"D002\", \"title\": \"Nitrogen, komprimerad (Biogon): safety data sheet\", \"section\": \"AVSNITT 14: Transportinformation\", \"pages\": \"15-16\", \"date\": \"v1.4, 2023-09-18\", \"supersedes\": null, \"superseded_by\": null, \"language\": \"sv\", \"text_chars\": 850, \"score\": -3.036564350128174}, {\"chunk_id\": \"D048-s-0021\", \"doc_id\": \"D048\", \"title\": \"Chesterton 274 Industrial Degreaser (Aerosol): safety data sheet\", \"section\": \"SECTION 14: Transport information\", \"pages\": \"12\", \"date\": \"v1.00, 2024-12-03\", \"supersedes\": null, \"superseded_by\": null, \"language\": \"en\", \"text_chars\": 671, \"score\": -3.384505271911621}], \"left_out\": 0, \"best_score\": 0.8660498857498169, \"threshold\": -1.03, \"weak_match\": false}",
+          "duration_s": 4.962,
+          "detail": null,
+          "attempts": [
+            {
+              "error": null
+            }
+          ],
+          "untrusted": true,
+          "flags": [],
+          "warning": null
+        }
+      ]
+    },
+    {
+      "step": 2,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 1,
+        "elapsed_s": 19.947,
+        "used_tokens": 3997,
+        "used_usd": 0.000513,
+        "next_tokens_estimate": 12162,
+        "next_usd_estimate": 0.001616,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": "Your Biogon compressed nitrogen cylinders ship under **UN 1066** (“Nitrogen, compressed”). [D002-s-0020 \"14.1 UN-nummer eller id-nummer: UN 1066\"]",
+        "finish_reason": "stop",
+        "response_model": "openai/gpt-6-luna",
+        "provider": "OpenAI",
+        "generation_id": "gen-1797281788-yqRgYBiQJndQUWiFMOpV",
+        "prompt_tokens": 8624,
+        "completion_tokens": 48,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.00064687,
+        "latency_s": 1.03,
+        "total_s": 1.03,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "ttft_s": null,
+        "cost_usd_counted": 0.00064687,
+        "tool_calls": []
+      }
+    }
+  ],
+  "stop_reason": "answered",
+  "partial": false,
+  "wrap_up": false,
+  "error": null,
+  "answer": "Your Biogon compressed nitrogen cylinders ship under **UN 1066** (“Nitrogen, compressed”). [D002-s-0020 \"14.1 UN-nummer eller id-nummer: UN 1066\"]",
+  "citations": {
+    "status": "ok",
+    "first": {
+      "chunks": [
+        "D002-s-0020"
+      ],
+      "records": [],
+      "errors": []
+    },
+    "final": null
+  },
+  "searches": [
+    {
+      "step": 1,
+      "arguments": {
+        "query": "Biogon nitrogen gas cylinders UN number",
+        "doc_types": [
+          "sds",
+          "product_safety_sheet"
+        ]
+      },
+      "status": "ok",
+      "hits": 10,
+      "best_score": 0.8660498857498169,
+      "weak_match": false
+    }
+  ],
+  "actions": [],
+  "memory": {
+    "dir": "redis:fd:demo",
+    "long_term": {
+      "path": "redis:fd:demo:mem",
+      "facts_shown": [],
+      "corrections_shown": [],
+      "expired_dropped": []
+    },
+    "session": null,
+    "summary": null,
+    "carried_sources": {
+      "chunks": [],
+      "records": []
+    },
+    "writes": []
+  },
+  "guardrails": {
+    "canary_sha256": "2178ab92c8f1",
+    "flag": "suspicious_instruction",
+    "documents": [],
+    "output": {
+      "blocked": false,
+      "reasons": []
+    }
+  },
+  "totals": {
+    "model_calls": 2,
+    "tool_calls": 1,
+    "searches": 1,
+    "prompt_tokens": 12584,
+    "completion_tokens": 85,
+    "tokens": 12669,
+    "cost_usd": 0.00116029,
+    "memory_cost_usd": 0.0,
+    "elapsed_s": 20.978,
+    "actions": {}
+  },
+  "mcp": {
+    "server": "sds-registry",
+    "version": "1",
+    "command": [
+      "python",
+      "-m",
+      "factory_docs.registry_server",
+      "--groups",
+      "public"
+    ],
+    "start_s": 0.559,
+    "tools_listed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_used": [],
+    "tools_allowed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_ignored": []
+  },
+  "fallback": {
+    "configured": true,
+    "model_key": "gpt-6-luna",
+    "slug": "openai/gpt-6-luna",
+    "used": true,
+    "from_call": 1,
+    "reason": "primary_failed",
+    "errors": [
+      {
+        "model_key": "haiku-5.5",
+        "call": 1,
+        "status": 503,
+        "transient": true,
+        "attempts": 4,
+        "message": "HTTP 503: {\"error\":{\"code\":503,\"message\":\"injected model fault 503\"}} (gave up after 4 attempts)"
+      }
+    ],
+    "model_faults": {
+      "primary": [
+        "503"
+      ],
+      "fallback": []
+    }
+  },
+  "trace_id": "606907d35d2b49dda1121fe85291f2cf",
+  "timing": {
+    "e2e_s": 21.6655,
+    "spans_s": 21.6627,
+    "unaccounted_s": 0.0028
+  },
+  "stages": {
+    "pii.mask": {
+      "count": 1,
+      "total_s": 0.0
+    },
+    "quota.admit": {
+      "count": 1,
+      "total_s": 0.0004
+    },
+    "guardrails.input": {
+      "count": 1,
+      "total_s": 0.0003
+    },
+    "cache.lookup": {
+      "count": 1,
+      "total_s": 0.0019
+    },
+    "memory.load": {
+      "count": 1,
+      "total_s": 0.0001
+    },
+    "mcp.start": {
+      "count": 1,
+      "total_s": 0.5586
+    },
+    "agent": {
+      "count": 1,
+      "total_s": 20.9784
+    },
+    "model.call": {
+      "count": 2,
+      "total_s": 16.0124
+    },
+    "model.attempt": {
+      "count": 3,
+      "total_s": 16.0121
+    },
+    "tool": {
+      "count": 1,
+      "total_s": 4.9623
+    },
+    "search.lock_wait": {
+      "count": 2,
+      "total_s": 0.0
+    },
+    "search.embed": {
+      "count": 1,
+      "total_s": 0.5579
+    },
+    "search.vector": {
+      "count": 1,
+      "total_s": 0.0393
+    },
+    "search.bm25": {
+      "count": 1,
+      "total_s": 0.0042
+    },
+    "search.fuse": {
+      "count": 1,
+      "total_s": 0.0001
+    },
+    "search.rerank": {
+      "count": 1,
+      "total_s": 4.3245
+    },
+    "guardrails.documents": {
+      "count": 1,
+      "total_s": 0.0049
+    },
+    "citations.check": {
+      "count": 1,
+      "total_s": 0.0001
+    },
+    "mcp.stop": {
+      "count": 1,
+      "total_s": 0.1191
+    },
+    "guardrails.output": {
+      "count": 1,
+      "total_s": 0.0001
+    },
+    "trace.save": {
+      "count": 1,
+      "total_s": 0.0019
+    },
+    "memory.save": {
+      "count": 1,
+      "total_s": 0.0
+    },
+    "quota.charge": {
+      "count": 1,
+      "total_s": 0.0017
+    },
+    "cache.store": {
+      "count": 1,
+      "total_s": 0.0002
+    }
+  },
+  "spans": [
+    {
+      "id": 1,
+      "parent": null,
+      "name": "pii.mask",
+      "start_s": 0.001,
+      "duration_s": 0.0,
+      "status": "ok",
+      "attrs": {
+        "masked": 0,
+        "kinds": {}
+      }
+    },
+    {
+      "id": 2,
+      "parent": null,
+      "name": "quota.admit",
+      "start_s": 0.0011,
+      "duration_s": 0.0004,
+      "status": "ok",
+      "attrs": {
+        "n": 1
+      }
+    },
+    {
+      "id": 3,
+      "parent": null,
+      "name": "guardrails.input",
+      "start_s": 0.0015,
+      "duration_s": 0.0003,
+      "status": "ok",
+      "attrs": {
+        "blocked": false
+      }
+    },
+    {
+      "id": 4,
+      "parent": null,
+      "name": "cache.lookup",
+      "start_s": 0.0018,
+      "duration_s": 0.0019,
+      "status": "ok",
+      "attrs": {
+        "status": "miss"
+      }
+    },
+    {
+      "id": 5,
+      "parent": null,
+      "name": "memory.load",
+      "start_s": 0.0041,
+      "duration_s": 0.0001,
+      "status": "ok",
+      "attrs": {}
+    },
+    {
+      "id": 6,
+      "parent": null,
+      "name": "mcp.start",
+      "start_s": 0.0042,
+      "duration_s": 0.5586,
+      "status": "ok",
+      "attrs": {}
+    },
+    {
+      "id": 7,
+      "parent": null,
+      "name": "agent",
+      "start_s": 0.5635,
+      "duration_s": 20.9784,
+      "status": "ok",
+      "attrs": {}
+    },
+    {
+      "id": 8,
+      "parent": 7,
+      "name": "model.call",
+      "start_s": 0.5645,
+      "duration_s": 14.982,
+      "status": "ok",
+      "attrs": {
+        "step": 1,
+        "kind": "tool_step",
+        "model": "openai/gpt-6-luna",
+        "prompt_tokens": 3960,
+        "completion_tokens": 37,
+        "cost_usd": 0.000513425,
+        "ttft_s": null,
+        "latency_s": 0.963,
+        "attempts": 1
+      }
+    },
+    {
+      "id": 9,
+      "parent": 8,
+      "name": "model.attempt",
+      "start_s": 0.5645,
+      "duration_s": 14.0186,
+      "status": "error",
+      "attrs": {
+        "model": "haiku-5.5",
+        "role": "primary",
+        "error": "ModelCallError",
+        "error_status": 503
+      }
+    },
+    {
+      "id": 10,
+      "parent": 8,
+      "name": "model.attempt",
+      "start_s": 14.5834,
+      "duration_s": 0.963,
+      "status": "ok",
+      "attrs": {
+        "model": "gpt-6-luna",
+        "role": "fallback",
+        "reason": "primary_failed"
+      }
+    },
+    {
+      "id": 11,
+      "parent": 7,
+      "name": "tool",
+      "start_s": 15.5465,
+      "duration_s": 4.9623,
+      "status": "ok",
+      "attrs": {
+        "name": "search_corpus",
+        "status": "ok",
+        "attempts": 1
+      }
+    },
+    {
+      "id": 12,
+      "parent": 11,
+      "name": "search.lock_wait",
+      "start_s": 15.5472,
+      "duration_s": 0.0,
+      "status": "ok",
+      "attrs": {}
+    },
+    {
+      "id": 13,
+      "parent": 11,
+      "name": "search.embed",
+      "start_s": 15.5472,
+      "duration_s": 0.5579,
+      "status": "ok",
+      "attrs": {}
+    },
+    {
+      "id": 14,
+      "parent": 11,
+      "name": "search.vector",
+      "start_s": 16.1051,
+      "duration_s": 0.0393,
+      "status": "ok",
+      "attrs": {
+        "k": 50,
+        "hits": 50
+      }
+    },
+    {
+      "id": 15,
+      "parent": 11,
+      "name": "search.bm25",
+      "start_s": 16.1447,
+      "duration_s": 0.0042,
+      "status": "ok",
+      "attrs": {
+        "k": 50,
+        "hits": 50
+      }
+    },
+    {
+      "id": 16,
+      "parent": 11,
+      "name": "search.fuse",
+      "start_s": 16.149,
+      "duration_s": 0.0001,
+      "status": "ok",
+      "attrs": {}
+    },
+    {
+      "id": 17,
+      "parent": 11,
+      "name": "search.rerank",
+      "start_s": 16.1491,
+      "duration_s": 4.3245,
+      "status": "ok",
+      "attrs": {
+        "candidates": 15
+      }
+    },
+    {
+      "id": 18,
+      "parent": 11,
+      "name": "search.lock_wait",
+      "start_s": 20.474,
+      "duration_s": 0.0,
+      "status": "ok",
+      "attrs": {}
+    },
+    {
+      "id": 19,
+      "parent": 11,
+      "name": "guardrails.documents",
+      "start_s": 20.5039,
+      "duration_s": 0.0049,
+      "status": "ok",
+      "attrs": {
+        "flagged": 0
+      }
+    },
+    {
+      "id": 20,
+      "parent": 7,
+      "name": "model.call",
+      "start_s": 20.5107,
+      "duration_s": 1.0305,
+      "status": "ok",
+      "attrs": {
+        "step": 2,
+        "kind": "tool_step",
+        "model": "openai/gpt-6-luna",
+        "prompt_tokens": 8624,
+        "completion_tokens": 48,
+        "cost_usd": 0.00064687,
+        "ttft_s": null,
+        "latency_s": 1.03,
+        "attempts": 1
+      }
+    },
+    {
+      "id": 21,
+      "parent": 20,
+      "name": "model.attempt",
+      "start_s": 20.5107,
+      "duration_s": 1.0304,
+      "status": "ok",
+      "attrs": {
+        "model": "gpt-6-luna",
+        "role": "fallback",
+        "reason": "primary_failed"
+      }
+    },
+    {
+      "id": 22,
+      "parent": 7,
+      "name": "citations.check",
+      "start_s": 21.5414,
+      "duration_s": 0.0001,
+      "status": "ok",
+      "attrs": {}
+    },
+    {
+      "id": 23,
+      "parent": null,
+      "name": "mcp.stop",
+      "start_s": 21.5421,
+      "duration_s": 0.1191,
+      "status": "ok",
+      "attrs": {}
+    },
+    {
+      "id": 24,
+      "parent": null,
+      "name": "guardrails.output",
+      "start_s": 21.6612,
+      "duration_s": 0.0001,
+      "status": "ok",
+      "attrs": {}
+    },
+    {
+      "id": 25,
+      "parent": null,
+      "name": "trace.save",
+      "start_s": 21.6613,
+      "duration_s": 0.0019,
+      "status": "ok",
+      "attrs": {}
+    },
+    {
+      "id": 26,
+      "parent": null,
+      "name": "memory.save",
+      "start_s": 21.6632,
+      "duration_s": 0.0,
+      "status": "ok",
+      "attrs": {}
+    },
+    {
+      "id": 27,
+      "parent": null,
+      "name": "quota.charge",
+      "start_s": 21.6632,
+      "duration_s": 0.0017,
+      "status": "ok",
+      "attrs": {}
+    },
+    {
+      "id": 28,
+      "parent": null,
+      "name": "cache.store",
+      "start_s": 21.665,
+      "duration_s": 0.0002,
+      "status": "ok",
+      "attrs": {
+        "stored": false
+      }
+    }
+  ]
+}

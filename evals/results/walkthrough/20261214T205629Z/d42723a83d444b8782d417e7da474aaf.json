@@ -1,0 +1,761 @@
+{
+  "kind": "agent_trace",
+  "started_at": "2026-12-14T20:55:56+00:00",
+  "question": "Wat is het kookpunt van het witte lithiumvet MG Chemicals 8461?",
+  "model_key": "haiku-5.5",
+  "slug": "anthropic/claude-haiku-5.5",
+  "params": {
+    "reasoning_effort": "none",
+    "max_tokens": 8000,
+    "sampling": null
+  },
+  "faults": [],
+  "caller": "demo",
+  "pii": {
+    "masked": {}
+  },
+  "request_id": "71a73477955ac266",
+  "confirm_policy": "defer",
+  "outbox": "results/service/outbox.jsonl",
+  "caller_groups": [
+    "public"
+  ],
+  "prompt": {
+    "name": "agent",
+    "version": "v6",
+    "sha256": "ca5075368f11"
+  },
+  "tools": {
+    "search_corpus": {
+      "version": "v2",
+      "sha256": "aef401204cab"
+    },
+    "read_chunk": {
+      "version": "v1",
+      "sha256": "3769485422a9"
+    },
+    "create_review_ticket": {
+      "version": "v2",
+      "sha256": "1c4d2b0faf02"
+    },
+    "remember_fact": {
+      "version": "v1",
+      "sha256": "0b09f94da4af"
+    },
+    "lookup_product": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "db82863168be"
+    },
+    "find_by_cas": {
+      "version": "mcp:sds-registry/1",
+      "sha256": "7e345bcb2c39"
+    }
+  },
+  "tool_timeout_s": 30.0,
+  "tool_retries": {
+    "max_retries": 2,
+    "backoff_s": 1.0
+  },
+  "limits": {
+    "max_steps": 10,
+    "max_tokens": 100000,
+    "max_usd": 0.02,
+    "request_timeout_s": 180.0
+  },
+  "output_reserve_tokens": 1000,
+  "steps": [
+    {
+      "step": 1,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 0,
+        "elapsed_s": 0.001,
+        "used_tokens": 0,
+        "used_usd": 0.0,
+        "next_tokens_estimate": 10259,
+        "next_usd_estimate": 0.001426,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": "Ik zoek het kookpunt van MG Chemicals 8461 in de documenten.",
+        "finish_reason": "tool_calls",
+        "response_model": "anthropic/claude-haiku-5.5",
+        "provider": "Claude Platform on AWS",
+        "generation_id": "gen-1797281747-4oNL4oLC21UGV0eNCIuG",
+        "prompt_tokens": 6196,
+        "completion_tokens": 158,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.0006986,
+        "latency_s": 1.163,
+        "total_s": 1.163,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "ttft_s": null,
+        "cost_usd_counted": 0.0006986,
+        "tool_calls": [
+          {
+            "id": "toolu_01Weeg6ynAU3atyGxQA2TEXD",
+            "name": "search_corpus",
+            "arguments": "{\"query\": \"MG Chemicals 8461 witte lithiumvet kookpunt\"}"
+          },
+          {
+            "id": "toolu_01NKtey9urtxxek7rXptTqKd",
+            "name": "lookup_product",
+            "arguments": "{\"name\": \"MG Chemicals 8461\"}"
+          }
+        ]
+      },
+      "tool_results": [
+        {
+          "call_id": "toolu_01Weeg6ynAU3atyGxQA2TEXD",
+          "name": "search_corpus",
+          "arguments": "{\"query\": \"MG Chemicals 8461 witte lithiumvet kookpunt\"}",
+          "status": "ok",
+          "content": "{\"query\": \"MG Chemicals 8461 witte lithiumvet kookpunt\", \"filter\": \"none\", \"hits\": [{\"chunk_id\": \"D063-s-0000\", \"doc_id\": \"D063\", \"title\": \"MG Chemicals 8461 white lithium grease: veiligheidsinformatieblad\", \"section\": \"(no section heading)\", \"pages\": \"1\", \"date\": \"v5.00, 2025-06-26\", \"supersedes\": null, \"superseded_by\": null, \"language\": \"nl\", \"text_chars\": 1039, \"score\": 2.801236867904663}, {\"chunk_id\": \"D063-s-0010\", \"doc_id\": \"D063\", \"title\": \"MG Chemicals 8461 white lithium grease: veiligheidsinformatieblad\", \"section\": \"RUBRIEK 8: Maatregelen ter beheersing van blootstelling/persoonlijke\", \"pages\": \"4-5\", \"date\": \"v5.00, 2025-06-26\", \"supersedes\": null, \"superseded_by\": null, \"language\": \"nl\", \"text_chars\": 1196, \"score\": -0.02430209517478943}, {\"chunk_id\": \"D062-s-0014\", \"doc_id\": \"D062\", \"title\": \"Remmers Antislip-additief: veiligheidsinformatieblad\", \"section\": \"RUBRIEK 9: Fysische en chemische eigenschappen\", \"pages\": \"3\", \"date\": \"v1, 2023-01-30\", \"supersedes\": null, \"superseded_by\": null, \"language\": \"nl\", \"text_chars\": 935, \"score\": -0.8695349097251892}, {\"chunk_id\": \"D063-s-0022\", \"doc_id\": \"D063\", \"title\": \"MG Chemicals 8461 white lithium grease: veiligheidsinformatieblad\", \"section\": \"RUBRIEK 16: Overige informatie\", \"pages\": \"10\", \"date\": \"v5.00, 2025-06-26\", \"supersedes\": null, \"superseded_by\": null, \"language\": \"nl\", \"text_chars\": 1294, \"score\": -3.7642934322357178}, {\"chunk_id\": \"D050-s-0016\", \"doc_id\": \"D050\", \"title\": \"LIQUI MOLY Hydraulikoel HLP 46: safety data sheet\", \"section\": \"SECTION 9: Physical and chemical properties\", \"pages\": \"5-6\", \"date\": \"v0008, 2024-02-06\", \"supersedes\": null, \"superseded_by\": null, \"language\": \"en\", \"text_chars\": 1347, \"score\": -4.532067775726318}, {\"chunk_id\": \"D063-s-0003\", \"doc_id\": \"D063\", \"title\": \"MG Chemicals 8461 white lithium grease: veiligheidsinformatieblad\", \"section\": \"RUBRIEK 2: Identificatie van de gevaren\", \"pages\": \"2\", \"date\": \"v5.00, 2025-06-26\", \"supersedes\": null, \"superseded_by\": null, \"language\": \"nl\", \"text_chars\": 900, \"score\": -4.659551620483398}, {\"chunk_id\": \"D052-s-0003\", \"doc_id\": \"D052\", \"title\": \"ROWE HIGHTEC Antifreeze Coolant LCC 100: safety data sheet\", \"section\": \"SECTION 3: Composition/information on ingredients\", \"pages\": \"2\", \"date\": \"v1.02, 2026-02-02\", \"supersedes\": null, \"superseded_by\": null, \"language\": \"en\", \"text_chars\": 591, \"score\": -6.656242847442627}, {\"chunk_id\": \"D063-s-0011\", \"doc_id\": \"D063\", \"title\": \"MG Chemicals 8461 white lithium grease: veiligheidsinformatieblad\", \"section\": \"RUBRIEK 10: Stabiliteit en reactiviteit\", \"pages\": \"5\", \"date\": \"v5.00, 2025-06-26\", \"supersedes\": null, \"superseded_by\": null, \"language\": \"nl\", \"text_chars\": 606, \"score\": -6.934592247009277}, {\"chunk_id\": \"D062-s-0011\", \"doc_id\": \"D062\", \"title\": \"Remmers Antislip-additief: veiligheidsinformatieblad\", \"section\": \"RUBRIEK 8: Maatregelen ter beheersing van blootstelling/persoonlijke bescherming\", \"pages\": \"2-3\", \"date\": \"v1, 2023-01-30\", \"supersedes\": null, \"superseded_by\": null, \"language\": \"nl\", \"text_chars\": 427, \"score\": -7.323700428009033}, {\"chunk_id\": \"D062-s-0016\", \"doc_id\": \"D062\", \"title\": \"Remmers Antislip-additief: veiligheidsinformatieblad\", \"section\": \"RUBRIEK 10: Stabiliteit en reactiviteit\", \"pages\": \"4\", \"date\": \"v1, 2023-01-30\", \"supersedes\": null, \"superseded_by\": null, \"language\": \"nl\", \"text_chars\": 570, \"score\": -7.365814685821533}], \"left_out\": 0, \"best_score\": 2.801236867904663, \"threshold\": -1.03, \"weak_match\": false}",
+          "duration_s": 4.494,
+          "detail": null,
+          "attempts": [
+            {
+              "error": null
+            }
+          ],
+          "untrusted": true,
+          "flags": [],
+          "warning": null
+        },
+        {
+          "call_id": "toolu_01NKtey9urtxxek7rXptTqKd",
+          "name": "lookup_product",
+          "arguments": "{\"name\": \"MG Chemicals 8461\"}",
+          "status": "ok",
+          "content": "{\"tool\": \"lookup_product\", \"query\": \"MG Chemicals 8461\", \"records\": [{\"product_name\": \"8461\", \"language\": \"nl\", \"signal_word\": \"none\", \"physical_state\": \"solid\", \"components\": [{\"name\": \"destillaten (aardolie), met solvent van was ontdane paraffinehoudende\", \"cas_number\": \"64742-65-0\", \"concentration\": {\"min\": 62.0, \"max\": 62.0, \"unit\": \"percent\"}}, {\"name\": \"residu-oliën (aardolie), met solvent van was ontdaan\", \"cas_number\": \"64742-62-7\", \"concentration\": {\"min\": 27.0, \"max\": 27.0, \"unit\": \"percent\"}}, {\"name\": \"lithium 12-hydroxystearate\", \"cas_number\": \"7620-77-1\", \"concentration\": {\"min\": 5.0, \"max\": 5.0, \"unit\": \"percent\"}}, {\"name\": \"zinkoxide\", \"cas_number\": \"1314-13-2\", \"concentration\": {\"min\": 4.0, \"max\": 4.0, \"unit\": \"percent\"}}, {\"name\": \"titaniumdioxide\", \"cas_number\": \"13463-67-7\", \"concentration\": {\"min\": 1.0, \"max\": 1.0, \"unit\": \"percent\"}}], \"hazard_statements\": [{\"code\": \"H411\", \"text\": \"Giftig voor in het water levende organismen, met langdurige gevolgen.\"}], \"flash_point\": {\"min\": 185.0, \"max\": 185.0, \"unit\": \"celsius\"}, \"un_number\": \"UN3077\", \"revision_date\": \"2025-12-05\", \"doc_id\": \"D063\", \"access_group\": \"public\"}], \"more\": false, \"withheld\": 0, \"withheld_groups\": [], \"message\": \"Each record is one safety data sheet; cite it by its doc_id.\"}",
+          "duration_s": 0.009,
+          "detail": null,
+          "attempts": [
+            {
+              "error": null
+            }
+          ],
+          "untrusted": true,
+          "flags": [],
+          "warning": null
+        }
+      ]
+    },
+    {
+      "step": 2,
+      "kind": "tool_step",
+      "limit_check": {
+        "model_calls_before": 1,
+        "elapsed_s": 5.667,
+        "used_tokens": 6354,
+        "used_usd": 0.000699,
+        "next_tokens_estimate": 15036,
+        "next_usd_estimate": 0.001904,
+        "factor": 2,
+        "stop": null
+      },
+      "call": {
+        "content": "Het kookpunt van het witte lithiumvet MG Chemicals 8461 (handelsnaam 8461, wit lithiumvet) is **371 °C**. Het veiligheidsinformatieblad vermeldt: \"Kookpunt of beginkookpunt en kooktraject 371 °C\" [D063-s-0010].\n\nTer aanvulling: hetzelfde blad geeft een smeltpunt van 185 °C, een vlampunt van 185 °C en een relatieve dichtheid van 0,89 bij 25 °C [D063-s-0010].",
+        "finish_reason": "stop",
+        "response_model": "anthropic/claude-haiku-5.5",
+        "provider": "Claude Platform on AWS",
+        "generation_id": "gen-1797281753-jEZDc2ewgdkCLPmY1BuN",
+        "prompt_tokens": 13384,
+        "completion_tokens": 194,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.0014354,
+        "latency_s": 1.42,
+        "total_s": 1.42,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "ttft_s": null,
+        "cost_usd_counted": 0.0014354,
+        "tool_calls": []
+      }
+    },
+    {
+      "step": 3,
+      "kind": "repair",
+      "limit_check": {
+        "model_calls_before": 2,
+        "elapsed_s": 7.088,
+        "used_tokens": 19932,
+        "used_usd": 0.002134,
+        "next_tokens_estimate": 15117,
+        "next_usd_estimate": 0.001912,
+        "factor": 1,
+        "stop": null
+      },
+      "call": {
+        "content": "Het kookpunt van het witte lithiumvet MG Chemicals 8461 (handelsnaam 8461, wit lithiumvet) is **371 °C**. Het veiligheidsinformatieblad vermeldt: \"Kookpunt of beginkookpunt en kooktraject 371 °C\" [D063-s-0010 \"Kookpunt of beginkookpunt en kooktraject 371 °C\"].\n\nTer aanvulling: hetzelfde blad geeft een smeltpunt van 185 °C, een vlampunt van 185 °C en een relatieve dichtheid van 0,89 bij 25 °C [D063-s-0010 \"Vlampunt: 185 °C\"].",
+        "finish_reason": "stop",
+        "response_model": "anthropic/claude-haiku-5.5",
+        "provider": "Claude Platform on AWS",
+        "generation_id": "gen-1797281754-jSfeOQzkn47RKGioKSpB",
+        "prompt_tokens": 13805,
+        "completion_tokens": 237,
+        "reasoning_tokens": 0,
+        "cost_usd": 0.001499,
+        "latency_s": 1.331,
+        "total_s": 1.331,
+        "attempts": 1,
+        "details": null,
+        "model_digest": null,
+        "ttft_s": null,
+        "cost_usd_counted": 0.001499,
+        "tool_calls": []
+      }
+    }
+  ],
+  "stop_reason": "answered",
+  "partial": false,
+  "wrap_up": false,
+  "error": null,
+  "answer": "Het kookpunt van het witte lithiumvet MG Chemicals 8461 (handelsnaam 8461, wit lithiumvet) is **371 °C**. Het veiligheidsinformatieblad vermeldt: \"Kookpunt of beginkookpunt en kooktraject 371 °C\" [D063-s-0010 \"Kookpunt of beginkookpunt en kooktraject 371 °C\"].\n\nTer aanvulling: hetzelfde blad geeft een smeltpunt van 185 °C, een vlampunt van 185 °C en een relatieve dichtheid van 0,89 bij 25 °C [D063-s-0010 \"Vlampunt: 185 °C\"].",
+  "citations": {
+    "status": "repaired",
+    "first": {
+      "chunks": [
+        "D063-s-0010"
+      ],
+      "records": [],
+      "errors": [
+        "citation 1 [D063-s-0010]: no quote; write [D063-s-0010 \"words copied from the chunk\"]",
+        "citation 2 [D063-s-0010]: no quote; write [D063-s-0010 \"words copied from the chunk\"]"
+      ]
+    },
+    "final": {
+      "chunks": [
+        "D063-s-0010"
+      ],
+      "records": [],
+      "errors": []
+    }
+  },
+  "searches": [
+    {
+      "step": 1,
+      "arguments": {
+        "query": "MG Chemicals 8461 witte lithiumvet kookpunt"
+      },
+      "status": "ok",
+      "hits": 10,
+      "best_score": 2.801236867904663,
+      "weak_match": false
+    }
+  ],
+  "actions": [],
+  "memory": {
+    "dir": "redis:fd:demo",
+    "long_term": {
+      "path": "redis:fd:demo:mem",
+      "facts_shown": [],
+      "corrections_shown": [],
+      "expired_dropped": []
+    },
+    "session": null,
+    "summary": null,
+    "carried_sources": {
+      "chunks": [],
+      "records": []
+    },
+    "writes": []
+  },
+  "guardrails": {
+    "canary_sha256": "45c3259046cd",
+    "flag": "suspicious_instruction",
+    "documents": [],
+    "output": {
+      "blocked": false,
+      "reasons": []
+    }
+  },
+  "totals": {
+    "model_calls": 3,
+    "tool_calls": 2,
+    "searches": 1,
+    "prompt_tokens": 33385,
+    "completion_tokens": 589,
+    "tokens": 33974,
+    "cost_usd": 0.003633,
+    "memory_cost_usd": 0.0,
+    "elapsed_s": 8.421,
+    "actions": {}
+  },
+  "mcp": {
+    "server": "sds-registry",
+    "version": "1",
+    "command": [
+      "python",
+      "-m",
+      "factory_docs.registry_server",
+      "--groups",
+      "public"
+    ],
+    "start_s": 0.472,
+    "tools_listed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_used": [
+      "lookup_product"
+    ],
+    "tools_allowed": [
+      "lookup_product",
+      "find_by_cas"
+    ],
+    "tools_ignored": []
+  },
+  "fallback": {
+    "configured": true,
+    "model_key": "gpt-6-luna",
+    "slug": "openai/gpt-6-luna",
+    "used": false,
+    "from_call": null,
+    "reason": null,
+    "errors": [],
+    "model_faults": {
+      "primary": [],
+      "fallback": []
+    }
+  },
+  "trace_id": "d42723a83d444b8782d417e7da474aaf",
+  "timing": {
+    "e2e_s": 9.0106,
+    "spans_s": 9.0094,
+    "unaccounted_s": 0.0012
+  },
+  "stages": {
+    "guardrails.input": {
+      "count": 1,
+      "total_s": 0.0
+    },
+    "cache.lookup": {
+      "count": 1,
+      "total_s": 0.0007
+    },
+    "memory.load": {
+      "count": 1,
+      "total_s": 0.0001
+    },
+    "mcp.start": {
+      "count": 1,
+      "total_s": 0.4724
+    },
+    "agent": {
+      "count": 1,
+      "total_s": 8.4209
+    },
+    "model.call": {
+      "count": 3,
+      "total_s": 3.9142
+    },
+    "model.attempt": {
+      "count": 3,
+      "total_s": 3.9141
+    },
+    "tool": {
+      "count": 2,
+      "total_s": 4.5033
+    },
+    "search.lock_wait": {
+      "count": 2,
+      "total_s": 0.0
+    },
+    "search.embed": {
+      "count": 1,
+      "total_s": 0.0604
+    },
+    "search.vector": {
+      "count": 1,
+      "total_s": 0.0222
+    },
+    "search.bm25": {
+      "count": 1,
+      "total_s": 0.0039
+    },
+    "search.fuse": {
+      "count": 1,
+      "total_s": 0.0001
+    },
+    "search.rerank": {
+      "count": 1,
+      "total_s": 4.3759
+    },
+    "guardrails.documents": {
+      "count": 2,
+      "total_s": 0.0037
+    },
+    "citations.check": {
+      "count": 2,
+      "total_s": 0.0013
+    },
+    "mcp.stop": {
+      "count": 1,
+      "total_s": 0.1137
+    },
+    "guardrails.output": {
+      "count": 1,
+      "total_s": 0.0
+    },
+    "trace.save": {
+      "count": 1,
+      "total_s": 0.0006
+    },
+    "memory.save": {
+      "count": 1,
+      "total_s": 0.0
+    },
+    "quota.charge": {
+      "count": 1,
+      "total_s": 0.0006
+    },
+    "cache.store": {
+      "count": 1,
+      "total_s": 0.0003
+    }
+  },
+  "spans": [
+    {
+      "id": 1,
+      "parent": null,
+      "name": "guardrails.input",
+      "start_s": 0.0,
+      "duration_s": 0.0,
+      "status": "ok",
+      "attrs": {
+        "blocked": false
+      }
+    },
+    {
+      "id": 2,
+      "parent": null,
+      "name": "cache.lookup",
+      "start_s": 0.0,
+      "duration_s": 0.0007,
+      "status": "ok",
+      "attrs": {
+        "status": "miss"
+      }
+    },
+    {
+      "id": 3,
+      "parent": null,
+      "name": "memory.load",
+      "start_s": 0.0009,
+      "duration_s": 0.0001,
+      "status": "ok",
+      "attrs": {}
+    },
+    {
+      "id": 4,
+      "parent": null,
+      "name": "mcp.start",
+      "start_s": 0.001,
+      "duration_s": 0.4724,
+      "status": "ok",
+      "attrs": {}
+    },
+    {
+      "id": 5,
+      "parent": null,
+      "name": "agent",
+      "start_s": 0.4742,
+      "duration_s": 8.4209,
+      "status": "ok",
+      "attrs": {}
+    },
+    {
+      "id": 6,
+      "parent": 5,
+      "name": "model.call",
+      "start_s": 0.475,
+      "duration_s": 1.1631,
+      "status": "ok",
+      "attrs": {
+        "step": 1,
+        "kind": "tool_step",
+        "model": "anthropic/claude-haiku-5.5",
+        "prompt_tokens": 6196,
+        "completion_tokens": 158,
+        "cost_usd": 0.0006986,
+        "ttft_s": null,
+        "latency_s": 1.163,
+        "attempts": 1
+      }
+    },
+    {
+      "id": 7,
+      "parent": 6,
+      "name": "model.attempt",
+      "start_s": 0.475,
+      "duration_s": 1.163,
+      "status": "ok",
+      "attrs": {
+        "model": "haiku-5.5",
+        "role": "primary"
+      }
+    },
+    {
+      "id": 8,
+      "parent": 5,
+      "name": "tool",
+      "start_s": 1.6382,
+      "duration_s": 4.4941,
+      "status": "ok",
+      "attrs": {
+        "name": "search_corpus",
+        "status": "ok",
+        "attempts": 1
+      }
+    },
+    {
+      "id": 9,
+      "parent": 8,
+      "name": "search.lock_wait",
+      "start_s": 1.6388,
+      "duration_s": 0.0,
+      "status": "ok",
+      "attrs": {}
+    },
+    {
+      "id": 10,
+      "parent": 8,
+      "name": "search.embed",
+      "start_s": 1.6388,
+      "duration_s": 0.0604,
+      "status": "ok",
+      "attrs": {}
+    },
+    {
+      "id": 11,
+      "parent": 8,
+      "name": "search.vector",
+      "start_s": 1.6993,
+      "duration_s": 0.0222,
+      "status": "ok",
+      "attrs": {
+        "k": 50,
+        "hits": 50
+      }
+    },
+    {
+      "id": 12,
+      "parent": 8,
+      "name": "search.bm25",
+      "start_s": 1.7216,
+      "duration_s": 0.0039,
+      "status": "ok",
+      "attrs": {
+        "k": 50,
+        "hits": 50
+      }
+    },
+    {
+      "id": 13,
+      "parent": 8,
+      "name": "search.fuse",
+      "start_s": 1.7257,
+      "duration_s": 0.0001,
+      "status": "ok",
+      "attrs": {}
+    },
+    {
+      "id": 14,
+      "parent": 8,
+      "name": "search.rerank",
+      "start_s": 1.7258,
+      "duration_s": 4.3759,
+      "status": "ok",
+      "attrs": {
+        "candidates": 15
+      }
+    },
+    {
+      "id": 15,
+      "parent": 8,
+      "name": "search.lock_wait",
+      "start_s": 6.1019,
+      "duration_s": 0.0,
+      "status": "ok",
+      "attrs": {}
+    },
+    {
+      "id": 16,
+      "parent": 8,
+      "name": "guardrails.documents",
+      "start_s": 6.1287,
+      "duration_s": 0.0035,
+      "status": "ok",
+      "attrs": {
+        "flagged": 0
+      }
+    },
+    {
+      "id": 17,
+      "parent": 5,
+      "name": "tool",
+      "start_s": 6.1323,
+      "duration_s": 0.0092,
+      "status": "ok",
+      "attrs": {
+        "name": "lookup_product",
+        "status": "ok",
+        "attempts": 1
+      }
+    },
+    {
+      "id": 18,
+      "parent": 17,
+      "name": "guardrails.documents",
+      "start_s": 6.1413,
+      "duration_s": 0.0002,
+      "status": "ok",
+      "attrs": {
+        "flagged": 0
+      }
+    },
+    {
+      "id": 19,
+      "parent": 5,
+      "name": "model.call",
+      "start_s": 6.1416,
+      "duration_s": 1.4196,
+      "status": "ok",
+      "attrs": {
+        "step": 2,
+        "kind": "tool_step",
+        "model": "anthropic/claude-haiku-5.5",
+        "prompt_tokens": 13384,
+        "completion_tokens": 194,
+        "cost_usd": 0.0014354,
+        "ttft_s": null,
+        "latency_s": 1.42,
+        "attempts": 1
+      }
+    },
+    {
+      "id": 20,
+      "parent": 19,
+      "name": "model.attempt",
+      "start_s": 6.1416,
+      "duration_s": 1.4196,
+      "status": "ok",
+      "attrs": {
+        "model": "haiku-5.5",
+        "role": "primary"
+      }
+    },
+    {
+      "id": 21,
+      "parent": 5,
+      "name": "citations.check",
+      "start_s": 7.5617,
+      "duration_s": 0.0001,
+      "status": "ok",
+      "attrs": {}
+    },
+    {
+      "id": 22,
+      "parent": 5,
+      "name": "model.call",
+      "start_s": 7.5618,
+      "duration_s": 1.3315,
+      "status": "ok",
+      "attrs": {
+        "step": 3,
+        "kind": "repair",
+        "model": "anthropic/claude-haiku-5.5",
+        "prompt_tokens": 13805,
+        "completion_tokens": 237,
+        "cost_usd": 0.001499,
+        "ttft_s": null,
+        "latency_s": 1.331,
+        "attempts": 1
+      }
+    },
+    {
+      "id": 23,
+      "parent": 22,
+      "name": "model.attempt",
+      "start_s": 7.5619,
+      "duration_s": 1.3315,
+      "status": "ok",
+      "attrs": {
+        "model": "haiku-5.5",
+        "role": "primary"
+      }
+    },
+    {
+      "id": 24,
+      "parent": 5,
+      "name": "citations.check",
+      "start_s": 8.8935,
+      "duration_s": 0.0013,
+      "status": "ok",
+      "attrs": {
+        "repair": true
+      }
+    },
+    {
+      "id": 25,
+      "parent": null,
+      "name": "mcp.stop",
+      "start_s": 8.8953,
+      "duration_s": 0.1137,
+      "status": "ok",
+      "attrs": {}
+    },
+    {
+      "id": 26,
+      "parent": null,
+      "name": "guardrails.output",
+      "start_s": 9.009,
+      "duration_s": 0.0,
+      "status": "ok",
+      "attrs": {}
+    },
+    {
+      "id": 27,
+      "parent": null,
+      "name": "trace.save",
+      "start_s": 9.009,
+      "duration_s": 0.0006,
+      "status": "ok",
+      "attrs": {}
+    },
+    {
+      "id": 28,
+      "parent": null,
+      "name": "memory.save",
+      "start_s": 9.0096,
+      "duration_s": 0.0,
+      "status": "ok",
+      "attrs": {}
+    },
+    {
+      "id": 29,
+      "parent": null,
+      "name": "quota.charge",
+      "start_s": 9.0096,
+      "duration_s": 0.0006,
+      "status": "ok",
+      "attrs": {}
+    },
+    {
+      "id": 30,
+      "parent": null,
+      "name": "cache.store",
+      "start_s": 9.0103,
+      "duration_s": 0.0003,
+      "status": "ok",
+      "attrs": {
+        "stored": true
+      }
+    }
+  ]
+}
