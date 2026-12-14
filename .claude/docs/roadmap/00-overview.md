@@ -55,7 +55,12 @@ S5-05 (one request through every layer) done 2026-12-14:
   - a fallback from a throwaway API container with `MODEL_FAULTS=503`: gpt-6-luna, 21.67 s (user's choice: live).
 - README section "One request through every layer" (the first detail section); `tests/test_readme.py` checks it against the run. `make test` (2856) and `make lint` pass.
 
-Next: S5-06 (REPORT.md for the course project).
+S5-06 (REPORT.md for the course project) done 2026-12-14, reviewed by the user:
+- REPORT.md is framed as the course project's final report: what the product is and for whom, a map from the course page's items to report and README sections, the stage tags, and the Benefit result first in "Results at a glance".
+- User's choices: the S4-21 runs stay the final version, and the later commits are named (S4-26 changes only the failure path of the model client); the benefit misses are linked from the failure analysis.
+- `tests/test_stage4_report.py` covers every new number and link. `make test` (2860) and `make lint` pass.
+
+Next: S5-07 (demo script and backup).
 
 ## Stage 4 history (2026-12-13)
 Stage 4 is SUBMITTED (S4-25, 2026-12-13). Stages 1-3 scored 109 of 110 points. The assignment (Homework 4, "Hardened Production System + Demo", 40 points) was read in Chrome on 2026-12-10 and summarized in `course-materials/Stage4/homework-4-summary.md`. On the page the case deadline and the course project pitch are 10.12, and the course project (50 points + 1) is handed in by 17.12. The user said to plan the full stage and not around dates (2026-12-10).

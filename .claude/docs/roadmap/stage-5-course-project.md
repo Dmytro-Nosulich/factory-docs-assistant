@@ -136,7 +136,12 @@ Decisions 44-50 are in `docs/PROJECT.md`. The user chose 44, 47 (scope), 48 and 
   - Then the same request again as a cache hit, and a job and a fallback from the `make run` samples (`scripts/service_run.py`).
   - Real output from one live run, with its cost.
   - Done when: the section exists with the output of that run, and its links pass `tests/test_readme.py`.
-- [ ] **S5-06 REPORT.md for the course project** (Both).
+- [x] **S5-06 REPORT.md for the course project** (Both). DONE 2026-12-14, reviewed by the user.
+  - User's choices: the S4-21 runs stay the final version, with the later commits explained (no re-run); the benefit misses are linked from the failure analysis, not a failure 5.
+  - REPORT.md: title "Report: industrial documentation assistant (course project)", a product framing, "Where the course page's items are" (report sections and README sections), each stage's tag, a Benefit bullet first in "Results at a glance", "four sections are generated", and the benefit run's commit (685288c) in the setup.
+  - "Which code these runs measured" now names S4-22, S4-26, S5-02 and S5-05 (checked with `git diff-tree` per commit since 1bac432). S4-26 changes only the failure path of the model client.
+  - Limits: a Benefit bullet, and the benefit questions under "Who wrote the cases". README layout line: "the final report (course project)".
+  - `tests/test_stage4_report.py` (4 new, one extended): the framing and its links, the count of generated sections, the Benefit bullet against the generated table, the benefit run's commit and the commit list. 9 mutations each failed. `make benefit` leaves REPORT.md byte-identical. `make test` (2860) and `make lint` pass. No paid calls.
   - REPORT.md stays the final-version report (decision 45). It gets a course-project framing at the top, the "Benefit" block (S5-02), and a link to the earlier stage reports.
   - `tests/test_stage4_report.py` covers every new hand-written number.
   - Done when: `make test` passes and the user has reviewed the report.

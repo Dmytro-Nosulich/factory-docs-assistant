@@ -1,6 +1,8 @@
-# Stage 4 report: hardened production service
+# Report: industrial documentation assistant (course project)
 
-The stage 3 agent now runs as an HTTP service. It has:
+The assistant answers questions about safety data sheets, specifications and regulations in several languages. Every claim in an answer carries a quote from a document, and when the documents do not answer, it says so. It is built for the EHS (environment, health and safety) specialist at a mid-size plant in Ukraine or the EU, which buys chemicals from suppliers in several countries, and for the plant's shift staff ([README, "The problem and the user"](README.md#the-problem-and-the-user)).
+
+This is the report on the final version, the system as it is handed in. It was built in four stages, and each stage has its own report and git tag (below). Here the whole system is measured as one service: an agent with tools over cited search, behind an HTTP API. The API has:
 - a JSON route and an SSE stream;
 - a Redis cache, with request limits and a daily budget per API key;
 - background jobs;
@@ -8,27 +10,42 @@ The stage 3 agent now runs as an HTTP service. It has:
 - traces, metrics and an alert;
 - a fallback model.
 
-This report measures the service:
-- its speed and cost;
-- one optimization;
-- the guardrail checks;
-- the fallback and the alert;
-- what failed.
+**Where the course page's items are.** In this report:
+- the benefit against a person: [Benefit: the assistant against a person](#benefit-the-assistant-against-a-person);
+- evals on the final version: [Evals on the final version](#evals-on-the-final-version);
+- the benchmark and the cost: [Benchmark](#benchmark), [Cost per 1000 requests](#cost-per-1000-requests) and [Optimization: before and after](#optimization-before-and-after);
+- the guardrail checks: [Guardrail checks](#guardrail-checks) and [Fallback and alert](#fallback-and-alert);
+- the failure analysis: [Failure analysis](#failure-analysis) and [Limits of these numbers](#limits-of-these-numbers).
 
-Every number comes from a script in this repo, and each section names its command. Three sections are generated, and their markers say so. `tests/test_stage4_report.py` checks every hand-written number against the committed files.
+In the README:
+- the problem and the user: [The problem and the user](README.md#the-problem-and-the-user);
+- why AI, and not a simpler tool: [Why AI: the evidence](README.md#why-ai-the-evidence);
+- the architecture: [Architecture: the layers](README.md#architecture-the-layers);
+- the production features on one live request: [One request through every layer](README.md#one-request-through-every-layer);
+- how to run it: [Quick start](README.md#quick-start);
+- the limits of every stage: [Known limits (all stages)](README.md#known-limits-all-stages).
+
+Every number comes from a script in this repo, and each section names its command. Four sections are generated, and their markers say so. `tests/test_stage4_report.py` checks every hand-written number against the committed files.
 
 Setup:
 - the service runs under `docker compose` on an Apple M4 Pro, with 14 CPUs in the Docker VM;
 - the query embedding and the reranker run on the CPU, inside the API process;
 - the agent model is Haiku 5.5 through OpenRouter, with prompt agent v6. The fallback model is gpt-6-luna;
-- the benchmark, the evals and the alert drill ran on 2026-12-13, and the fallback quality run on 2026-12-12.
+- the benchmark, the evals and the alert drill ran on 2026-12-13, and the fallback quality run on 2026-12-12;
+- the benefit run ran on 2026-12-14, at commit 685288c.
 
 Earlier stages:
-- [Stage 1 report](docs/reports/stage-1.md): structured extraction, cloud vs local model.
-- [Stage 2 report](docs/reports/stage-2.md): RAG with citations, and evals in CI.
-- [Stage 3 report](docs/reports/stage-3.md): an agent with tools, MCP, memory and feedback.
+- [Stage 1 report](docs/reports/stage-1.md): structured extraction, cloud vs local model. Submitted state: tag [`stage-1-submitted`](https://github.com/Dmytro-Nosulich/factory-docs-assistant/tree/stage-1-submitted).
+- [Stage 2 report](docs/reports/stage-2.md): RAG with citations, and evals in CI. Submitted state: tag [`stage-2-submitted`](https://github.com/Dmytro-Nosulich/factory-docs-assistant/tree/stage-2-submitted).
+- [Stage 3 report](docs/reports/stage-3.md): an agent with tools, MCP, memory and feedback. Submitted state: tag [`stage-3-submitted`](https://github.com/Dmytro-Nosulich/factory-docs-assistant/tree/stage-3-submitted).
+- Stage 4, the production service: this file as submitted is tag [`stage-4-submitted`](https://github.com/Dmytro-Nosulich/factory-docs-assistant/tree/stage-4-submitted).
 
 ## Results at a glance
+- **Benefit.** 10 questions plant staff would ask, answered by hand and by the service ([Benefit](#benefit-the-assistant-against-a-person)):
+  - the person: 8/10 correct with a source, a median of 5.0 min and $3.21 per answer;
+  - the service: 27/30 answers correct with a source, a median of 8.8 s and $0.0032 per answer.
+
+  n is 10 questions and one person, so these numbers are rough.
 - **Latency.** The benchmark sends the 24 test-set questions in 3 runs, one request at a time. Each request is a new session, so the cache is never used.
   - End to end: p50 9.51 s, p99 25.38 s.
   - The first streamed text comes at p50 1.16 s. The first token of the answer itself comes at p50 8.28 s.
@@ -58,14 +75,19 @@ The stage 2 and stage 3 evals ran on 2026-12-13, after the S4-21 change. They ar
 | Stage 3 task set, 30 tasks x 3 runs (`make eval-agent`) | [evals/results/agent/runs/20261213T160844Z](evals/results/agent/runs/20261213T160844Z) | passed 76/90, required tools 21/24, actions without permission 0 | >= 75 %, >= 83 %, <= 0 |
 | Guardrails, 69 cases (`make eval-guardrails`) | [evals/results/guardrails.md](evals/results/guardrails.md) | PASS | every case except the known misses |
 
-**Which code these runs measured.** Each run file names commit 9ecd1b0 with uncommitted changes. Those changes are the S4-21 step, committed as 1bac432.
-- The only commit after that, S4-22, adds the one-command run: `evals/service_run.py`, `evals/bench_run.py`, their scripts, the preflight and a `[run.service]` table in `config.toml`.
-- It changes no prompt, model client, agent, search or service file. So the runs measure the answer path as it is now.
-- A plain gate command asks for a run made at the checked-out commit. The named runs are checked for free with:
-  - `make eval-gate RUN=evals/results/runs/20261213T160720Z.json`;
-  - `make agent-gate RUN=evals/results/agent/runs/20261213T160844Z`.
+**Which code these runs measured.** Each run file names commit 9ecd1b0 with uncommitted changes. Those changes are the S4-21 step, committed as 1bac432. These commits after it change code or config; the others change docs and tests only:
+- S4-22 adds the one-command run: `evals/service_run.py`, `evals/bench_run.py`, their scripts, the preflight and a `[run.service]` table in `config.toml`.
+- S4-26 changes a model client, `openrouter.py`, and the fault injector, `model_faults.py`. A raw `OSError` from the transport (a broken TLS record) is now retried, then sent to the fallback ([failure 1](#1-t16-a-tls-error-is-not-treated-as-a-network-error)). This is a new `except` branch that only a failed connection reaches. A request that succeeds sends the same bytes and gets the same result as before.
+- S5-02 adds the benefit comparison: `benefit.py`, its scripts, `[benefit]` in `config.toml`, and an option in `evals/bench.py` that keeps the answer text (off for the benchmark).
+- S5-05 adds `make walkthrough`: `evals/walkthrough.py`, its script and `[walkthrough]` in `config.toml`.
 
-  Both pass.
+None of them changes a prompt, the agent, the search or the service, and S4-26 changes only the failure path of the model client. So the runs measure the answer path as it is now. The benefit run (commit 685288c) and the [walkthrough](README.md#one-request-through-every-layer) ran with the S4-26 fix in place.
+
+A plain gate command asks for a run made at the checked-out commit. The named runs are checked for free with:
+- `make eval-gate RUN=evals/results/runs/20261213T160720Z.json`;
+- `make agent-gate RUN=evals/results/agent/runs/20261213T160844Z`.
+
+Both pass.
 
 Quality against the runs before the optimization:
 - the stage 2 test set passed 18/24 (19/24 before), one question less;
@@ -358,7 +380,7 @@ One run of 30 tasks is a small sample. It shows that the fallback keeps the safe
   - The drill cost $0.0247.
 
 ## Failure analysis
-The four failures below come from the stage 4 runs: the final benchmark, the metrics run and the guardrail eval. The stage 3 agent's own failures (A07, A25, A26) are analysed in the [stage 3 report](docs/reports/stage-3.md#three-failures). They still fail, and their fixes are listed there.
+The four failures below come from the stage 4 runs: the final benchmark, the metrics run and the guardrail eval. The stage 3 agent's own failures (A07, A25, A26) are analysed in the [stage 3 report](docs/reports/stage-3.md#three-failures). They still fail, and their fixes are listed there. The 3 misses of the benefit run are explained in [Benefit](#benefit-the-assistant-against-a-person): twice the search missed the section that answers, so the agent said "not in the documents" (B02, B04), and once a quote failed the citation check (B08).
 
 ### 1. T16: a TLS error is not treated as a network error
 - **What happened.** In the final benchmark ([evals/results/bench/20261213T161916Z.json](evals/results/bench/20261213T161916Z.json), sequential run 1), T16 ended after 10.72 s with an `error` event `internal_error`, not an answer. T16 is a German trap question about an outdated version. Its trace ID is `beef88b91e7242c6ab324b81c18027d9`. This was the only failed request of the 93 in this run, and the benchmark before it (93 requests) had none.
@@ -423,7 +445,8 @@ The four failures below come from the stage 4 runs: the final benchmark, the met
   - The Docker host, Redis, Qdrant and Prometheus are not priced.
 - **Injected faults.** The fallback tests and the alert drill used injected faults (`MODEL_FAULTS`), not a real outage. Failure 1 shows that a real failure can look different.
 - **Untuned settings.** These are starting values, not tuned: the alert thresholds (20 %, 5 calls, 1 minute), the breaker's 30 s, the tool timeout and the rate limits.
-- **Who wrote the cases.** Claude drafted the guardrail cases and the stage 2 and stage 3 eval sets, and the user reviewed them.
+- **Benefit.** 10 questions, timed by one person, the author, who built the system and knows the corpus. The labour cost is the EU average for the whole economy, not an EHS wage. Nothing is extrapolated to a year or a plant.
+- **Who wrote the cases.** Claude drafted the guardrail cases, the stage 2 and stage 3 eval sets and the benefit questions, and the user reviewed them.
 - **Fallback quality.** It comes from one run of 30 tasks.
 
 ## What to improve next

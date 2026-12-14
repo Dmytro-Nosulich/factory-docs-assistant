@@ -1689,7 +1689,7 @@ The secrets are `OPENROUTER_API_KEY` and the service's `API_KEYS` (`name:secret`
 - `data/`: corpus, manifest and pipeline outputs (above)
 - `docs/METRICS.md`: how every metric is computed; `docs/ISSUES.md`: known problems and limits
 - `docs/reports/stage-1.md`, `docs/reports/stage-2.md` and `docs/reports/stage-3.md`: the stage 1, 2 and 3 reports
-- `REPORT.md`: the stage 4 report; `REFLECTION.md`: working with the coding agent (stage 3)
+- `REPORT.md`: the final report (course project); `REFLECTION.md`: working with the coding agent (stage 3)
 - `.claude/CLAUDE.md` and `.claude/docs/`: the coding agent's instructions, the project decisions and the roadmap
 - `results/`: stage 1 run results (committed), stage 2 answer and judge logs, stage 3 agent traces, memory and the ticket outbox, and stage 4 service traces, feedback, outbox and `make run` output in `results/service/` and `results/run/` (not committed)
 - `Dockerfile` and `compose.yaml`: the service image and its eight containers; `monitoring/`: the Prometheus config, the alert rule and its tests, the Alertmanager config, and the first alert drill in `monitoring/first_run/`
