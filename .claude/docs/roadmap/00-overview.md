@@ -32,7 +32,12 @@ S5-01 (problem and user) done 2026-12-13:
 - The pain is grounded in the repo: the D067 (g)(8) quote, 35 SDS with a median of 11 pages (4-45) in 9 languages, and the D066/D067 version pair. A README test recomputes the numbers from the manifest.
 - `make test` (2809) and `make lint` pass.
 
-Next: S5-02 (manual baseline and benefit metric).
+S5-02 (manual baseline and benefit metric) done 2026-12-14:
+- 10 fresh questions (drafted by Claude, answers hidden until after the timing), answered by the user by hand and by the service (3 runs, $0.097), scored by one rule (user's choices).
+- The person 8/10 correct with a source at a median of 5.0 min and $3.21 per answer (Eurostat EU labour cost); the service 27/30 at 8.8 s and $0.0032. In REPORT.md ("Benefit") and the README problem section, with tests on every quoted number.
+- `make test` (2837) and `make lint` pass.
+
+Next: S5-03 (why AI, not a simpler tool).
 
 ## Stage 4 history (2026-12-13)
 Stage 4 is SUBMITTED (S4-25, 2026-12-13). Stages 1-3 scored 109 of 110 points. The assignment (Homework 4, "Hardened Production System + Demo", 40 points) was read in Chrome on 2026-12-10 and summarized in `course-materials/Stage4/homework-4-summary.md`. On the page the case deadline and the course project pitch are 10.12, and the course project (50 points + 1) is handed in by 17.12. The user said to plan the full stage and not around dates (2026-12-10).

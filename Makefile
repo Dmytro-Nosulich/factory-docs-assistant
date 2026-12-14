@@ -1,4 +1,4 @@
-.PHONY: run up load-index serve worker redis bench optimization-report trace-spans test-alerts alert-receiver api-key eval-guardrails api-task run-agent run-rag model-info tool-smoke tool agent memory feedback registry mcp-server mcp-call samples cost eval judge eval-gate answer-errors report-summary calibration-answers calibrate-judge run-extraction repair texts parse clean-corpus ingest compare-embeddings compare-rerankers index search ask retrieval-gold-check dev-questions-check test-set-check agent-tasks-check eval-agent agent-gate agent-errors agent-samples eval-retrieval eval-refusal section-labels golden-check extract-one metrics comparison errors test lint format
+.PHONY: run up load-index serve worker redis bench optimization-report trace-spans test-alerts alert-receiver api-key eval-guardrails api-task run-agent run-rag model-info tool-smoke tool agent memory feedback registry mcp-server mcp-call samples cost eval judge eval-gate answer-errors report-summary calibration-answers calibrate-judge run-extraction repair texts parse clean-corpus ingest compare-embeddings compare-rerankers index search ask retrieval-gold-check dev-questions-check test-set-check agent-tasks-check benefit-check benefit-sheet benefit-run benefit eval-agent agent-gate agent-errors agent-samples eval-retrieval eval-refusal section-labels golden-check extract-one metrics comparison errors test lint format
 
 # Stage 4 one-command run (S4-22): checks .env (the OpenRouter key and the `demo` key of
 # API_KEYS, [run.service] key) and that Docker answers, runs the guardrail eval (free), starts the
@@ -298,6 +298,26 @@ retrieval-gold-check:
 # quote in its document, on its page, and in a chunk of every collection (S2-14)
 dev-questions-check:
 	uv run python scripts/check_dev_questions.py
+
+# Benefit questions (S5-02): labels grounded in the corpus, held out from the other eval sets;
+# prints no labels. Free, no model call.
+benefit-check:
+	uv run python scripts/check_benefit_set.py
+
+# The timing sheet for the manual baseline (S5-02): questions and rules only, no answers. Free.
+benefit-sheet:
+	uv run python scripts/benefit_sheet.py
+
+# The service side of the benefit comparison (S5-02): the 10 benefit questions, [benefit] runs
+# times one at a time, to the running service (`docker compose up`); paid (about $0.003 each).
+# Writes evals/results/benefit/<run>.json and the REPORT.md "Benefit" section.
+benefit-run:
+	PYTHONPATH=. uv run python scripts/benefit.py --run $(if $(API_URL),--url $(API_URL)) $(if $(RUNS),--runs $(RUNS)) $(if $(KEY),--key $(KEY))
+
+# Score the person (evals/manual_baseline.toml) and the newest benefit run (or RUN=<file>) with
+# the same rules, and rewrite the REPORT.md "Benefit" section (S5-02). Free, no request.
+benefit:
+	PYTHONPATH=. uv run python scripts/benefit.py $(if $(RUN),--run-file $(RUN))
 
 # Check evals/test_set.toml: fields match each category, no dev or gold question repeated, at
 # least 20 questions in all four categories, every label grounded in the corpus (S2-16)

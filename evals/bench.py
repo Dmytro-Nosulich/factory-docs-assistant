@@ -215,10 +215,12 @@ async def stream_one(
     session_id: str,
     timeout_s: float,
     clock: Callable[[], float] = time.perf_counter,
+    keep_text: bool = False,
 ) -> dict:
     """Send one question to the stream route and time it on the client. Never raises for the
     service's or the network's failures: they are recorded as the request's status (done,
-    error, http_error, timeout or transport)."""
+    error, http_error, timeout or transport). keep_text: also keep the answer text, for scoring
+    (S5-02); the benchmark keeps none."""
     record: dict = {
         "phase": phase,
         "run": run,
@@ -278,6 +280,8 @@ async def stream_one(
             data = terminal[1]
             record["answer"] = {f: data.get(f) for f in ANSWER_FIELDS}
             record["answer"]["blocked"] = (data.get("guardrails") or {}).get("blocked")
+            if keep_text:
+                record["answer"]["text"] = data.get("answer")
             record["trace_id"] = data.get("trace_id") or record["trace_id"]
         else:
             record["status"] = "error"

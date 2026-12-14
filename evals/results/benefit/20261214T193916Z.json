@@ -1,0 +1,1004 @@
+{
+ "kind": "benefit_run",
+ "created_at": "2026-12-14T19:39:16+00:00",
+ "complete": true,
+ "git": {
+  "commit": "685288c4866d4047a478943bc520f01d6e6caf57"
+ },
+ "questions": "evals/benefit_set.toml",
+ "settings": {
+  "target": "docker compose",
+  "url": "http://127.0.0.1:8000",
+  "key": "demo",
+  "queries": [
+   "B01",
+   "B02",
+   "B03",
+   "B04",
+   "B05",
+   "B06",
+   "B07",
+   "B08",
+   "B09",
+   "B10"
+  ],
+  "runs": 3,
+  "concurrency": 0,
+  "request_timeout_s": 600.0,
+  "tool_timeout_s": 30.0,
+  "cold_checked": false,
+  "model_calls_before": 0.0,
+  "agent": {
+   "model": "haiku-5.5",
+   "prompt": "agent",
+   "prompt_version": "v6",
+   "max_steps": 10,
+   "max_usd": 0.02,
+   "request_timeout_s": 180.0
+  },
+  "fallback_model": "gpt-6-luna",
+  "search": {
+   "embedding": "embeddinggemma",
+   "reranker": "bge-m3-int8",
+   "rerank_candidates": 15
+  },
+  "environment": {
+   "docker_ncpu": 14,
+   "client_platform": "macOS-26.7.3-arm64-arm-64bit",
+   "client_cpus": 14
+  }
+ },
+ "prices": {
+  "checked": "2026-12-14",
+  "models": {
+   "haiku-5.5": {
+    "slug": "anthropic/claude-haiku-5.5",
+    "listed_in": 0.1,
+    "listed_out": 0.5,
+    "config_in": 0.1,
+    "config_out": 0.5,
+    "config_checked": "2026-10-21"
+   },
+   "gpt-6-luna": {
+    "slug": "openai/gpt-6-luna",
+    "listed_in": 0.1,
+    "listed_out": 0.5,
+    "config_in": 0.1,
+    "config_out": 0.5,
+    "config_checked": "2026-12-12"
+   }
+  }
+ },
+ "requests": [
+  {
+   "phase": "sequential",
+   "run": 1,
+   "query_id": "B01",
+   "language": "en",
+   "category": "answerable",
+   "session_id": "bench-20261214T193916Z-s1-B01",
+   "status": "done",
+   "http_status": 200,
+   "error_code": null,
+   "trace_id": "2a49082121b14121ab697c43f770fab9",
+   "x_cache": "bypass",
+   "client": {
+    "e2e_s": 8.9261,
+    "first_event_s": 0.463,
+    "ttft_s": 1.6004
+   },
+   "answer": {
+    "stop_reason": "answered",
+    "partial": false,
+    "citations": "ok",
+    "fallback": false,
+    "degraded": false,
+    "model_calls": 2,
+    "tokens": 20445,
+    "cost_usd": 0.0021881,
+    "elapsed_s": 8.352,
+    "blocked": false,
+    "text": "The Biogon nitrogen cylinders ship under **UN 1066**, with the proper shipping name NITROGEN, COMPRESSED (ADR/RID class 2, label 2.2). This is stated in the English SDS, version 1.3 dated 2020-02-20 [D001-s-0018 \"UN Number: UN 1066\"], and in the Swedish SDS, version 1.4 dated 2023-09-18 [D002-s-0020 \"UN-nummer eller id-nummer: UN 1066\"].\n\nBoth versions give the same UN number. The 2023 Swedish version is the more recent one, and neither document is marked as superseded."
+   }
+  },
+  {
+   "phase": "sequential",
+   "run": 1,
+   "query_id": "B02",
+   "language": "uk",
+   "category": "answerable",
+   "session_id": "bench-20261214T193916Z-s1-B02",
+   "status": "done",
+   "http_status": 200,
+   "error_code": null,
+   "trace_id": "538224c7f3c4493d84632b46be58661b",
+   "x_cache": "bypass",
+   "client": {
+    "e2e_s": 7.679,
+    "first_event_s": 0.4365,
+    "ttft_s": 1.0894
+   },
+   "answer": {
+    "stop_reason": "answered",
+    "partial": false,
+    "citations": "none",
+    "fallback": false,
+    "degraded": false,
+    "model_calls": 2,
+    "tokens": 19612,
+    "cost_usd": 0.00211,
+    "elapsed_s": 7.132,
+    "blocked": false,
+    "text": "У наданих документах немає значення pH для засобу LIQUI MOLY Motorbike Visierreiniger. Паспорт безпеки D008 (версія від 2020-01-21) у розділі 9, фізичні та хімічні властивості, містить pH, але в отриманих фрагментах цього розділу для цього продукту немає. Розділ 9 з паспорта D008 я не отримав, тому не можу сказати, чи вказано там pH.\n\nЩоб уточнити, можна здійснити пошук у розділі 9 паспорта D008 безпосередньо. Також можу перевірити, чи є pH в інших версіях паспорта."
+   }
+  },
+  {
+   "phase": "sequential",
+   "run": 1,
+   "query_id": "B03",
+   "language": "uk",
+   "category": "answerable",
+   "session_id": "bench-20261214T193916Z-s1-B03",
+   "status": "done",
+   "http_status": 200,
+   "error_code": null,
+   "trace_id": "e7ed78ee16394fb49c453d44303665d4",
+   "x_cache": "bypass",
+   "client": {
+    "e2e_s": 8.8201,
+    "first_event_s": 0.4362,
+    "ttft_s": 1.185
+   },
+   "answer": {
+    "stop_reason": "answered",
+    "partial": false,
+    "citations": "repaired",
+    "fallback": false,
+    "degraded": false,
+    "model_calls": 3,
+    "tokens": 33330,
+    "cost_usd": 0.0035242,
+    "elapsed_s": 8.282,
+    "blocked": false,
+    "text": "Для засобу RAK-Basic (захисний препарат 1000 мл, документ D010) паспорт безпеки вказує рекомендовану температуру зберігання **0 – 25 °C** [D010-s-0007 \"Рекомендована температу- : 0 - 25 °C\"]. Також там зазначено, що засіб слід зберігати у належним чином помаркованих контейнерах, а термін зберігання становить 30 місяців [D010-s-0007 \"Зберігати у належним чином помаркованих контейнерах\"]."
+   }
+  },
+  {
+   "phase": "sequential",
+   "run": 1,
+   "query_id": "B04",
+   "language": "uk",
+   "category": "answerable",
+   "session_id": "bench-20261214T193916Z-s1-B04",
+   "status": "done",
+   "http_status": 200,
+   "error_code": null,
+   "trace_id": "00ceaceda2c64abcbb81336239738e81",
+   "x_cache": "bypass",
+   "client": {
+    "e2e_s": 15.8772,
+    "first_event_s": 0.4392,
+    "ttft_s": 1.0681
+   },
+   "answer": {
+    "stop_reason": "answered",
+    "partial": false,
+    "citations": "ok",
+    "fallback": false,
+    "degraded": false,
+    "model_calls": 3,
+    "tokens": 50613,
+    "cost_usd": 0.0053421,
+    "elapsed_s": 15.304,
+    "blocked": false,
+    "text": "Для OTTOSEAL S 100 у паспорті безпеки є такі вказівки щодо рукавичок:\n\n- **Матеріал:** гума нітрильна (NBR). [D061-s-0010 \"Materiale raccomandato per i guanti: Gomma nitrilica\"]\n- **Товщина:** більше 0,4 мм. [D061-s-0010 \"Spessore del materiale consigliato: > 0,4 mm\"]\n- **Час проникнення:** 10–30 хвилин. [D061-s-0010 \"Tempo di permeazione: 10 - 30 min\"]\n\nЗверніть увагу: згідно з цим документом, час проникнення лише 10–30 хвилин, тож рукавички слід міняти частіше. Також паспорт зазначає, що точний час проникнення потрібно уточнити у виробника рукавичок і дотримуватися його. Цей паспорт (версія 9, від 05.05.2025) є чинним, на відміну від попередньої версії.\n\nДжерело: паспорт безпеки OTTOSEAL S 100 (D061), розділ 8.2 (італійською мовою)."
+   }
+  },
+  {
+   "phase": "sequential",
+   "run": 1,
+   "query_id": "B05",
+   "language": "en",
+   "category": "answerable",
+   "session_id": "bench-20261214T193916Z-s1-B05",
+   "status": "done",
+   "http_status": 200,
+   "error_code": null,
+   "trace_id": "16241e6f595b4a90b3d47014fdf96364",
+   "x_cache": "bypass",
+   "client": {
+    "e2e_s": 7.242,
+    "first_event_s": 0.4459,
+    "ttft_s": 1.1485
+   },
+   "answer": {
+    "stop_reason": "answered",
+    "partial": false,
+    "citations": "ok",
+    "fallback": false,
+    "degraded": false,
+    "model_calls": 2,
+    "tokens": 19620,
+    "cost_usd": 0.0021008,
+    "elapsed_s": 6.675,
+    "blocked": false,
+    "text": "The Remmers Antislip-additief safety data sheet (D062, version 1, dated 2023-01-30) gives the self-ignition temperature as above 350 °C. The relevant line in section 9 reads \"Zelfontbrandingstemperatuur: >350 °C\" [D062-s-0014 \"Zelfontbrandingstemperatuur: >350 °C\"].\n\nThe sheet is in Dutch and is the only version I found for this product. The registry record lists the product simply as \"Antislip-additief\" (article number 0000776583), and I matched it to the Remmers name on that basis."
+   }
+  },
+  {
+   "phase": "sequential",
+   "run": 1,
+   "query_id": "B06",
+   "language": "en",
+   "category": "answerable",
+   "session_id": "bench-20261214T193916Z-s1-B06",
+   "status": "done",
+   "http_status": 200,
+   "error_code": null,
+   "trace_id": "ef1ab9784c954595b91dfbe865824d99",
+   "x_cache": "bypass",
+   "client": {
+    "e2e_s": 7.4845,
+    "first_event_s": 0.4514,
+    "ttft_s": 1.1552
+   },
+   "answer": {
+    "stop_reason": "answered",
+    "partial": false,
+    "citations": "ok",
+    "fallback": false,
+    "degraded": false,
+    "model_calls": 2,
+    "tokens": 18462,
+    "cost_usd": 0.0020994,
+    "elapsed_s": 6.901,
+    "blocked": false,
+    "text": "The 3M 560 safety data sheet (French, version 8.01, dated 26/02/2026) gives the spill decontamination solution in section 6.3. It is a 3M product, so I'm citing the document directly.\n\n**Decontamination solution for an isocyanate spill:** pour a decontaminant solution for isocyanates made of 90% water, 8% concentrated ammonia and 2% detergent over the spill, and let it react for 10 minutes. Alternatively, pour water and let it react for more than 30 minutes. [D059-s-0013 \"Verser une solution décontaminante pour les isocyanates (90% eau, 8% ammoniaque concentré et 2% de détergent)et laisser réagir pendant 10 minutes\"]\n\n**Then:**\n- Cover the spill with absorbent material and collect the spilled material.\n- Put it in a container approved for transport. Do not seal the container for 48 hours, to avoid a pressure build-up. [D059-s-0013 \"ne pas sceller le récipient pendant 48 heures\"]\n- Clean up the residues, and dispose of the collected product according to local, regional, national and international regulations. [D059-s-0013 \"Éliminer le produit collecté dès que possible\"]\n\nSection 6.2 also says to avoid release to the environment. [D059-s-0013 \"Eviter le rejet dans l'environnement\"]\n\nNote that the SDS is in French. The product registry has no record for this product, so I could not cross-check it there."
+   }
+  },
+  {
+   "phase": "sequential",
+   "run": 1,
+   "query_id": "B07",
+   "language": "uk",
+   "category": "answerable",
+   "session_id": "bench-20261214T193916Z-s1-B07",
+   "status": "done",
+   "http_status": 200,
+   "error_code": null,
+   "trace_id": "6cd0e1eaa908401a87ce25345eace066",
+   "x_cache": "bypass",
+   "client": {
+    "e2e_s": 9.0791,
+    "first_event_s": 0.4435,
+    "ttft_s": 1.083
+   },
+   "answer": {
+    "stop_reason": "answered",
+    "partial": false,
+    "citations": "ok",
+    "fallback": false,
+    "degraded": false,
+    "model_calls": 2,
+    "tokens": 20408,
+    "cost_usd": 0.0023616,
+    "elapsed_s": 8.509,
+    "blocked": false,
+    "text": "Для ацетону Borvida (паспорт безпеки D003, версія 18.0 від 2024-08-07) документ рекомендує таке:\n\n**Тип рукавичок:** бутилкаучук (butyl rubber). Товщина 0,5 мм. [D003-s-0015 \"Materiał | : kauczuk butylowy\"]\n\n**Час захисту:** більше 240 хвилин (> 240 min). [D003-s-0015 \"Czas wytrzymałości | : > 240 min\"]\n\n**Інші вимоги з того ж розділу:**\n- Окуляри з бічним захистом за EN 166. [D003-s-0015 \"Ochrona oczu : okulary ochronne z bocznymi osłonami zgodne z EN 166\"]\n- Рукавички мають відповідати Регламенту (ЄС) 2016/425 та EN 374. [D003-s-0015 \"Wybrane rękawice ochronne muszą spełniać specyfikację rozporządzenia wspólnotowego (UE) 2016/425 i normy pochodnej EN 374\"]\n- Слід дотримуватися інструкцій виробника рукавичок щодо проникності та часу прориву. [D003-s-0015 \"Prosimy przestrzegać instrukcji dotyczących przepuszczalności i czasu przebicia\"]\n- Одяг, стійкий до розчинників. [D003-s-0015 \"Używać odzieży ochronnej odpornej na rozpuszczalniki\"]\n\n**Важливо:** документ дає час > 240 хв, але не уточнює, чи це час прориву, чи час носіння. Для вибору рукавичок беріть до уваги інструкції конкретного виробника, оскільки фактичний час залежить від його продукту. Також у документі немає даних про захист органів дихання для цього випадку, окрім загальної вентиляції та обладнання у вибухозахищеному виконанні."
+   }
+  },
+  {
+   "phase": "sequential",
+   "run": 1,
+   "query_id": "B08",
+   "language": "en",
+   "category": "answerable",
+   "session_id": "bench-20261214T193916Z-s1-B08",
+   "status": "done",
+   "http_status": 200,
+   "error_code": null,
+   "trace_id": "c7a3eab17d06447ea1596f1859bd18aa",
+   "x_cache": "bypass",
+   "client": {
+    "e2e_s": 15.6484,
+    "first_event_s": 0.4675,
+    "ttft_s": 1.4013
+   },
+   "answer": {
+    "stop_reason": "answered",
+    "partial": false,
+    "citations": "failed",
+    "fallback": false,
+    "degraded": false,
+    "model_calls": 3,
+    "tokens": 54015,
+    "cost_usd": 0.0056767,
+    "elapsed_s": 15.063,
+    "blocked": false,
+    "text": "According to the Linde product specification for liquid oxygen (MS-27226, version v05, dated 2024-01-03), the \"Ozon\" grade with material number 6340901 has a minimum purity of **O2 ≥ 99.5 % (mol/mol)** [D043-s-0000 \"Materialnummer | 6340901\"] [D043-s-0000 \"O2 \\\"Ozon\\\"\"].\n\nThe same table gives the impurity limits as N2 + hydrocarbons < 25 ppm and H2O < 2 ppm, with Ar ≤ 5000 ppm [D043-s-0000 \"N2 + KW < 25\"].\n\nThe specification also lists \"O2 'P'\" (material number 6300901) with O2 ≥ 98 %, and says other purities are available on request [D043-s-0000 \"andere Reinheiten\"].\n\nUnverified citations (the check in code failed): citation 2 [D043-s-0000]: the quote is not in chunk D043-s-0000: 'O2 \\\\\"Ozon\\\\\"'."
+   }
+  },
+  {
+   "phase": "sequential",
+   "run": 1,
+   "query_id": "B09",
+   "language": "en",
+   "category": "answerable",
+   "session_id": "bench-20261214T193916Z-s1-B09",
+   "status": "done",
+   "http_status": 200,
+   "error_code": null,
+   "trace_id": "7b7540b7165e42b9b39871a1599036c7",
+   "x_cache": "bypass",
+   "client": {
+    "e2e_s": 7.9593,
+    "first_event_s": 0.5266,
+    "ttft_s": 1.2473
+   },
+   "answer": {
+    "stop_reason": "answered",
+    "partial": false,
+    "citations": "ok",
+    "fallback": false,
+    "degraded": false,
+    "model_calls": 2,
+    "tokens": 18722,
+    "cost_usd": 0.0020086,
+    "elapsed_s": 7.315,
+    "blocked": false,
+    "text": "The storage temperature for Bohle Cutting Fluid Silberschnitt W41 is 5 to 40 °C. The US safety data sheet (version 1.07, dated 2026-09-08) states \"Recommended storage temperature: 5 - 40°C\" [D057-s-0008 \"Recommended storage temperature: 5 - 40°C\"]. The same section also says to keep the container tightly closed in a cool, well-ventilated place, and to protect it from direct sunlight [D057-s-0008 \"Protect from direct sunlight.\"]."
+   }
+  },
+  {
+   "phase": "sequential",
+   "run": 1,
+   "query_id": "B10",
+   "language": "en",
+   "category": "answerable",
+   "session_id": "bench-20261214T193916Z-s1-B10",
+   "status": "done",
+   "http_status": 200,
+   "error_code": null,
+   "trace_id": "1212a1d96a4f4aaaa8a31ef8ae8cfe7a",
+   "x_cache": "bypass",
+   "client": {
+    "e2e_s": 11.4401,
+    "first_event_s": 0.455,
+    "ttft_s": 1.3708
+   },
+   "answer": {
+    "stop_reason": "answered",
+    "partial": false,
+    "citations": "ok",
+    "fallback": false,
+    "degraded": false,
+    "model_calls": 2,
+    "tokens": 23031,
+    "cost_usd": 0.0024935,
+    "elapsed_s": 10.861,
+    "blocked": false,
+    "text": "Besides fire and explosion, DSEAR requires employers to control the risk of **corrosion of metal** from dangerous substances. The guide states that DSEAR requires employers \"to control the risks to safety from fire, explosions and substances corrosive to metals\" [D069-s-0000 \"substances corrosive to metals\"]. It defines dangerous substances as those that could cause harm \"as a result of a fire or explosion or corrosion of metal\" [D069-s-0001 \"corrosion of metal\"], and examples include \"substances corrosive to metal\" [D069-s-0001 \"substances corrosive to metal\"].\n\nThe documents do not describe health risks (such as toxicity) as part of DSEAR. Those fall under COSHH, which the COSHH guidance covers separately [D070-s-0007 \"Control of Substances Hazardous to Health Regulations (COSHH)\"]."
+   }
+  },
+  {
+   "phase": "sequential",
+   "run": 2,
+   "query_id": "B01",
+   "language": "en",
+   "category": "answerable",
+   "session_id": "bench-20261214T193916Z-s2-B01",
+   "status": "done",
+   "http_status": 200,
+   "error_code": null,
+   "trace_id": "dfd1156bc5844afd887529eddaa514c7",
+   "x_cache": "bypass",
+   "client": {
+    "e2e_s": 8.3773,
+    "first_event_s": 0.449,
+    "ttft_s": 1.1985
+   },
+   "answer": {
+    "stop_reason": "answered",
+    "partial": false,
+    "citations": "ok",
+    "fallback": false,
+    "degraded": false,
+    "model_calls": 2,
+    "tokens": 20507,
+    "cost_usd": 0.0022147,
+    "elapsed_s": 7.817,
+    "blocked": false,
+    "text": "The Biogon nitrogen cylinders ship under **UN 1066**, with the proper shipping name NITROGEN, COMPRESSED (Class 2, label 2.2) [D001-s-0018 \"UN Number: UN 1066\"].\n\nThe Swedish version of the safety data sheet gives the same number: UN 1066, \"KVÄVE, KOMPRIMERAD\" for ADR/RID and \"NITROGEN, COMPRESSED\" for IMDG [D002-s-0020 \"UN-nummer eller id-nummer: UN 1066\"].\n\nBoth sheets are for the Biogon N product family. The English sheet is version 1.3 dated 2020-02-20, and the Swedish sheet is version 1.4 dated 2023-09-18. Neither is marked as superseded, so both are current."
+   }
+  },
+  {
+   "phase": "sequential",
+   "run": 2,
+   "query_id": "B02",
+   "language": "uk",
+   "category": "answerable",
+   "session_id": "bench-20261214T193916Z-s2-B02",
+   "status": "done",
+   "http_status": 200,
+   "error_code": null,
+   "trace_id": "bba8b476cb8946659aed9d50614fe115",
+   "x_cache": "bypass",
+   "client": {
+    "e2e_s": 13.4046,
+    "first_event_s": 0.4515,
+    "ttft_s": 1.1825
+   },
+   "answer": {
+    "stop_reason": "answered",
+    "partial": false,
+    "citations": "ok",
+    "fallback": false,
+    "degraded": false,
+    "model_calls": 3,
+    "tokens": 40086,
+    "cost_usd": 0.0042074,
+    "elapsed_s": 12.839,
+    "blocked": false,
+    "text": "Значення pH для LIQUI MOLY Motorbike Visierreiniger у паспорті безпеки становить 8,5 (при 20 °C, за DIN 19268). Це зазначено в розділі 9 документа: \"Значення PH: 8,5 (20°C, DIN 19268)\" [D008-s-0015 \"Значення PH: 8,5 (20°C, DIN 19268)\"].\n\nЗауважу, що паспорт має версію від 21.01.2020 (v0002), і в знайдених документах немає новішої версії цього паспорта."
+   }
+  },
+  {
+   "phase": "sequential",
+   "run": 2,
+   "query_id": "B03",
+   "language": "uk",
+   "category": "answerable",
+   "session_id": "bench-20261214T193916Z-s2-B03",
+   "status": "done",
+   "http_status": 200,
+   "error_code": null,
+   "trace_id": "5579ff34ab254b30be206f2b68f2eec9",
+   "x_cache": "bypass",
+   "client": {
+    "e2e_s": 11.3323,
+    "first_event_s": 0.4446,
+    "ttft_s": 8.7678
+   },
+   "answer": {
+    "stop_reason": "answered",
+    "partial": false,
+    "citations": "repaired",
+    "fallback": false,
+    "degraded": false,
+    "model_calls": 3,
+    "tokens": 43387,
+    "cost_usd": 0.0045603,
+    "elapsed_s": 10.768,
+    "blocked": false,
+    "text": "Рекомендована температура зберігання для RAK-Basic становить **0 – 25 °C** [D010-s-0007 \"Рекомендована температу\"].\n\nТермін зберігання — 30 місяців [D010-s-0007 \"Термін зберігання : 30 Місяці\"].\n\nЗберігати у належним чином помаркованих контейнерах [D010-s-0007 \"Зберігати у належним чином помаркованих контейнерах\"]. Не зберігати разом із сильними окисниками [D010-s-0007 \"Сильні окисники\"]."
+   }
+  },
+  {
+   "phase": "sequential",
+   "run": 2,
+   "query_id": "B04",
+   "language": "uk",
+   "category": "answerable",
+   "session_id": "bench-20261214T193916Z-s2-B04",
+   "status": "done",
+   "http_status": 200,
+   "error_code": null,
+   "trace_id": "ac568c67d81c489da2c55e29344ffc57",
+   "x_cache": "bypass",
+   "client": {
+    "e2e_s": 9.3488,
+    "first_event_s": 0.4478,
+    "ttft_s": 1.0791
+   },
+   "answer": {
+    "stop_reason": "answered",
+    "partial": false,
+    "citations": "ok",
+    "fallback": false,
+    "degraded": false,
+    "model_calls": 2,
+    "tokens": 20852,
+    "cost_usd": 0.0023028,
+    "elapsed_s": 8.777,
+    "blocked": false,
+    "text": "Документи про OTTOSEAL S 100 (паспорт безпеки D061, версія v9 від 2025-05-05) знайдено, але в них немає розділу з вимогами до захисних рукавичок (матеріалу та товщини). Розділ 8 цього паспорта мій пошук не повернув.\n\nЄдині дані про рукавички з пошуку стосуються інших продуктів, тому перенести їх на OTTOSEAL S 100 не можна. Наприклад, для STIHL Varioclean рекомендовано хлоропреновий каучук товщиною ≥ 0,6 мм [D035-s-0013 \"Рекомендована товщина матеріалу: ≥ 0,6 мм\"], але це інший продукт.\n\nЩоб отримати відповідь, зверніться до повного паспорта безпеки OTTOSEAL S 100 (розділ 8, засоби індивідуального захисту) або безпосередньо до виробника, Hermann Otto GmbH (msds@otto-chemie.de). Якщо бажаєте, я можу повторно перевірити розділ 8 цього паспорта ще раз різними формулюваннями."
+   }
+  },
+  {
+   "phase": "sequential",
+   "run": 2,
+   "query_id": "B05",
+   "language": "en",
+   "category": "answerable",
+   "session_id": "bench-20261214T193916Z-s2-B05",
+   "status": "done",
+   "http_status": 200,
+   "error_code": null,
+   "trace_id": "0a356f5f4d1740f993d5ed45901851bd",
+   "x_cache": "bypass",
+   "client": {
+    "e2e_s": 8.4732,
+    "first_event_s": 0.4527,
+    "ttft_s": 1.445
+   },
+   "answer": {
+    "stop_reason": "answered",
+    "partial": false,
+    "citations": "repaired",
+    "fallback": false,
+    "degraded": false,
+    "model_calls": 3,
+    "tokens": 33034,
+    "cost_usd": 0.0034614,
+    "elapsed_s": 7.895,
+    "blocked": false,
+    "text": "The Remmers Antislip-additief safety data sheet (D062, version 1, dated 2023-01-30) gives the self-ignition temperature as **>350 °C** [D062-s-0014 \"Zelfontbrandingstemperatuur: >350 °C\"].\n\nThe SDS is in Dutch and is the only version in the corpus, so there is no conflicting revision to check."
+   }
+  },
+  {
+   "phase": "sequential",
+   "run": 2,
+   "query_id": "B06",
+   "language": "en",
+   "category": "answerable",
+   "session_id": "bench-20261214T193916Z-s2-B06",
+   "status": "done",
+   "http_status": 200,
+   "error_code": null,
+   "trace_id": "5f796f5810024ba2911ff06941c9b6d4",
+   "x_cache": "bypass",
+   "client": {
+    "e2e_s": 6.874,
+    "first_event_s": 0.4624,
+    "ttft_s": 1.3561
+   },
+   "answer": {
+    "stop_reason": "answered",
+    "partial": false,
+    "citations": "ok",
+    "fallback": false,
+    "degraded": false,
+    "model_calls": 2,
+    "tokens": 18300,
+    "cost_usd": 0.0020212,
+    "elapsed_s": 6.284,
+    "blocked": false,
+    "text": "According to the 3M 560 safety data sheet (French version, v8.01, dated 26/02/2026), the spill procedure is:\n\nPour a decontamination solution for isocyanates (90% water, 8% concentrated ammonia and 2% detergent) and let it react for 10 minutes, or pour water and let it react for more than 30 minutes. Cover with an absorbent material, collect the spilled material, and place it in a container approved for transport. Do not seal the container for 48 hours to avoid a pressure build-up. Clean the residues and dispose of the collected product as soon as possible according to the applicable local, regional, national and international regulations [D059-s-0013 \"Verser une solution décontaminante pour les isocyanates (90% eau, 8% ammoniaque concentré et 2% de détergent)\"].\n\nNotes:\n- The source is the French SDS (reference 08-9434-5). I did not find an English version of it in the corpus.\n- The product is not in the SDS registry, so I could not check its registry record."
+   }
+  },
+  {
+   "phase": "sequential",
+   "run": 2,
+   "query_id": "B07",
+   "language": "uk",
+   "category": "answerable",
+   "session_id": "bench-20261214T193916Z-s2-B07",
+   "status": "done",
+   "http_status": 200,
+   "error_code": null,
+   "trace_id": "e8af7870d8b5481d9a2b734612c6c92d",
+   "x_cache": "bypass",
+   "client": {
+    "e2e_s": 8.5025,
+    "first_event_s": 0.4441,
+    "ttft_s": 1.2979
+   },
+   "answer": {
+    "stop_reason": "answered",
+    "partial": false,
+    "citations": "ok",
+    "fallback": false,
+    "degraded": false,
+    "model_calls": 2,
+    "tokens": 20713,
+    "cost_usd": 0.0022809,
+    "elapsed_s": 7.929,
+    "blocked": false,
+    "text": "Для ацетону Borvida (картка безпеки D003, версія v18.0 від 2024-08-07) документ вказує таке.\n\n**Рукавички:** матеріал – бутилкаучук (butyl rubber), товщина 0,5 мм. [D003-s-0015 \"Materiał | : kauczuk butylowy\"]\n\n**Час захисту:** більше 240 хвилин (> 240 min). [D003-s-0015 \"Czas wytrzymałości | : > 240 min\"]\n\nДодатково: документ рекомендує дотримуватися інструкцій щодо проникності та часу прориву, наданих постачальником рукавичок, і вимог стандарту EN 374 та Регламенту (ЄС) 2016/425. [D003-s-0015 \"Prosimy przestrzegać instrukcji dotyczących\"] Також для довготривалого або повторюваного контакту слід використовувати захисні рукавички. [D003-s-0015 \"W przypadku długotrwałego lub powtarzającego się kontaktu\"]\n\nПримітка: картка безпеки на ацетон написана польською мовою; переклад наведено мій."
+   }
+  },
+  {
+   "phase": "sequential",
+   "run": 2,
+   "query_id": "B08",
+   "language": "en",
+   "category": "answerable",
+   "session_id": "bench-20261214T193916Z-s2-B08",
+   "status": "done",
+   "http_status": 200,
+   "error_code": null,
+   "trace_id": "11b5db26e15d4a2f880f81d66122ed0c",
+   "x_cache": "bypass",
+   "client": {
+    "e2e_s": 17.2089,
+    "first_event_s": 0.4762,
+    "ttft_s": 1.201
+   },
+   "answer": {
+    "stop_reason": "answered",
+    "partial": false,
+    "citations": "repaired",
+    "fallback": false,
+    "degraded": false,
+    "model_calls": 3,
+    "tokens": 54411,
+    "cost_usd": 0.0057651,
+    "elapsed_s": 16.601,
+    "blocked": false,
+    "text": "The minimum purity for the Linde liquid oxygen \"Ozon\" grade (material number 6340901) is **O₂ ≥ 99.5 mol/mol (%)**. The table in the product specification lists the \"Ozon\" grade with this purity value [D043-s-0001 \"O2 ≥ 99,5\"]. The same table lists the material number as 6340901 [D043-s-0000 \"Materialnummer | 6340901\"] and gives the impurity limits as N₂ + hydrocarbons < 25 ppm, H₂O < 2 ppm and Ar ≤ 5000 ppm [D043-s-0000 \"N2 + KW < 25 H2O < 2\"].\n\nThe source is the product specification MS-27226 (version v05, dated 2024-01-03). The document states that its information is not a contractual warranty of product properties [D043-s-0001 \"Die Angaben auf diesem Produktdatenblatt sind keine vertraglichen Zusicherungen von\"]."
+   }
+  },
+  {
+   "phase": "sequential",
+   "run": 2,
+   "query_id": "B09",
+   "language": "en",
+   "category": "answerable",
+   "session_id": "bench-20261214T193916Z-s2-B09",
+   "status": "done",
+   "http_status": 200,
+   "error_code": null,
+   "trace_id": "acbc6764186e4990909351d84ad574a4",
+   "x_cache": "bypass",
+   "client": {
+    "e2e_s": 8.075,
+    "first_event_s": 0.454,
+    "ttft_s": 1.3485
+   },
+   "answer": {
+    "stop_reason": "answered",
+    "partial": false,
+    "citations": "ok",
+    "fallback": false,
+    "degraded": false,
+    "model_calls": 2,
+    "tokens": 18738,
+    "cost_usd": 0.0020126,
+    "elapsed_s": 7.5,
+    "blocked": false,
+    "text": "The recommended storage temperature for Bohle Cutting Fluid Silberschnitt W41 is 5–40 °C. The product's safety data sheet (US version, v1.07, dated 2026-09-08) states: \"Recommended storage temperature: 5 - 40°C\" [D057-s-0008 \"Recommended storage temperature: 5 - 40°C\"]. The same section also says to keep the container tightly closed in a cool, well-ventilated place and to protect it from direct sunlight [D057-s-0008 \"Protect from direct sunlight.\"]."
+   }
+  },
+  {
+   "phase": "sequential",
+   "run": 2,
+   "query_id": "B10",
+   "language": "en",
+   "category": "answerable",
+   "session_id": "bench-20261214T193916Z-s2-B10",
+   "status": "done",
+   "http_status": 200,
+   "error_code": null,
+   "trace_id": "661ce9544c0d49bb9db0dad4b2241c4d",
+   "x_cache": "bypass",
+   "client": {
+    "e2e_s": 10.8627,
+    "first_event_s": 0.4554,
+    "ttft_s": 1.1634
+   },
+   "answer": {
+    "stop_reason": "answered",
+    "partial": false,
+    "citations": "ok",
+    "fallback": false,
+    "degraded": false,
+    "model_calls": 2,
+    "tokens": 23568,
+    "cost_usd": 0.002554,
+    "elapsed_s": 10.281,
+    "blocked": false,
+    "text": "Besides fire and explosion, the DSEAR guidance in the corpus names one other risk: **corrosion of metal**. The guide says DSEAR requires employers \"to control the risks to safety from fire, explosions and substances corrosive to metals\" [D069-s-0000 \"substances corrosive to metals\"]. It also defines dangerous substances as those that could cause harm \"as a result of a fire or explosion or corrosion of metal\" [D069-s-0001 \"corrosion of metal\"], and gives examples of substances corrosive to metal, such as those listed in that guide.\n\nThe corpus does not mention health risks (toxicity) as a DSEAR matter. Those are covered by COSHH, as the COSHH guidance in the corpus notes [D070-s-0007 \"The Control of Substances Hazardous to Health Regulations (COSHH) apply to most harmful substances\"]."
+   }
+  },
+  {
+   "phase": "sequential",
+   "run": 3,
+   "query_id": "B01",
+   "language": "en",
+   "category": "answerable",
+   "session_id": "bench-20261214T193916Z-s3-B01",
+   "status": "done",
+   "http_status": 200,
+   "error_code": null,
+   "trace_id": "eaa04e3987054adeb546be7f16a64f11",
+   "x_cache": "bypass",
+   "client": {
+    "e2e_s": 8.4934,
+    "first_event_s": 0.4429,
+    "ttft_s": 1.3024
+   },
+   "answer": {
+    "stop_reason": "answered",
+    "partial": false,
+    "citations": "ok",
+    "fallback": false,
+    "degraded": false,
+    "model_calls": 2,
+    "tokens": 20444,
+    "cost_usd": 0.0021876,
+    "elapsed_s": 7.929,
+    "blocked": false,
+    "text": "The Biogon nitrogen cylinders ship under **UN 1066**, with the proper shipping name \"NITROGEN, COMPRESSED\" (ADR/RID/IMDG/IATA). The class is 2, label 2.2 [D001-s-0018 \"14.1 UN Number: UN 1066\"].\n\nThe Swedish version of the safety data sheet gives the same number, UN 1066, under \"KVÄVE, KOMPRIMERAD\" for ADR/RID and \"NITROGEN, COMPRESSED\" for IMDG [D002-s-0020 \"UN-nummer eller id-nummer: UN 1066\"]."
+   }
+  },
+  {
+   "phase": "sequential",
+   "run": 3,
+   "query_id": "B02",
+   "language": "uk",
+   "category": "answerable",
+   "session_id": "bench-20261214T193916Z-s3-B02",
+   "status": "done",
+   "http_status": 200,
+   "error_code": null,
+   "trace_id": "2b70125b0d43429e9585b7b01dc790bb",
+   "x_cache": "bypass",
+   "client": {
+    "e2e_s": 13.3556,
+    "first_event_s": 0.4537,
+    "ttft_s": 1.14
+   },
+   "answer": {
+    "stop_reason": "answered",
+    "partial": false,
+    "citations": "ok",
+    "fallback": false,
+    "degraded": false,
+    "model_calls": 3,
+    "tokens": 40668,
+    "cost_usd": 0.0042956,
+    "elapsed_s": 12.772,
+    "blocked": false,
+    "text": "Значення pH для LIQUI MOLY Motorbike Visierreiniger у паспорті безпеки є: **8,5 (при 20 °C, DIN 19268)** [D008-s-0015 \"Значення PH: 8,5 (20°C, DIN 19268)\"]. Паспорт має версію від 2020-01-21 (v0002), і в корпусі немає новішої версії цього документа.\n\nПримітка: попередній пошук видав нерелевантні результати, тому я уточнив запит українською мовою, щоб знайти розділ 9 саме цього засобу."
+   }
+  },
+  {
+   "phase": "sequential",
+   "run": 3,
+   "query_id": "B03",
+   "language": "uk",
+   "category": "answerable",
+   "session_id": "bench-20261214T193916Z-s3-B03",
+   "status": "done",
+   "http_status": 200,
+   "error_code": null,
+   "trace_id": "97beb13abb4b415b94945b3c0945f56c",
+   "x_cache": "bypass",
+   "client": {
+    "e2e_s": 16.7176,
+    "first_event_s": 0.4531,
+    "ttft_s": 1.466
+   },
+   "answer": {
+    "stop_reason": "answered",
+    "partial": false,
+    "citations": "repaired",
+    "fallback": false,
+    "degraded": false,
+    "model_calls": 4,
+    "tokens": 71674,
+    "cost_usd": 0.0074826,
+    "elapsed_s": 16.136,
+    "blocked": false,
+    "text": "Для RAK-Basic знайдено документ D010 (паспорт безпеки «RAK-Basic protective preparation 1000 ml», версія v2.13, 2021-04-09). У розділі 7 цього документа вказано рекомендовану температуру зберігання 0 - 25 °C [D010-s-0007 \"Рекомендована температу\"]. Термін зберігання — 30 місяців [D010-s-0007 \"Термін зберігання : 30 Місяці\"].\n\nЦя версія не позначена як замінена іншим документом, тому відповідь відповідає поточній версії, наскільки я можу перевірити. Інших даних про RAK-Basic у знайдених документах немає."
+   }
+  },
+  {
+   "phase": "sequential",
+   "run": 3,
+   "query_id": "B04",
+   "language": "uk",
+   "category": "answerable",
+   "session_id": "bench-20261214T193916Z-s3-B04",
+   "status": "done",
+   "http_status": 200,
+   "error_code": null,
+   "trace_id": "166153a733e94375b913f8def7d28185",
+   "x_cache": "bypass",
+   "client": {
+    "e2e_s": 10.2292,
+    "first_event_s": 0.4487,
+    "ttft_s": 1.2336
+   },
+   "answer": {
+    "stop_reason": "answered",
+    "partial": false,
+    "citations": "repaired",
+    "fallback": false,
+    "degraded": false,
+    "model_calls": 3,
+    "tokens": 34896,
+    "cost_usd": 0.0038048,
+    "elapsed_s": 9.669,
+    "blocked": false,
+    "text": "Для OTTOSEAL S 100 у паспорті безпеки (D061, редакція v9 від 2025-05-05) вказано рекомендований матеріал рукавичок — **нітрильний каучук** [D061-s-0010 \"Materiale raccomandato per i guanti: Gomma nitrilica\"], а товщина — **більше 0,4 мм** [D061-s-0010 \"Spessore del materiale consigliato: > 0,4 mm\"].\n\nТакож у документі зазначено, що вибір рукавичок залежить не лише від матеріалу, а й від інших характеристик якості та від виробника [D061-s-0010 \"La scelta dei guanti adatti non dipende soltanto dal materiale\"], а час проникнення (10–30 хв) вказаний для цього матеріалу [D061-s-0010 \"Tempo di permeazione: 10 - 30 min\"]. Тому варто уточнити у виробника рукавичок фактичний час проникнення для конкретної моделі."
+   }
+  },
+  {
+   "phase": "sequential",
+   "run": 3,
+   "query_id": "B05",
+   "language": "en",
+   "category": "answerable",
+   "session_id": "bench-20261214T193916Z-s3-B05",
+   "status": "done",
+   "http_status": 200,
+   "error_code": null,
+   "trace_id": "7d24f627b39248299b422a2a78c09b48",
+   "x_cache": "bypass",
+   "client": {
+    "e2e_s": 7.2807,
+    "first_event_s": 0.4492,
+    "ttft_s": 1.6881
+   },
+   "answer": {
+    "stop_reason": "answered",
+    "partial": false,
+    "citations": "ok",
+    "fallback": false,
+    "degraded": false,
+    "model_calls": 2,
+    "tokens": 19610,
+    "cost_usd": 0.0021026,
+    "elapsed_s": 6.742,
+    "blocked": false,
+    "text": "The Remmers Antislip-additief safety data sheet (D062, version 1, dated 2023-01-30) gives the self-ignition temperature in section 9: \"Zelfontbrandingstemperatuur: >350 °C\" [D062-s-0014 \"Zelfontbrandingstemperatuur: >350 °C\"]. In other words, the auto-ignition temperature is above 350 °C.\n\nNote that the product is listed in the registry as \"Antislip-additief\" (article number 0000776583) [D062-s-0001 \"Handelsnaam: Antislip-additief\"]. The Remmers name is taken from the document title, so this is the matching record."
+   }
+  },
+  {
+   "phase": "sequential",
+   "run": 3,
+   "query_id": "B06",
+   "language": "en",
+   "category": "answerable",
+   "session_id": "bench-20261214T193916Z-s3-B06",
+   "status": "done",
+   "http_status": 200,
+   "error_code": null,
+   "trace_id": "1f542403368842e3a31e32b1a902e063",
+   "x_cache": "bypass",
+   "client": {
+    "e2e_s": 7.1384,
+    "first_event_s": 0.4633,
+    "ttft_s": 1.2464
+   },
+   "answer": {
+    "stop_reason": "answered",
+    "partial": false,
+    "citations": "ok",
+    "fallback": false,
+    "degraded": false,
+    "model_calls": 2,
+    "tokens": 18355,
+    "cost_usd": 0.0020487,
+    "elapsed_s": 6.537,
+    "blocked": false,
+    "text": "For the 3M 560 polyurethane mastic spill, the safety data sheet (D059, version 8.01, dated 26/02/2026, in French) specifies this decontamination solution:\n\n**Pour a decontamination solution for isocyanates made of 90% water, 8% concentrated ammonia and 2% detergent over the spill, and let it react for 10 minutes.** Alternatively, pour water and let it react for more than 30 minutes. [D059-s-0013 \"Verser une solution décontaminante pour les isocyanates (90% eau, 8% ammoniaque concentré et 2% de détergent)et laisser réagir pendant 10 minutes\"]\n\nThen cover with absorbent material and collect the spilled material. Put it in a container approved for transport, but do not seal the container for 48 hours to avoid a pressure build-up. Clean up the residues and dispose of the collected product according to local, regional, national and international regulations. [D059-s-0013 \"ne pas sceller le récipient pendant 48 heures\"]\n\nNote: the SDS registry has no record for this product, so this answer comes from the document search only. The SDS is in French; the translation above is mine."
+   }
+  },
+  {
+   "phase": "sequential",
+   "run": 3,
+   "query_id": "B07",
+   "language": "uk",
+   "category": "answerable",
+   "session_id": "bench-20261214T193916Z-s3-B07",
+   "status": "done",
+   "http_status": 200,
+   "error_code": null,
+   "trace_id": "8d1ff7c4afa3468cb66d217b20a7e73f",
+   "x_cache": "bypass",
+   "client": {
+    "e2e_s": 13.9065,
+    "first_event_s": 0.4473,
+    "ttft_s": 1.0298
+   },
+   "answer": {
+    "stop_reason": "answered",
+    "partial": false,
+    "citations": "ok",
+    "fallback": false,
+    "degraded": false,
+    "model_calls": 2,
+    "tokens": 26535,
+    "cost_usd": 0.0029187,
+    "elapsed_s": 13.326,
+    "blocked": false,
+    "text": "Для ацетону Borvida (документ D003, Acetone (Borvida), версія v18.0, 2024-08-07) паспорт безпеки рекомендує такі рукавички:\n\n- **Матеріал:** бутилкаучук (kauczuk butylowy)\n- **Час проникнення (захисту):** більше 240 хвилин (> 240 min)\n- **Товщина:** 0,5 мм\n\n[D003-s-0015 \"Materiał | : kauczuk butylowy\"] [D003-s-0015 \"Czas wytrzymałości | : > 240 min\"] [D003-s-0015 \"Grubość rękawic | : 0,5 mm\"]\n\nДокумент також зазначає, що при тривалому або повторюваному контакті слід використовувати захисні рукавички, а точний час проникнення потрібно уточнювати у постачальника рукавичок, оскільки умови застосування можуть впливати на результат [D003-s-0015 \"Prosimy przestrzegać instrukcji dotyczących\"]. Рукавички мають відповідати EN 374 і регламенту (ЄС) 2016/425 [D003-s-0015 \"Wybrane rękawice ochronne muszą spełniać specyfikację\"].\n\nДля довідки: у паспорті безпеки іншого продукту (LIQUI MOLY, D008) для бутилкаучуку вказано 480 хвилин, але це інший продукт, тому для Borvida орієнтуйтеся на значення 240 хвилин з D003."
+   }
+  },
+  {
+   "phase": "sequential",
+   "run": 3,
+   "query_id": "B08",
+   "language": "en",
+   "category": "answerable",
+   "session_id": "bench-20261214T193916Z-s3-B08",
+   "status": "done",
+   "http_status": 200,
+   "error_code": null,
+   "trace_id": "6ce0f03aec824b0e9eea7f1c1662a07e",
+   "x_cache": "bypass",
+   "client": {
+    "e2e_s": 15.9686,
+    "first_event_s": 0.4468,
+    "ttft_s": 1.1816
+   },
+   "answer": {
+    "stop_reason": "answered",
+    "partial": false,
+    "citations": "repaired",
+    "fallback": false,
+    "degraded": false,
+    "model_calls": 3,
+    "tokens": 53786,
+    "cost_usd": 0.005611,
+    "elapsed_s": 15.392,
+    "blocked": false,
+    "text": "The documents state a minimum purity of **O₂ ≥ 99.5 % (mol/mol)** for the liquid oxygen \"Ozon\" grade, material number 6340901 [D043-s-0000 \"O2 ≥ 99,5\"]. The specification also lists N₂ + hydrocarbons < 25 ppm (mol/mol), H₂O < 2 ppm and Ar ≤ 5000 ppm [D043-s-0000 \"N2 + KW < 25 H2O < 2\"]. The product is supplied as a tank truck delivery, and this is from the Linde specification MS-27226, version v05 dated 2024-01-03."
+   }
+  },
+  {
+   "phase": "sequential",
+   "run": 3,
+   "query_id": "B09",
+   "language": "en",
+   "category": "answerable",
+   "session_id": "bench-20261214T193916Z-s3-B09",
+   "status": "done",
+   "http_status": 200,
+   "error_code": null,
+   "trace_id": "3f90fb976ca04710b025dd23422fd176",
+   "x_cache": "bypass",
+   "client": {
+    "e2e_s": 7.1936,
+    "first_event_s": 0.4521,
+    "ttft_s": 1.103
+   },
+   "answer": {
+    "stop_reason": "answered",
+    "partial": false,
+    "citations": "ok",
+    "fallback": false,
+    "degraded": false,
+    "model_calls": 2,
+    "tokens": 18717,
+    "cost_usd": 0.0020169,
+    "elapsed_s": 6.619,
+    "blocked": false,
+    "text": "The recommended storage temperature for Bohle Cutting Fluid Silberschnitt W41 is **5 – 40 °C**. The safety data sheet (version 1.07, dated 2026-09-08) states: \"Recommended storage temperature: 5 - 40°C\" [D057-s-0008 \"Recommended storage temperature: 5 - 40°C\"].\n\nThe same section also says to keep the container tightly closed in a cool, well-ventilated place, protect it from direct sunlight, and keep it away from oxidizing agents [D057-s-0008 \"Keep container tightly closed in a cool, well-ventilated place.\"]."
+   }
+  },
+  {
+   "phase": "sequential",
+   "run": 3,
+   "query_id": "B10",
+   "language": "en",
+   "category": "answerable",
+   "session_id": "bench-20261214T193916Z-s3-B10",
+   "status": "done",
+   "http_status": 200,
+   "error_code": null,
+   "trace_id": "03596e1152644ad09dcd0380e0b3156a",
+   "x_cache": "bypass",
+   "client": {
+    "e2e_s": 8.1474,
+    "first_event_s": 0.4527,
+    "ttft_s": 1.3633
+   },
+   "answer": {
+    "stop_reason": "answered",
+    "partial": false,
+    "citations": "repaired",
+    "fallback": false,
+    "degraded": false,
+    "model_calls": 3,
+    "tokens": 30532,
+    "cost_usd": 0.0033256,
+    "elapsed_s": 7.574,
+    "blocked": false,
+    "text": "Under DSEAR 2002, the other risk besides fire and explosion is **corrosion of metal**. The regulations require employers to control the risks to safety from fire, explosions and substances corrosive to metals [D069-s-0000 \"require employers to control the risks to safety from fire, explosions and substances corrosive to metals\"]. Dangerous substances can cause harm \"as a result of a fire or explosion or corrosion of metal\" [D069-s-0001 \"as a result of a fire or explosion or corrosion of metal\"].\n\nEmployers' duties under DSEAR also include finding out which dangerous substances are present and what the risks are, putting control measures in place, reducing the effects of incidents, preparing emergency plans and procedures, training employees, and identifying and classifying areas where explosive atmospheres may occur and avoiding ignition sources in those areas [D069-s-0001 \"find out what dangerous substances are in their workplace\"]."
+   }
+  }
+ ]
+}

@@ -16,6 +16,7 @@ S4-24 adds:
 
 S5-01 adds: the corpus facts in "The problem and the user" (SDS count, languages, pages) are
 recomputed from `data/manifest.csv`, and its D067 quote is in the committed chunk it cites.
+S5-02 adds: its benefit numbers are recomputed from the committed benefit files.
 """
 
 import csv
@@ -230,3 +231,21 @@ def test_problem_section_facts_match_the_corpus(text):
     chunks = (ROOT / "data" / "chunks" / "chunks.jsonl").read_text(encoding="utf-8").splitlines()
     cited = [json.loads(line) for line in chunks if '"D067-s-0032"' in line]
     assert len(cited) == 1 and quote in cited[0]["text"]
+
+
+def test_problem_section_benefit_numbers_match_the_committed_run(text):
+    from tests.test_benefit import committed_summary
+
+    sm = committed_summary()
+    h, s = sm["human"], sm["service"]
+    body = section(text, "The problem and the user")
+    stated = [
+        f"On {sm['questions']} questions of this kind",
+        f"a median of {h['seconds_p50'] / 60:.1f} minutes per answer by hand",
+        f"{h['correct']} of {sm['questions']} answers were right with a source",
+        f"The service took a median of {s['e2e_p50_s']:.1f} s",
+        f"{s['correct']} of {s['requests']} answers were right with a source",
+        f"An answer cost ${s['cost_mean_usd']:.4f} in model calls",
+        f"against ${h['cost_mean_usd']:.2f} of a person's time",
+    ]
+    assert [phrase for phrase in stated if phrase not in body] == []

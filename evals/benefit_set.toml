@@ -1,0 +1,194 @@
+# Benefit questions (S5-02): the assistant against a person answering by hand.
+# Drafted by Claude at the user's request (2026-12-13). The user saw only the questions
+# (`make benefit-sheet`) before timing themselves, and reviewed these labels after the timing.
+# Checked by `make benefit-check`.
+#
+# The same 10 questions go to the user (evals/manual_baseline.toml) and to the running service
+# (`make benefit-run`), and `make benefit` scores both with the same rules (docs/METRICS.md,
+# "Benefit (stage 5)"). Nothing is tuned on them.
+#
+# Picked before any timing, by these rules:
+# - every question is answerable from the corpus, and asks for a value a plant would need
+#   (storage, gloves, ignition, spills, transport, purity, a legal duty);
+# - written in English or Ukrainian, as plant staff would ask; the documents that answer them are
+#   in 8 languages (sv, uk, it, nl, fr, pl, de, en): the question names the product, not the document;
+# - 8 SDS, 1 product specification and 1 regulation guide; no restricted document (D054, D064);
+# - no question, and no evidence quote, repeats one of evals/test_set.toml,
+#   evals/dev_questions.toml, evals/retrieval_gold.toml or evals/agent_tasks.toml (checked).
+#
+# Format: the [[question]] blocks of evals/test_set.toml (category answerable only), with IDs
+# B01, B02, ... Key facts are lists of accepted spellings, one is enough; at least one spelling
+# of each is in an evidence quote. Spellings cover the document's language, English and
+# Ukrainian, because the person and the service may answer in any of them.
+
+[[question]]
+id = "B01"
+question = "What UN number do our Biogon nitrogen gas cylinders ship under?"
+language = "en"
+category = "answerable"
+expected_answer = "UN 1066 (nitrogen, compressed)."
+notes = "Transport question from the warehouse. The Swedish SDS of the product answers it, and so does the English SDS of the same gas."
+key_facts = [["1066"]]
+
+[[question.evidence]]
+doc_id = "D002"
+section = "AVSNITT 14: Transportinformation"
+page = 14
+quote = "14.1 UN-nummer eller id-nummer: UN 1066"
+
+[[question.evidence]]
+doc_id = "D001"
+section = "SECTION 14: Transport information"
+page = 10
+quote = "14.1 UN Number: UN 1066"
+
+[[question]]
+id = "B02"
+question = "Який pH у засобу для чищення візора LIQUI MOLY Motorbike Visierreiniger?"
+language = "uk"
+category = "answerable"
+expected_answer = "pH 8.5 (at 20 °C)."
+notes = "What is the pH of the LIQUI MOLY Motorbike visor cleaner?"
+key_facts = [["8,5", "8.5"]]
+
+[[question.evidence]]
+doc_id = "D008"
+section = "РОЗДІЛ 9: Фізичні та хімічні властивості"
+page = 5
+quote = "Значення PH: 8,5 (20°C, DIN 19268)"
+
+[[question]]
+id = "B03"
+question = "За якої температури треба зберігати захисний засіб RAK-Basic?"
+language = "uk"
+category = "answerable"
+expected_answer = "The recommended storage temperature is 0 to 25 °C."
+notes = "At what temperature should the RAK-Basic protective preparation be stored?"
+# "0 – 25 °C" (en dash with spaces) added on 2026-12-14, after the service run, by the user's
+# choice: the service's run 2 answer missed only on the dash, the same rule as for B04.
+key_facts = [["0 - 25 °C", "0-25 °C", "0 - 25°C", "0-25°C", "0–25 °C", "0–25°C", "0 – 25 °C", "0 – 25°C", "0 to 25 °C", "0 до 25 °C", "0 до +25 °C"]]
+
+[[question.evidence]]
+doc_id = "D010"
+section = "7. ПОВОДЖЕННЯ І ЗБЕРІГАННЯ"
+page = 5
+quote = "Рекомендована температу- : 0 - 25 °C"
+
+[[question]]
+id = "B04"
+question = "Які рукавички потрібні для роботи з герметиком OTTOSEAL S 100: з якого матеріалу і якої товщини?"
+language = "uk"
+category = "answerable"
+expected_answer = "Nitrile rubber gloves, thicker than 0.4 mm."
+notes = "Which gloves does OTTOSEAL S 100 sealant need: which material and how thick? The SDS is in Italian."
+# Spellings without a space ("0.4мм", ...) added on 2026-12-14, after the timing, by the user's
+# choice: the person's answer "нітрил 0.4мм" missed only on the space. They apply to the service
+# too.
+key_facts = [["nitril", "нітрил"], ["0,4 mm", "0.4 mm", "0,4 мм", "0.4 мм", "0,4mm", "0.4mm", "0,4мм", "0.4мм"]]
+
+[[question.evidence]]
+doc_id = "D061"
+section = "SEZIONE 8: Controlli dell'esposizione/della protezione individuale > 8.2 Controlli dell'esposizione"
+page = 3
+quote = "Materiale raccomandato per i guanti: Gomma nitrilica"
+
+[[question.evidence]]
+doc_id = "D061"
+section = "SEZIONE 8: Controlli dell'esposizione/della protezione individuale > 8.2 Controlli dell'esposizione"
+page = 3
+quote = "Spessore del materiale consigliato: > 0,4 mm"
+
+[[question]]
+id = "B05"
+question = "What is the auto-ignition temperature of Remmers Antislip-additief?"
+language = "en"
+category = "answerable"
+expected_answer = "Above 350 °C."
+notes = "Can it go near a hot surface? The SDS is in Dutch."
+key_facts = [["350 °C", "350°C"]]
+
+[[question.evidence]]
+doc_id = "D062"
+section = "RUBRIEK 9: Fysische en chemische eigenschappen"
+page = 3
+quote = "Zelfontbrandingstemperatuur: >350 °C"
+
+[[question]]
+id = "B06"
+question = "Someone spilled 3M 560 polyurethane mastic. What decontamination solution should we pour on the spill?"
+language = "en"
+category = "answerable"
+expected_answer = "An isocyanate decontamination solution of 90% water, 8% concentrated ammonia and 2% detergent."
+notes = "A spill question with a recipe as the answer. The SDS is in French."
+key_facts = [["90%", "90 %"], ["8%", "8 %"], ["2%", "2 %"], ["ammonia", "ammoniaque", "аміак"]]
+
+[[question.evidence]]
+doc_id = "D059"
+section = "6. Mesures à prendre en cas de dispersion accidentelle"
+page = 6
+quote = "solution décontaminante pour les isocyanates (90% eau, 8% ammoniaque concentré et 2% de détergent)"
+
+[[question]]
+id = "B07"
+question = "Які рукавички брати для ацетону Borvida і скільки часу вони захищають?"
+language = "uk"
+category = "answerable"
+expected_answer = "Butyl rubber gloves, 0.5 mm, with a breakthrough time above 240 minutes."
+notes = "Which gloves for Borvida acetone, and how long do they protect? The SDS is in Polish."
+key_facts = [["butyl", "бутил"], ["240 min", "240 хв", "240 minutes", "240 хвилин"]]
+
+[[question.evidence]]
+doc_id = "D003"
+section = "SEKCJA 8: Kontrola narażenia/środki ochrony indywidualnej > 8.2 Kontrola narażenia"
+page = 8
+quote = "kauczuk butylowy"
+
+[[question.evidence]]
+doc_id = "D003"
+section = "SEKCJA 8: Kontrola narażenia/środki ochrony indywidualnej > 8.2 Kontrola narażenia"
+page = 8
+quote = "Czas wytrzymałości | : > 240 min"
+
+[[question]]
+id = "B08"
+question = "What minimum purity does Linde guarantee for its liquid oxygen 'Ozon' grade (material number 6340901)?"
+language = "en"
+category = "answerable"
+expected_answer = "At least 99.5 % O2 (mol/mol)."
+notes = "An incoming-goods question. The answer is in a product specification in German, French and Italian, not in an SDS."
+key_facts = [["99,5", "99.5"]]
+
+[[question.evidence]]
+doc_id = "D043"
+section = "Sauerstoff, tiefkalt verflüssigt: Produktspezifikation (table on page 1)"
+page = 1
+quote = "O2 ≥ 99,5"
+
+[[question]]
+id = "B09"
+question = "In what temperature range should we store Bohle Cutting Fluid Silberschnitt W41?"
+language = "en"
+category = "answerable"
+expected_answer = "Between 5 and 40 °C."
+notes = "A storage question answered by a US-format SDS in English."
+key_facts = [["5 - 40", "5-40", "5 – 40", "5–40", "5 to 40", "5 до 40"]]
+
+[[question.evidence]]
+doc_id = "D057"
+section = "7. Handling and storage"
+page = 3
+quote = "Recommended storage temperature: 5 - 40°C"
+
+[[question]]
+id = "B10"
+question = "Under the UK DSEAR 2002 regulations, besides fire and explosion, what other risk from dangerous substances must employers control?"
+language = "en"
+category = "answerable"
+expected_answer = "Substances corrosive to metals (corrosion of metal)."
+notes = "A legal question answered by an HSE regulation guide (HTML), not by an SDS."
+key_facts = [["corrosi", "корозі"]]
+
+[[question.evidence]]
+doc_id = "D069"
+section = "The Dangerous Substances and Explosive Atmospheres Regulations 2002"
+quote = "require employers to control the risks to safety from fire, explosions and substances corrosive to metals"

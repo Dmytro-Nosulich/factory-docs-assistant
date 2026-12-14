@@ -262,3 +262,17 @@ Added 2026-12-13 (S4-21), before the after-run. Code: `evals/optimization.py`; c
   - a long-lived MCP server: the MCP start and stop stage mean;
   - prompt caching: the model cost with the fixed prefix (the first call's prompt) read from the cache at 0.1x the input price on every call, an assumption of Anthropic's usual ratio that was not checked live.
 - **Known limits:** the before and after runs are on different hours, so the model's latency varies on its own; the table shows the model stage next to the rerank stage so that this can be seen.
+
+## Benefit (stage 5)
+Added 2026-12-14 (S5-02). Code: `factory_docs.benefit` (the set and the manual file) and `evals/benefit.py` (the run, the scoring and the report); commands: `make benefit-check`, `make benefit-sheet`, `make benefit-run` (paid) and `make benefit` (free); section: REPORT.md "Benefit: the assistant against a person".
+- **Questions:** the 10 answerable questions of `evals/benefit_set.toml`, in the test-set format. Claude drafted them and their labels at the user's request. None repeats a question or an evidence quote of the other eval sets (`make benefit-check`).
+- **The person:** answers every question by hand from `data/raw/`, with only the questions in view (`make benefit-sheet`), and records the minutes, the value, the document and the page in `evals/manual_baseline.toml`. The cap is 10 minutes (`[benefit] max_seconds`); after it, the question is not found.
+- **The service:** every question `[benefit] runs` times (3), one request at a time over `/v1/ask/stream`, each in a new session so the answer cache is skipped. The run keeps the answer text.
+- **Correct with a source** (the same rule for both sides): every key fact is in the answer (`fact_in`: one accepted spelling, ignoring case and runs of whitespace), and the source is an evidence document of the question.
+  - The person's source is the document they wrote down.
+  - The service's source is a document its answer cites inline (a chunk `[D033-s-0012 "..."]` or a registry record `[D038]`). Its citation check must have passed (`ok` or `repaired`), and it must have answered (stop reason `answered`). A failed citation check counts as no source, even when the value is right.
+- **Time:** the person's minutes against the service's end-to-end seconds on the client. Medians by nearest rank (as in stage 1): over the 10 questions for the person, over the answered requests for the service.
+- **Cost per answer:** the mean over the 10 questions of the person's time x the cited labour cost (`[benefit] labour_cost_eur_per_hour`, EUR, converted with `usd_per_eur`, both with their source and date). The service's is the mean `cost_usd` it reported: the model calls only, because the embedding and the reranker run locally.
+- **Ratios:** the person's median time over the service's, and the person's mean cost over the service's. Nothing is extrapolated to a year, a plant or more people.
+- **Label changes after the fact** are allowed only for spelling and punctuation of a right value, apply to both sides, and are written in the label file with their date.
+- **Known limits:** one person (the author), who knows the corpus; times in whole minutes; 10 questions; the questions were drafted by Claude, which built the system; the labour cost is the EU whole-economy average, not an EHS specialist's wage.

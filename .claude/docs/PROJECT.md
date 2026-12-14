@@ -286,13 +286,16 @@ Each stage builds on the previous one. Do not design later stages in detail unti
     - A service trace stores chunk IDs, scores and lengths, not chunk text, because in a real deployment the documents would be internal.
     - The committed stage 3 eval traces keep their text because the corpus is public (decision 9). The README explains this.
 - Stage 5 decisions (44-50, 2026-12-13, S5-00). The course project page was read in Chrome on 2026-12-13. The user chose 44, 47, 48 and 49: a defence with Q&A only (no pitch slot), a human baseline timed by the user, docs and pitch with code only for small fixes, an HTML deck, and the Q&A bank. The others are proposed defaults that the user approved with the plan.
-  - **Human baseline (decision 44, user's choice):**
-    - The user answers about 10 answerable test-set questions by hand from the PDFs and records the time. The questions are in en, uk, de and one more language, and Claude picks them before any timing.
-    - The times go to `evals/manual_baseline.toml` (question ID, seconds, found, document and section used). Claude fills in no time.
-    - `make benefit` (no model call) compares them with the service on the same questions: correct with a source, answer time, and cost per answer.
-    - The wage for "an hour of a person's work" is one cited public figure in `config.toml`, with its source and the date it was checked.
-    - n is stated, and nothing is extrapolated to a year or a plant.
-    - Rejected: a cited estimate of search time with no own measurement (an unmeasured number), and system metrics only (no answer to "is it useful").
+  - **Human baseline (decision 44, user's choice; amended in S5-02, 2026-12-14, user's choices):**
+    - 10 fresh questions, B01-B10, in `evals/benefit_set.toml`. Claude drafted them and their labels at the user's request. The user saw only the questions (`make benefit-sheet`) before timing, and reviewed the labels after it. In English and Ukrainian, answered by documents in 8 languages: 8 SDS, 1 product specification and 1 regulation guide. No question or evidence quote repeats another eval set (`make benefit-check`).
+      - Rejected: reusing test-set questions, because the user had reviewed their answers on 2026-11-23.
+    - The user answered by hand from `data/raw/` on 2026-12-14 (a computer and Google Translate), with a 10-minute cap. Times went to `evals/manual_baseline.toml` in whole minutes (the key was renamed from `seconds` to `minutes`, and the values were kept as typed). The user kept two one-part answers to two-part questions as written (B06, B07).
+    - The service side is a paid run: the same questions 3 times, one at a time, each in a new session, with the answer text kept (`make benefit-run`, $0.097, as the `demo` key).
+      - Rejected: existing files only, because the benchmark keeps no answer text and the stage 2 eval scores another pipeline.
+    - Both sides are scored by one rule, "correct with a source" (`docs/METRICS.md`, "Benefit (stage 5)"). `make benefit` writes the REPORT.md block.
+    - Label spellings changed after the answers were seen, both by the user's choice and both for punctuation only: B04 "0.4мм" (the person) and B03 "0 – 25 °C" (the service).
+    - The labour cost is €34.9 per hour, the Eurostat EU whole-economy average for 2025 (news item of 31 March 2026). The user chose it because the text gives no EU figure for industry alone. It is converted at the ECB rate of 2026-12-11 (1.0820 USD per EUR).
+    - Result: the person 8/10 at a median of 5.0 min and $3.21 per answer, against the service 27/30 at 8.8 s and $0.0032. n is stated, and nothing is extrapolated.
   - **REPORT.md (decision 45):** kept as the final-version report and extended with a course-project framing and a "Benefit" block. It is not moved, because it already holds the final evals, the benchmark, the cost, the guardrail checks and the failure analysis that the page asks for.
   - **README (decision 46):** a new product-level top for a 10-minute newcomer: what it is, the problem and the user, why AI, one example, the layer diagram, the one-command run, example requests and the limits. The stage sections stay below as details, and the anchors that other files and tests quote stay.
   - **Scope and the final version (decision 47, user's choice):**

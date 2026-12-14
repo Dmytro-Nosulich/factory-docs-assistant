@@ -254,3 +254,6 @@ data/registry/
 
 # Course homework materials (never committed)
 course-materials/
+
+# The benefit timing sheet (S5-02), printed by `make benefit-sheet`
+results/benefit/

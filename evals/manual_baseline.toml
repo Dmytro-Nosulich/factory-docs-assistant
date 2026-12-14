@@ -1,0 +1,120 @@
+# Manual baseline (S5-02): a person answers the benefit questions by hand, timed.
+# Filled in by the user, by hand. Claude writes no time or answer here.
+#
+# Rules (also printed by `make benefit-sheet`, which shows the questions without the answers):
+# - start the stopwatch when you start reading the question, stop it when you have written the
+#   value, the document ID and the page; record the time in minutes;
+# - search the documents in data/raw/ (you are not told which document answers it);
+# - PDF viewer, Finder, Ctrl+F and machine translation are allowed (write them in `tools`);
+#   chat assistants and this project's own tools are not;
+# - after [benefit] max_seconds (600 s = 10 min) stop: found = false, minutes = 10;
+# - do not open evals/benefit_set.toml (the answers) before every question is timed.
+#
+# Per question: minutes (> 0 once timed), found, answer (the value as you wrote it), doc_id
+# ("D003"), page (0 for HTML or not found), tools, notes. `make benefit` scores the answer with
+# the same rules as the service's (docs/METRICS.md, "Benefit (stage 5)").
+
+[session]
+date = "2026-12-14"
+person = "the author"
+setup = "a computer and Google Translate (the same for every question, so `tools` is left empty)"
+
+[[answer]]
+id = "B01"
+minutes = 3   # 0 = not timed yet
+found = true
+answer = "UN 1066"
+doc_id = "D002"
+page = 14
+tools = ""
+notes = ""
+
+[[answer]]
+id = "B02"
+minutes = 2   # 0 = not timed yet
+found = true
+answer = "8,5 (20°C, DIN 19268)"
+doc_id = "D008"
+page = 5
+tools = ""
+notes = ""
+
+[[answer]]
+id = "B03"
+minutes = 3   # 0 = not timed yet
+found = true
+answer = "0 - 25 °C"
+doc_id = "D010"
+page = 5
+tools = ""
+notes = ""
+
+[[answer]]
+id = "B04"
+minutes = 5   # 0 = not timed yet
+found = true
+answer = "нітрил 0.4мм"
+doc_id = "D061"
+page = 0
+tools = ""
+notes = ""
+
+[[answer]]
+id = "B05"
+minutes = 7   # 0 = not timed yet
+found = true
+answer = ">350 °C"
+doc_id = "D062"
+page = 3
+tools = ""
+notes = ""
+
+[[answer]]
+id = "B06"
+minutes = 5   # 0 = not timed yet
+found = true
+answer = "solution décontaminante pour les isocyanates"
+doc_id = "D059"
+page = 6
+tools = ""
+notes = ""
+
+[[answer]]
+id = "B07"
+minutes = 3   # 0 = not timed yet
+found = true
+answer = "kauczuk butylowy"
+doc_id = "D003"
+page = 8
+tools = ""
+notes = ""
+
+[[answer]]
+id = "B08"
+minutes = 8   # 0 = not timed yet
+found = true
+answer = "O2 ≥ 99,5"
+doc_id = "D043"
+page = 1
+tools = ""
+notes = ""
+
+[[answer]]
+id = "B09"
+minutes = 6   # 0 = not timed yet
+found = true
+answer = "5 - 40°C"
+doc_id = "D057"
+page = 3
+tools = ""
+notes = ""
+
+[[answer]]
+id = "B10"
+minutes = 9   # 0 = not timed yet
+found = true
+answer = "require employers to control the risks to safety from fire, explosions and substances corrosive to metals"
+doc_id = "D069"
+page = 7
+tools = ""
+notes = ""

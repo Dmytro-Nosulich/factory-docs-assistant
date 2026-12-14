@@ -75,7 +75,16 @@ Decisions 44-50 are in `docs/PROJECT.md`. The user chose 44, 47 (scope), 48 and 
     - how it is done now: opening PDFs and searching by hand, asking a colleague;
     - one number, only from S5-02 or from a cited public source.
   - Done when: the user has approved the section text.
-- [ ] **S5-02 Manual baseline and benefit metric** (Me + Claude).
+- [x] **S5-02 Manual baseline and benefit metric** (Me + Claude). DONE 2026-12-14, reviewed by the user.
+  - User's choices (decision 44 amended):
+    - 10 fresh questions (B01-B10, `evals/benefit_set.toml`), drafted by Claude, with the answers hidden until after the timing (`make benefit-sheet`). `make benefit-check` grounds the labels and keeps them apart from the other eval sets; it found one wrong page in the draft.
+    - A paid service run, not the existing files.
+    - Eurostat's EU whole-economy labour cost (€34.9 per hour, 2025), at the ECB rate of 2026-12-11 (1.0820).
+  - The user timed themselves on 2026-12-14 (a computer and Google Translate) in whole minutes; the key was renamed to `minutes`, the values kept. B06 and B07 were kept as written (one of two parts each). Spellings added after the answers were seen (user's choices, punctuation only): B04 "0.4мм", B03 "0 – 25 °C".
+  - `make benefit-run` (run `20261214T193916Z`, 30 requests, $0.097, as the `demo` key after an image rebuild) and `make benefit` (free) write the REPORT.md section "Benefit: the assistant against a person". The README problem section quotes it.
+  - Result: the person 8/10 correct with a source, median 5.0 min, $3.21 per answer; the service 27/30, median 8.8 s, $0.0032. The service's misses: two false "not in the documents" (search missed the section: B02, B04) and one failed citation check (B08).
+  - `evals/bench.py` `stream_one` gained `keep_text` (off for the benchmark). No answer-path file changed, so the S4-21 runs stay the final version.
+  - `make test` (2837) and `make lint` pass. Rules in `docs/METRICS.md` ("Benefit (stage 5)").
   - Claude picks about 10 answerable test-set questions (en, uk, de and one more language) before any timing, and writes `evals/manual_baseline.toml` with empty fields (question ID, seconds, found, document and section used).
   - The user answers each question by hand from the PDFs in `data/raw/` and records the time (decision 44). Claude does not fill in any time.
   - `make benefit` (free, no model call) reads the manual times, the newest committed bench run and the final eval run, and writes a generated "Benefit" block into REPORT.md:

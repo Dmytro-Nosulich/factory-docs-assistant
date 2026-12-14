@@ -27,7 +27,9 @@ Shift staff are the second user: they can ask the assistant themselves when the 
 
 **What the assistant changes.** You ask in your own words and in your language. The answer comes from the documents, with a quote and the section behind every claim. When the documents do not answer, it says "not in the documents" instead of guessing. How this is built and measured: [cited answers and evals](#stage-2-cited-question-answering-rag-and-evals-in-ci), [the agent with tools](#stage-3-an-agent-with-tools), [the production service](#stage-4-a-hardened-production-service).
 
-**What this is based on.** The persona and today's workflow are our assumption. They are built from public rules and documents, not from interviews with EHS staff. Real plant documents are closed, so public ones stand in (see above). This section gives no time or money figure yet: the time a person needs to answer these questions by hand is still to be measured and compared with the service.
+**What this is based on.** The persona and today's workflow are our assumption. They are built from public rules and documents, not from interviews with EHS staff. Real plant documents are closed, so public ones stand in (see above).
+
+**One measurement.** On 10 questions of this kind, answered by documents in 8 languages, the author needed a median of 5.0 minutes per answer by hand, and 8 of 10 answers were right with a source. The service took a median of 8.8 s, and 27 of 30 answers were right with a source. An answer cost $0.0032 in model calls, against $3.21 of a person's time at the EU average labour cost. It is one person who knows this corpus, so the numbers are rough: [REPORT.md, "Benefit"](REPORT.md#benefit-the-assistant-against-a-person).
 
 The project is built in stages over an AI engineering course. Each stage is one homework, and all of them live in this repo side by side:
 

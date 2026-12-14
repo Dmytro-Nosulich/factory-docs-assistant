@@ -531,6 +531,28 @@ class BenchSettings(Settings):
     trace_wait_s: float = Field(gt=0)
 
 
+class BenefitSettings(Settings):
+    """The benefit comparison (S5-02; factory_docs.benefit, `make benefit-*`). questions and
+    manual: the benefit set and the person's timing file, from the repo root. max_seconds: the
+    time cap of one manual answer. runs: how often `make benefit-run` sends every question.
+    labour_cost_eur_per_hour: the cost of an hour of a person's work, cited with its source, URL
+    and the date it was checked; usd_per_eur converts it, with the ECB reference date it is
+    from."""
+
+    questions: str
+    manual: str
+    max_seconds: int = Field(gt=0)
+    runs: int = Field(gt=0)
+    labour_cost_eur_per_hour: float = Field(gt=0)
+    labour_cost_source: str = Field(min_length=1)
+    labour_cost_url: str = Field(pattern=r"^https://")
+    labour_cost_checked: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    usd_per_eur: float = Field(gt=0)
+    usd_per_eur_date: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    usd_per_eur_url: str = Field(pattern=r"^https://")
+    usd_per_eur_checked: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+
+
 class Config(Settings):
     extraction: ExtractionSettings
     budget: BudgetSettings
@@ -561,6 +583,7 @@ class Config(Settings):
     fallback: FallbackSettings
     metrics: MetricsSettings
     bench: BenchSettings
+    benefit: BenefitSettings
 
     @model_validator(mode="after")
     def api_key_groups_exist(self) -> "Config":
