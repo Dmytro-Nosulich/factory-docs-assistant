@@ -531,7 +531,7 @@ That cost, from the benefit run: $0.0032 and a median of 8.8 s per answer, and 3
 
 ## How it was built: four stages
 
-The project is built in stages over an AI engineering course. Each stage is one homework, and all of them live in this repo side by side:
+The project is built in stages over an AI engineering course. Each stage is one homework, and all of them live in this repo side by side. The course project then presents the whole system as one product; the exact state handed in is the tag [`course-project-submitted`](https://github.com/Dmytro-Nosulich/factory-docs-assistant/tree/course-project-submitted).
 
 | Stage | What it does | Run | Report | Status |
 |---|---|---|---|---|

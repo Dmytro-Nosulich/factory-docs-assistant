@@ -1,6 +1,6 @@
 # Stage 5: Course project (the whole system as a product)
 
-Status: ACTIVE. Last updated: 2026-12-14.
+Status: SUBMITTED 2026-12-14. Last updated: 2026-12-14.
 
 Assignment: https://docs.superhuman.com/d/2-AI-Engineering_d0Z0RsMXXN6/_suqPVyGd#_luZqec36 ("Курсовий проєкт", 50 points + 1 bonus). The page needs JavaScript, so open it in a browser.
 
@@ -194,7 +194,10 @@ Decisions 44-50 are in `docs/PROJECT.md`. The user chose 44, 47 (scope), 48 and 
 - [ ] **S5-11 Final README and clean-clone test** (Both). SKIPPED 2026-12-14 (user's choice): S4-24 ran the last clean clone, and S5-12 tags only a commit with green CI.
   - As in S4-24: clone `develop` from GitHub into an empty folder, new Docker volumes, `docker compose up`, the README `curl` example, then `make run` to exit 0. CI is green on the final commit.
   - Done when: the measured time and cost are in the README.
-- [ ] **S5-12 Submit** (Me).
+- [x] **S5-12 Submit** (Me). DONE 2026-12-14, ticked in the submit commit before the link was sent, as in S4-25, so that `main` = `develop` = the tag:
+  - CI run 49399250580 on 52ff087 (S5-08) passed.
+  - The README ("How it was built: four stages") and REPORT.md link the tag `course-project-submitted`. The tag is on this commit, and `main` is fast-forwarded to it (`git merge --ff-only`).
+  - The user sends the public link https://github.com/Dmytro-Nosulich/factory-docs-assistant to the teacher.
   - Tag `course-project-submitted` on the final commit, `main` = `develop` = the tag. The README links the tag.
   - The user sends the public link before 17.12 23:59.
   - CI is green on the tagged commit. No CI run has passed since S5-00, and S5-02 and S5-05 added code after the S4-24 clean clone.

@@ -39,6 +39,7 @@ Earlier stages:
 - [Stage 2 report](docs/reports/stage-2.md): RAG with citations, and evals in CI. Submitted state: tag [`stage-2-submitted`](https://github.com/Dmytro-Nosulich/factory-docs-assistant/tree/stage-2-submitted).
 - [Stage 3 report](docs/reports/stage-3.md): an agent with tools, MCP, memory and feedback. Submitted state: tag [`stage-3-submitted`](https://github.com/Dmytro-Nosulich/factory-docs-assistant/tree/stage-3-submitted).
 - Stage 4, the production service: this file as submitted is tag [`stage-4-submitted`](https://github.com/Dmytro-Nosulich/factory-docs-assistant/tree/stage-4-submitted).
+- The course project: this report and the repository as handed in are tag [`course-project-submitted`](https://github.com/Dmytro-Nosulich/factory-docs-assistant/tree/course-project-submitted).
 
 ## Results at a glance
 - **Benefit.** 10 questions plant staff would ask, answered by hand and by the service ([Benefit](#benefit-the-assistant-against-a-person)):

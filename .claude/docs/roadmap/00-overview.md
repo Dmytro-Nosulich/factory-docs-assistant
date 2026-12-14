@@ -8,10 +8,10 @@ Last updated: 2026-12-14
 | 2 | RAG with citations + evals in CI | SUBMITTED 2026-11-25 | `stage-2-rag.md` |
 | 3 | Agent with tools (MCP, memory, feedback) | SUBMITTED 2026-12-01 | `stage-3-agent.md` |
 | 4 | Hardened production service (API, guardrails, observability, failover) | SUBMITTED 2026-12-13 | `stage-4-service.md` |
-| 5 | Course project (the whole system as a product: business case, README, demo, defence) | ACTIVE | `stage-5-course-project.md` |
+| 5 | Course project (the whole system as a product: business case, README, demo, defence) | SUBMITTED 2026-12-14 | `stage-5-course-project.md` |
 
-## Now (2026-12-13)
-Stage 5, the course project, is ACTIVE. The page ("Курсовий проєкт", 50 points + 1 bonus) was read in Chrome on 2026-12-13 and summarized in `course-materials/Stage5/course-project-summary.md`. The repo link is handed in by 17.12 at 23:59. The user has no separate pitch slot: they defend the project in a technical Q&A.
+## Now (2026-12-14)
+Stage 5, the course project, is SUBMITTED (S5-12, 2026-12-14). The page ("Курсовий проєкт", 50 points + 1 bonus) was read in Chrome on 2026-12-13 and summarized in `course-materials/Stage5/course-project-summary.md`. The repo link is handed in by 17.12 at 23:59. The user has no separate pitch slot: they defend the project in a technical Q&A.
 
 S5-00 (roadmap and decisions) done 2026-12-13, reviewed by the user:
 - `stage-5-course-project.md` breaks the stage into 13 tasks (S5-00 to S5-12), with the rubric mapped to tasks.
@@ -66,7 +66,9 @@ S5-08 (summary slides) done 2026-12-14, approved and shared by the user:
 - An 11-slide deck in English, written to be read alone (https://claude.ai/artifact/WetF4stXJ9QYDt5xRCyBwW), linked from the README above the reading guide.
 - Every slide number found by script in README.md, REPORT.md or a stage report. `make test` (2860) and `make lint` pass. No paid calls.
 
-Next: S5-12 (push, CI green on the final commit, tag `course-project-submitted`, `main` = `develop` = the tag).
+S5-12 (submit) done 2026-12-14 (ticked before the link was sent, as in S4-25): CI run 49399250580 passed on 52ff087; the README and REPORT.md link the tag `course-project-submitted`, and `main` = `develop` = the tag. The user sends the public link to the teacher.
+
+The course project is submitted. Next: teacher feedback. Stretch goals stay optional.
 
 ## Stage 4 history (2026-12-13)
 Stage 4 is SUBMITTED (S4-25, 2026-12-13). Stages 1-3 scored 109 of 110 points. The assignment (Homework 4, "Hardened Production System + Demo", 40 points) was read in Chrome on 2026-12-10 and summarized in `course-materials/Stage4/homework-4-summary.md`. On the page the case deadline and the course project pitch are 10.12, and the course project (50 points + 1) is handed in by 17.12. The user said to plan the full stage and not around dates (2026-12-10).
