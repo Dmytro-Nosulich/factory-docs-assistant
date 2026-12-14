@@ -42,6 +42,74 @@ The project is built in stages over an AI engineering course. Each stage is one 
 
 Each stage builds on the one before. The stage 3 agent uses the stage 2 search as a tool, and its MCP server serves the stage 1 extractions. Stage 4 serves that agent as an HTTP service. The parts below are separate: [Stage 4](#stage-4-a-hardened-production-service), [Stage 3](#stage-3-an-agent-with-tools), [Stage 2](#stage-2-cited-question-answering-rag-and-evals-in-ci) and [Stage 1](#stage-1-structured-extraction). [All stages](#all-stages) covers configuration, data and the repository layout they share.
 
+## Why AI, and not a simpler tool
+
+A plant already has three simpler tools:
+- a keyword search (a search box on the document share, or Ctrl+F in one PDF);
+- a FAQ;
+- a spreadsheet of key values per product.
+
+This section compares them with the assistant, using only results that are already in the repo. Where a simple tool is enough, it says so.
+
+**Keyword search misses word forms.** The repo measured keyword search on its own against the assistant's search. Keyword search here is BM25, the ranking behind most search boxes, run over the whole corpus. The assistant uses hybrid search (keywords plus meaning) with reranking. The test was 15 hand-checked questions ([evals/results/retrieval.md](evals/results/retrieval.md)):
+
+| Search | Answer in the top 5 | Answer not in the top 10 | MRR@10 |
+|---|---|---|---|
+| Keywords only (BM25) | 9 of 15 | 5 of 15 | 0.460 |
+| Hybrid + rerank (the assistant) | 13 of 15 | 1 of 15 | 0.628 |
+
+MRR@10 is 1 when the first hit holds the answer, 0.5 when the second does, and so on, averaged over the questions.
+
+An example, R08: "За якої температури рекомендовано зберігати автомобільний шампунь STIHL CC 100?" The SDS ([D032](data/raw/D032.pdf)) says "Рекомендована температура зберігання". The answering chunk shares only one of the question's 10 words, "зберігати" ("to store"). The two key words differ only in their endings (температури / температура, рекомендовано / рекомендована), the keyword ranking does not reduce words to their stems, and the chunk does not name the product. So BM25 does not have the chunk in its top 10, and hybrid + rerank puts it at rank 3.
+
+Two limits of this comparison:
+- the assistant's search setup was chosen on these same 15 questions;
+- every one of them is asked in its document's language.
+
+Ctrl+F is weaker than BM25: it finds only the exact string, in one file at a time.
+
+**Other languages.** A Ukrainian keyword does not match an English document. The repo did not measure keyword search across languages. It did measure the assistant end to end on such questions:
+- **Test set.** 6 of the 18 test questions with a source ask in another language than their document: T07, T08, T10, T11, T16 and T18, German, Ukrainian and French questions to English documents. The assistant passed 4 of 6, against 8 of 12 asked in the document's language ([evals/results/eval.md](evals/results/eval.md), the final stage 2 run [20261213T160720Z](evals/results/runs/20261213T160720Z.json)). All 4 misses in the document's own language were refusals by the score gate.
+- **Benefit run.** 5 of its 10 questions ask in another language than their document: B04-B08, Ukrainian or English questions to Italian, Dutch, French, Polish and German/French/Italian documents. The service was right with a source in 13 of their 15 answers, against 14 of 15 for the other 5 ([REPORT.md, "Benefit"](REPORT.md#benefit-the-assistant-against-a-person)).
+
+These are a few questions each, so they show that other languages work, not that they work as well.
+
+**"Not in the documents."** A search box returns hits for any query. It never says that the documents do not answer. The assistant can say so, at a price:
+- In the final test-set run it refused all 6 of 6 unanswerable questions. It also refused 5 of 18 answerable ones: the score gate refused T01, T02, T04 and T12 before any model call, and the model refused T11.
+- In the benefit run, 2 of 30 answers said that the value was not in the documents when it was (B02, B04). The search had not returned the right section.
+- The agent behind the service does worse here. It answered the off-topic "Who wrote the novel War and Peace?" (A07) from general knowledge in all 3 runs, and passed 1 of 6 runs of its two `no_answer` tasks ([evals/results/agent/eval.md](evals/results/agent/eval.md)).
+
+**A spreadsheet of key values: we built one.** Stage 1 extracts 9 fields from each of the 35 SDS:
+- product name and language;
+- signal word and physical state;
+- components with CAS numbers, and hazard statements;
+- flash point, UN number and revision date.
+
+The extraction got 89 of 90 fields right on the golden set ([docs/reports/stage-1.md](docs/reports/stage-1.md)). That table is the registry, and the agent reads it through [our MCP server](#our-mcp-server-and-why-mcp-and-not-plain-function-calling). The test and benefit sets have 28 questions with a source, and 4 of them ask for a registry field:
+- **3 are answered right by the table:**
+  - T01, flash point: −17 °C;
+  - T02, signal word: warning;
+  - B01, UN number: UN1066.
+- **T12 is not.** It asks for a flash point that the SDS gives as "None". The table holds an empty value, which in our schema also means "not stated", so it cannot tell "no flash point" from "unknown".
+- **The other 24 ask for things that no column holds:**
+  - density, boiling point and pH;
+  - storage temperature;
+  - glove material and thickness, and a decontamination solution;
+  - a purity grade;
+  - rules from regulations, product specifications and software manuals.
+
+  Most of these answers are free text, and several are in documents that are not SDS.
+
+**Where a table is enough.** For one product and one known field, a table is the better tool. It answers at once and costs nothing per question. That is why the agent has the registry as a tool next to the search. The table is not free of errors either: a model extracted it. The model earns its cost where the table stops:
+- free-text sections;
+- questions and documents in different languages;
+- a quote that a person can check;
+- a refusal when the documents do not answer.
+
+That cost, from the benefit run: $0.0032 and a median of 8.8 s per answer, and 3 of 30 answers not right with a source.
+
+**A FAQ** was not measured. It has the same limit as the table: it answers only the questions that someone foresaw.
+
 ## Stage 4: a hardened production service
 
 The stage 3 agent, served as an HTTP API in Docker. Before the agent runs, a request goes through these checks:

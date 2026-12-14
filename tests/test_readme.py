@@ -17,6 +17,10 @@ S4-24 adds:
 S5-01 adds: the corpus facts in "The problem and the user" (SDS count, languages, pages) are
 recomputed from `data/manifest.csv`, and its D067 quote is in the committed chunk it cites.
 S5-02 adds: its benefit numbers are recomputed from the committed benefit files.
+S5-03 adds: every number in "Why AI, and not a simpler tool" is recomputed from its source: the
+retrieval run, the BM25 tokenizer (the R08 example), the final stage 2 and benefit runs split by
+question and document language (`data/manifest.csv`), the final agent eval, and the stage 1 run
+the registry is built from.
 """
 
 import csv
@@ -247,5 +251,210 @@ def test_problem_section_benefit_numbers_match_the_committed_run(text):
         f"{s['correct']} of {s['requests']} answers were right with a source",
         f"An answer cost ${s['cost_mean_usd']:.4f} in model calls",
         f"against ${h['cost_mean_usd']:.2f} of a person's time",
+    ]
+    assert [phrase for phrase in stated if phrase not in body] == []
+
+
+# S5-03: "Why AI, and not a simpler tool".
+WHY_AI = "Why AI, and not a simpler tool"
+
+
+def optimization_after() -> dict:
+    import tomllib
+
+    return tomllib.loads((ROOT / "evals" / "optimization.toml").read_text(encoding="utf-8"))[
+        "after"
+    ]
+
+
+def doc_languages() -> dict[str, set[str]]:
+    """Each document's languages; `de/fr/it` counts as each of them."""
+    with (ROOT / "data" / "manifest.csv").open(encoding="utf-8") as f:
+        return {row["id"]: set(row["language"].split("/")) for row in csv.DictReader(f)}
+
+
+def cross_language(question: dict, languages: dict[str, set[str]]) -> bool:
+    """Asked in a language that none of its evidence documents is in."""
+    return not any(question["language"] in languages[e["doc_id"]] for e in question["evidence"])
+
+
+def eval_set(name: str) -> list[dict]:
+    import tomllib
+
+    return tomllib.loads((ROOT / "evals" / name).read_text(encoding="utf-8"))["question"]
+
+
+def test_why_ai_keyword_search_numbers_match_the_retrieval_run(text):
+    body = section(text, WHY_AI)
+    runs = json.loads((ROOT / "evals" / "results" / "retrieval.json").read_text(encoding="utf-8"))
+    rows = {"Keywords only (BM25)": "bm25", "Hybrid + rerank (the assistant)": "hybrid+rerank"}
+    for label, setup in rows.items():
+        s = runs["runs"]["structure"][setup]["summary"]
+        n = s["questions"]
+        row = (
+            f"| {label} | {s['hits']['5']} of {n} | {n - s['hits']['10']} of {n} | {s['mrr']:.3f} |"
+        )
+        assert row in body, row
+    assert "The test was 15 hand-checked questions" in body
+
+
+def test_why_ai_r08_example_matches_the_tokenizer_and_the_ranks(text):
+    from factory_docs.lexical import tokenize
+
+    body = section(text, WHY_AI)
+    (r08,) = [q for q in eval_set("retrieval_gold.toml") if q["id"] == "R08"]
+    (evidence,) = r08["evidence"]
+    assert f'"{r08["question"]}"' in body
+    assert f'"{evidence["quote"].split(":")[0]}"' in body
+    chunks = (ROOT / "data" / "chunks" / "chunks.jsonl").read_text(encoding="utf-8").splitlines()
+    (chunk,) = [
+        c
+        for c in map(json.loads, chunks)
+        if c["doc_id"] == evidence["doc_id"]
+        and c["strategy"] == "structure"
+        and evidence["quote"] in c["text"]
+    ]
+    asked, shared = set(tokenize(r08["question"])), set(tokenize(chunk["text"]))
+    assert sorted(asked & shared) == ["зберігати"]
+    assert f'only one of the question\'s {len(asked)} words, "зберігати"' in body
+    assert not {"stihl", "шампунь"} & shared  # the chunk does not name the product
+    ranks = json.loads((ROOT / "evals" / "results" / "retrieval.json").read_text(encoding="utf-8"))
+    ranks = {
+        s: ranks["runs"]["structure"][s]["questions"]["R08"]["rank"]
+        for s in ("bm25", "hybrid+rerank")
+    }
+    assert ranks["bm25"] is None
+    assert f"hybrid + rerank puts it at rank {ranks['hybrid+rerank']}" in body
+
+
+def test_why_ai_language_and_refusal_numbers_match_the_final_runs(text):
+    from tests.test_benefit import committed_summary
+
+    body = section(text, WHY_AI)
+    languages = doc_languages()
+
+    # Test set: the final stage 2 run is the one S4-21 compared (evals/optimization.toml).
+    run_path = optimization_after()["rag_run"]
+    assert f"]({run_path})" in body
+    run = json.loads((ROOT / run_path).read_text(encoding="utf-8"))
+    score = {q["id"]: q["score"] for q in run["questions"]}
+    questions = eval_set("test_set.toml")
+    sourced = [q for q in questions if q.get("evidence")]
+    cross = [q["id"] for q in sourced if cross_language(q, languages)]
+    same = [q["id"] for q in sourced if q["id"] not in cross]
+    passed_cross = sum(score[i]["passed"] for i in cross)
+    passed_same = sum(score[i]["passed"] for i in same)
+    names = ", ".join(cross[:-1]) + f" and {cross[-1]}"
+    stated = [
+        f"{len(cross)} of the {len(sourced)} test questions with a source",
+        f"{names}, German, Ukrainian and French questions to English documents",
+        f"passed {passed_cross} of {len(cross)}, against {passed_same} of {len(same)}",
+        f"All {len(same) - passed_same} misses in the document's own language were refusals by "
+        "the score gate",
+    ]
+    cross_questions = [q for q in sourced if q["id"] in cross]
+    assert {q["language"] for q in cross_questions} == {"de", "uk", "fr"}
+    assert {
+        lang for q in cross_questions for e in q["evidence"] for lang in languages[e["doc_id"]]
+    } == {"en"}
+    assert all(score[i]["outcome"] == "below_threshold" for i in same if not score[i]["passed"])
+
+    # Refusals on the same run.
+    unanswerable = [q["id"] for q in questions if q["category"] == "unanswerable"]
+    refused = [q["id"] for q in sourced if score[q["id"]]["refused"]]
+    gate = [i for i in refused if score[i]["outcome"] == "below_threshold"]
+    model = [i for i in refused if score[i]["outcome"] == "not_in_documents"]
+    assert sorted(gate + model) == refused
+    stated += [
+        f"refused all {sum(score[i]['refused'] for i in unanswerable)} of {len(unanswerable)} "
+        "unanswerable questions",
+        f"It also refused {len(refused)} of {len(sourced)} answerable ones",
+        f"the score gate refused {', '.join(gate[:-1])} and {gate[-1]} before any model call",
+        f"the model refused {', '.join(model)}.",
+    ]
+
+    # Benefit run: the service's answers, split the same way.
+    sm = committed_summary()
+    benefit = eval_set("benefit_set.toml")
+    b_cross = {q["id"] for q in benefit if cross_language(q, languages)}
+    split = {
+        side: [
+            s["correct"] for r in sm["rows"] if (r["id"] in b_cross) == side for s in r["service"]
+        ]
+        for side in (True, False)
+    }
+    first, last = sorted(b_cross)[0], sorted(b_cross)[-1]
+    misses = [r["id"] for r in sm["rows"] for s in r["service"] if not s["correct"]]
+    stated += [
+        f"{len(b_cross)} of its {len(benefit)} questions ask in another language than their "
+        f"document: {first}-{last}",
+        f"right with a source in {sum(split[True])} of their {len(split[True])} answers, against "
+        f"{sum(split[False])} of {len(split[False])} for the other {len(benefit) - len(b_cross)}",
+        # B08's miss is a failed citation check; the other two are the false refusals.
+        f"2 of {sm['service']['requests']} answers said that the value was not in the documents",
+        "(B02, B04)",
+        f"{sm['service']['requests'] - sm['service']['correct']} of {sm['service']['requests']} "
+        "answers not right with a source",
+    ]
+    assert misses == ["B02", "B04", "B08"]
+    assert [phrase for phrase in stated if phrase not in body] == []
+
+
+def test_why_ai_agent_and_registry_numbers_match_their_sources(text):
+    from factory_docs.config import load_config
+    from factory_docs.metrics import final_output
+    from factory_docs.registry import source_run
+    from factory_docs.run import RUNS, SUMMARY
+    from factory_docs.schema import SafetyDataSheet
+
+    body = section(text, WHY_AI)
+
+    # The agent's off-topic refusal, in the final stage 3 run.
+    agent = (ROOT / "evals" / "results" / "agent" / "eval.md").read_text(encoding="utf-8")
+    assert f"runs/{Path(optimization_after()['agent_run']).name}/run.json" in agent
+    assert "| no_answer | 2 | 1/6 (17%) |" in agent
+    assert "| A07 | no_answer | 0/3 |" in agent
+    import tomllib
+
+    tasks = tomllib.loads((ROOT / "evals" / "agent_tasks.toml").read_text(encoding="utf-8"))
+    (a07,) = [t for t in tasks["task"] if t["id"] == "A07"]
+    assert f'"{a07["question"]}" (A07)' in body
+    assert "in all 3 runs, and passed 1 of 6 runs of its two `no_answer` tasks" in body
+
+    # The registry: its fields, its source run and its accuracy.
+    stage1 = (ROOT / "docs" / "reports" / "stage-1.md").read_text(encoding="utf-8")
+    assert "89 of 90 fields (98.9%) on the golden set" in stage1
+    assert "got 89 of 90 fields right on the golden set" in body
+    run_id = source_run(load_config())
+    summary = json.loads((RUNS / run_id / SUMMARY).read_text(encoding="utf-8"))
+    fields = SafetyDataSheet.model_fields
+    assert (
+        f"Stage 1 extracts {len(fields)} fields from each of the {len(summary['docs'])} SDS" in body
+    )
+
+    def field(doc_id: str, name: str):
+        record = json.loads((RUNS / run_id / f"{doc_id}.json").read_text(encoding="utf-8"))
+        return final_output(record)[name]
+
+    # Which question a registry field answers: drafted by Claude, reviewed by the user (S5-03).
+    asks = {"T01": "flash_point", "T02": "signal_word", "B01": "un_number", "T12": "flash_point"}
+    sets = {q["id"]: q for q in eval_set("test_set.toml") + eval_set("benefit_set.toml")}
+    sourced = [q for q in sets.values() if q.get("evidence")]
+    stated = [f"have {len(sourced)} questions with a source, and {len(asks)} of them ask"]
+    values = {
+        qid: [field(e["doc_id"], name) for e in sets[qid]["evidence"]] for qid, name in asks.items()
+    }
+    # Every evidence document of the question holds the same value, and a key fact matches it.
+    assert values["T01"] == [{"min": -17.0, "max": -17.0, "unit": "celsius"}]
+    assert "-17 °C" in sets["T01"]["key_facts"][0]
+    assert values["T02"] == ["warning", "warning"] and "Warning" in sets["T02"]["key_facts"][0]
+    assert values["B01"] == ["UN1066", "UN1066"] and "1066" in sets["B01"]["key_facts"][0]
+    # "Flash point: None" in the SDS; the table's null also means "not stated".
+    assert values["T12"] == [None] and "None" in sets["T12"]["key_facts"][0]
+    stated += [
+        "T01, flash point: −17 °C",
+        "T02, signal word: warning",
+        "B01, UN number: UN1066",
+        f"**The other {len(sourced) - len(asks)} ask for things that no column holds:**",
     ]
     assert [phrase for phrase in stated if phrase not in body] == []

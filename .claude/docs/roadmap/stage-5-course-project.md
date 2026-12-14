@@ -94,7 +94,13 @@ Decisions 44-50 are in `docs/PROJECT.md`. The user chose 44, 47 (scope), 48 and 
   - n is stated, and nothing is extrapolated to a year or a plant.
   - Unit tests with hand-counted values.
   - Done when: the user has timed every question, `make benefit` reproduces the table, and `make test` and `make lint` pass.
-- [ ] **S5-03 Why AI, not a simpler tool** (Claude).
+- [x] **S5-03 Why AI, not a simpler tool** (Claude). DONE 2026-12-14, text approved by the user.
+  - README section "Why AI, and not a simpler tool", after the stage table (S5-04 reorders the top). Existing results only (user's choice: no new retrieval run, so keyword search across languages is said to be unmeasured).
+  - Keyword search: BM25 alone 9/15 in the top 5 (MRR@10 0.460) against hybrid + rerank 13/15 (0.628); example R08, where the answering chunk shares only "зберігати" with the question (word endings, no stemming).
+  - Languages: 6 of 18 test questions with a source are cross-language, 4/6 passed against 8/12; benefit 5 of 10, 13/15 answers right against 14/15. All 4 same-language test misses were score-gate refusals.
+  - "Not in the documents": 6/6 unanswerable refused, 5/18 answerable refused too; benefit B02, B04 false refusals; the agent answered A07 from general knowledge 3/3.
+  - Registry as the rules table: of 28 questions with a source, 4 ask for a field; 3 answered right (T01, T02, B01), T12 not ("None" stored as null = "not stated"). Classification drafted by Claude, reviewed by the user. A FAQ is not measured.
+  - `tests/test_readme.py` (4 new tests) recomputes every number; 9 mutated numbers each failed. `make test` (2841) and `make lint` pass. No paid calls.
   - A README section that answers "why not site search, a FAQ or a rules table", with existing measurements only:
     - keyword search alone (BM25, a stand-in for site search) against hybrid + rerank, from `evals/results/retrieval.md`;
     - questions in 9 languages, and documents that answer in another language than the question;

@@ -37,7 +37,11 @@ S5-02 (manual baseline and benefit metric) done 2026-12-14:
 - The person 8/10 correct with a source at a median of 5.0 min and $3.21 per answer (Eurostat EU labour cost); the service 27/30 at 8.8 s and $0.0032. In REPORT.md ("Benefit") and the README problem section, with tests on every quoted number.
 - `make test` (2837) and `make lint` pass.
 
-Next: S5-03 (why AI, not a simpler tool).
+S5-03 (why AI, not a simpler tool) done 2026-12-14:
+- README section "Why AI, and not a simpler tool", from existing results only (user's choice): keyword search (BM25 9/15 in the top 5 against 13/15), cross-language questions (test set 4/6, benefit 13/15 answers), "not in the documents" (6/6, with 5/18 false refusals and the agent's A07 failure), and the stage 1 registry as the rules table (4 of 28 questions ask for a field, 3 answered right by it).
+- Every number is recomputed by `tests/test_readme.py`. `make test` (2841) and `make lint` pass.
+
+Next: S5-04 (README for a 10-minute reader).
 
 ## Stage 4 history (2026-12-13)
 Stage 4 is SUBMITTED (S4-25, 2026-12-13). Stages 1-3 scored 109 of 110 points. The assignment (Homework 4, "Hardened Production System + Demo", 40 points) was read in Chrome on 2026-12-10 and summarized in `course-materials/Stage4/homework-4-summary.md`. On the page the case deadline and the course project pitch are 10.12, and the course project (50 points + 1) is handed in by 17.12. The user said to plan the full stage and not around dates (2026-12-10).
