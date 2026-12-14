@@ -1,6 +1,6 @@
 # Stage 5: Course project (the whole system as a product)
 
-Status: ACTIVE. Last updated: 2026-12-13.
+Status: ACTIVE. Last updated: 2026-12-14.
 
 Assignment: https://docs.superhuman.com/d/2-AI-Engineering_d0Z0RsMXXN6/_suqPVyGd#_luZqec36 ("Курсовий проєкт", 50 points + 1 bonus). The page needs JavaScript, so open it in a browser.
 
@@ -10,6 +10,8 @@ Course dates on the page:
 - 17.12, 23:59: hand-in of one repository link.
 
 The user has no separate pitch slot: the repo is handed in by 17.12 and defended in a technical Q&A (user, 2026-12-13). The slides are optional on the page; the user wants them as an HTML deck.
+
+**Scope narrowed 2026-12-14 (user's choice):** the last lesson is over, so there is no pitch, no defence and no Q&A. The deck (S5-08) is a summary of the course work that the teacher reads alone, followed by the hand-in (S5-12). S5-07, S5-09, S5-10 and S5-11 are skipped (decisions 47, 48 and 49 amended).
 
 A summary of the page is in `course-materials/Stage5/course-project-summary.md` (gitignored). It matches the course project part of `course-materials/Stage4/homework-4-summary.md`, read 2026-12-10.
 
@@ -35,10 +37,10 @@ No new features. Code changes only for small fixes found on the way (decision 47
 |---|---|---|---|
 | Business problem and justification | User and problem; why LLM/RAG/agent and not simpler; a usefulness metric | 12 | S5-01, S5-02, S5-03 |
 | Presentation and README | Understood in 10 min, one-command run; architecture diagram; honest limits | 10 | S5-04, S5-05, S5-08 |
-| Production features | API, cache, rate limit, stream, jobs, fallback, Docker and CI working together | 12 | S5-05, S5-07, S5-11 (built in S4-05 to S4-15) |
-| Observability, monitoring, security | Traces, metrics, actionable alert, guardrails, PII, agent action limits | 10 | built in S4-12 to S4-18; presented in S5-04, S5-09 |
+| Production features | API, cache, rate limit, stream, jobs, fallback, Docker and CI working together | 12 | S5-05, S5-12 (built in S4-05 to S4-15) |
+| Observability, monitoring, security | Traces, metrics, actionable alert, guardrails, PII, agent action limits | 10 | built in S4-12 to S4-18; presented in S5-04, S5-05 |
 | Quality and coherence | Evals on the final version, failure analysis, cost of 1000 requests; one piece | 6 | S5-02, S5-06 (built in S4-20, S4-21, S4-23) |
-| Bonus: presentation | Pitch in 5 min, live demo, clear problem | 1 | S5-07, S5-08 |
+| Bonus: presentation | Pitch in 5 min, live demo, clear problem | 1 | S5-08 (no pitch slot, so no live demo) |
 
 The business case (12) is the item with the most weight, and the one stages 1-4 cover least: the README has one generic paragraph about the problem.
 
@@ -147,7 +149,7 @@ Decisions 44-50 are in `docs/PROJECT.md`. The user chose 44, 47 (scope), 48 and 
   - Done when: `make test` passes and the user has reviewed the report.
 
 ## Phase D: Demo, slides and defence
-- [ ] **S5-07 Demo script and backup** (Claude + Me).
+- [ ] **S5-07 Demo script and backup** (Claude + Me). SKIPPED 2026-12-14 (user's choice): no pitch after the last lesson. The S5-05 walkthrough record stands in for the demo.
   - `make demo`: a paced, readable sequence on the running stack:
     - a streamed answer with a citation;
     - "not in the documents";
@@ -156,7 +158,11 @@ Decisions 44-50 are in `docs/PROJECT.md`. The user chose 44, 47 (scope), 48 and 
     - a few lines of `/metrics`.
   - The user records the screen as a backup. Screenshots go to `course-materials/Stage5/` (gitignored).
   - Done when: `make demo` runs on a fresh `docker compose up`, and the user has the backup recording.
-- [ ] **S5-08 Slides** (Claude).
+- [x] **S5-08 Slides** (Claude). DONE 2026-12-14, approved and shared by the user.
+  - Deck: https://claude.ai/artifact/WetF4stXJ9QYDt5xRCyBwW (11 slides: cover, problem, benefit, why AI, one answer, four requests, layers, stages, results, limits, sources). The user shared it; the README links it above the reading guide.
+  - Every number on the slides was found by script in README.md, REPORT.md or a stage report; the one mismatch (a rounded "39 %") became 39.1 %. Not rendered here (no Playwright); the user looked through it.
+  - `make test` (2860) and `make lint` pass. No paid calls.
+  - Amended 2026-12-14 (user's choices): a summary that a reader goes through alone, in English, about 10 slides, each with a headline that states the point. The demo slide uses the S5-05 walkthrough record and the README example (no S5-07 screenshots).
   - A private HTML deck artifact (decision 48), about 8 slides:
     - the problem;
     - why AI;
@@ -168,7 +174,7 @@ Decisions 44-50 are in `docs/PROJECT.md`. The user chose 44, 47 (scope), 48 and 
   - Every number comes from REPORT.md or the README.
   - The README links the deck. The user decides who can open it.
   - Done when: the user has approved the deck and the README link.
-- [ ] **S5-09 Defence Q&A bank** (Claude, user reviews).
+- [ ] **S5-09 Defence Q&A bank** (Claude, user reviews). SKIPPED 2026-12-14 (user's choice): no defence after the last lesson.
   - `course-materials/Stage5/defence-qa.md` (gitignored, decision 49): likely technical questions grouped by rubric item and stage. Each has a short answer, the number, and the file or test that proves it.
   - It includes the weak spots:
     - 20 clients at once: every search waits for one retriever (REPORT failure 2);
@@ -179,19 +185,20 @@ Decisions 44-50 are in `docs/PROJECT.md`. The user chose 44, 47 (scope), 48 and 
     - small n everywhere;
     - measured on an M4 Pro, not on a laptop CPU.
   - Done when: the user has reviewed it.
-- [ ] **S5-10 Mock defence and small fixes** (Both).
+- [ ] **S5-10 Mock defence and small fixes** (Both). SKIPPED 2026-12-14 (user's choice): no defence after the last lesson.
   - Claude asks questions from S5-09 and new ones in chat; the user answers; Claude says what was missing.
   - Anything broken or unclear that this finds becomes its own small task. If it touches the answer path, both gates and `make bench` are re-run (decision 47).
   - Done when: the user says they are ready.
 
 ## Phase E: Hand-in
-- [ ] **S5-11 Final README and clean-clone test** (Both).
+- [ ] **S5-11 Final README and clean-clone test** (Both). SKIPPED 2026-12-14 (user's choice): S4-24 ran the last clean clone, and S5-12 tags only a commit with green CI.
   - As in S4-24: clone `develop` from GitHub into an empty folder, new Docker volumes, `docker compose up`, the README `curl` example, then `make run` to exit 0. CI is green on the final commit.
   - Done when: the measured time and cost are in the README.
 - [ ] **S5-12 Submit** (Me).
   - Tag `course-project-submitted` on the final commit, `main` = `develop` = the tag. The README links the tag.
   - The user sends the public link before 17.12 23:59.
-  - Done when: the user has sent the repo link, and `main` = `develop` = the tag.
+  - CI is green on the tagged commit. No CI run has passed since S5-00, and S5-02 and S5-05 added code after the S4-24 clean clone.
+  - Done when: CI is green on the tagged commit, the user has sent the repo link, and `main` = `develop` = the tag.
 
 ## Stretch (no points; only after S5-12 is safe)
 - [ ] One retriever per worker, or a pool, so 20 clients at once do not all wait for one search (REPORT failure 2)

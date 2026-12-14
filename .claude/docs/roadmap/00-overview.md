@@ -60,7 +60,13 @@ S5-06 (REPORT.md for the course project) done 2026-12-14, reviewed by the user:
 - User's choices: the S4-21 runs stay the final version, and the later commits are named (S4-26 changes only the failure path of the model client); the benefit misses are linked from the failure analysis.
 - `tests/test_stage4_report.py` covers every new number and link. `make test` (2860) and `make lint` pass.
 
-Next: S5-07 (demo script and backup).
+Scope narrowed 2026-12-14 (user's choice): the last lesson is over, so there is no pitch and no defence. S5-07, S5-09, S5-10 and S5-11 are skipped. S5-12 tags only a commit with green CI (decisions 47-49 amended).
+
+S5-08 (summary slides) done 2026-12-14, approved and shared by the user:
+- An 11-slide deck in English, written to be read alone (https://claude.ai/artifact/WetF4stXJ9QYDt5xRCyBwW), linked from the README above the reading guide.
+- Every slide number found by script in README.md, REPORT.md or a stage report. `make test` (2860) and `make lint` pass. No paid calls.
+
+Next: S5-12 (push, CI green on the final commit, tag `course-project-submitted`, `main` = `develop` = the tag).
 
 ## Stage 4 history (2026-12-13)
 Stage 4 is SUBMITTED (S4-25, 2026-12-13). Stages 1-3 scored 109 of 110 points. The assignment (Homework 4, "Hardened Production System + Demo", 40 points) was read in Chrome on 2026-12-10 and summarized in `course-materials/Stage4/homework-4-summary.md`. On the page the case deadline and the course project pitch are 10.12, and the course project (50 points + 1) is handed in by 17.12. The user said to plan the full stage and not around dates (2026-12-10).

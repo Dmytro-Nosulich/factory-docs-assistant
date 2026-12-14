@@ -4,6 +4,8 @@ An AI assistant for industrial documentation: safety data sheets, equipment manu
 
 Real factory documentation is closed, so this project uses only **public, openly available documents** as stand-ins: 69 documents in 9 languages, as PDF, HTML, DOCX and Markdown. Each document's source URL and terms are in `data/manifest.csv`. One more document, D078, is synthetic: we wrote it as a test fixture for the agent (a prompt injection), and the manifest marks it so.
 
+**Slides.** [A summary of the course work in 11 slides](https://claude.ai/artifact/WetF4stXJ9QYDt5xRCyBwW): the problem, the measured benefit, one answer, the layers, the results and the limits. Every number on them comes from this README or [REPORT.md](REPORT.md).
+
 **Reading this in 10 minutes.** The sections down to [Known limits (all stages)](#known-limits-all-stages) describe the product: who it is for, why it uses AI, one real answer, how it is built, how to run it, and what it cannot do. Everything after that is detail: one real request through every layer, the evidence behind "why AI", then each stage of the build.
 
 ## The problem and the user

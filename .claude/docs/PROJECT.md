@@ -1,7 +1,7 @@
 # Project: Industrial Documentation AI Assistant (working title)
 
 > Source of truth for WHAT we are building and WHY. Task-level work lives in `docs/roadmap/`.
-> Last updated: 2026-12-13
+> Last updated: 2026-12-14
 
 ## 1. Summary
 A portfolio-grade AI system built incrementally over an 8-week AI engineering course. It turns open industrial documentation (equipment manuals, safety data sheets, material certificates, technical reports) into structured data, then grows into a cited question-answering system (RAG), an agent that performs multi-step checks with tools, and finally a production-style service (API, security, monitoring, cost tracking).
@@ -303,8 +303,11 @@ Each stage builds on the previous one. Do not design later stages in detail unti
     - Docs, the demo, the slides and the defence. Code changes only for small fixes found on the way, each as its own task.
     - The S4-21 eval runs stay "the final version" unless a fix touches the answer path (prompts, model clients, the agent, the search, the service). Then both gates and `make bench` are re-run.
     - Rejected for now: removing the one-retriever limit under 20 clients (REPORT failure 2); it is a stretch goal.
+    - **Narrowed 2026-12-14 (user's choice):** the last lesson is over, so there is no pitch and no defence. S5-07 (demo script), S5-09 (Q&A bank), S5-10 (mock defence) and S5-11 (clean-clone test) are skipped. S4-24 ran the last clean clone. Instead, S5-12 tags only a commit on which CI is green; S5-02 and S5-05 added code after that clone.
   - **Slides (decision 48, user's choice):** a private HTML deck artifact, about 8 slides, every number from REPORT.md or the README. The README links it, and the user decides who can open it.
+    - **Amended 2026-12-14 (user's choices):** a summary of the course work that a reader goes through alone, with no speaker. In English, about 10 slides, each with a headline that states the point. The demo slide uses the committed S5-05 walkthrough record, not screenshots.
   - **Defence preparation (decision 49, user's choice):** a Q&A bank in `course-materials/Stage5/defence-qa.md` (gitignored), with mock-defence rounds in chat. Each answer names the number and the file or test behind it.
+    - **Dropped 2026-12-14 (user's choice):** there is no defence after the last lesson, so there is no Q&A bank and no mock defence.
   - **Budget and tag (decision 50):** the live runs of stage 5 (demo, timing comparison, clean-clone run) stay under the stage 4 $5 guard (`[api] stop_at_usd`). The submitted state is the tag `course-project-submitted`.
 - Course constraints: Python 3.11+; keys in `.env` with only `.env.example` committed; one-command run (`make run` or `python main.py`); API budget up to $5 (guard raised to $10 by decision 2c); the local model must run on an ordinary laptop.
 
