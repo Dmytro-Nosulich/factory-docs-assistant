@@ -21,6 +21,12 @@ S5-03 adds: every number in "Why AI, and not a simpler tool" is recomputed from 
 retrieval run, the BM25 tokenizer (the R08 example), the final stage 2 and benefit runs split by
 question and document language (`data/manifest.csv`), the final agent eval, and the stage 1 run
 the registry is built from.
+S5-04 moves that text to "Why AI: the evidence" and adds a product-level top:
+- the top sections come first, in the order of decision 46, and their prose fits 10 minutes;
+- the "Why AI" summary on top states the same numbers, recomputed from the same sources;
+- "One question, one answer" is B07, run 2 of the committed benefit run, copied unchanged, and its
+  citations, section and page match the committed chunk;
+- every item of "Known limits (all stages)" links its detail.
 """
 
 import csv
@@ -255,8 +261,8 @@ def test_problem_section_benefit_numbers_match_the_committed_run(text):
     assert [phrase for phrase in stated if phrase not in body] == []
 
 
-# S5-03: "Why AI, and not a simpler tool".
-WHY_AI = "Why AI, and not a simpler tool"
+# S5-03: "Why AI, and not a simpler tool"; since S5-04 the full text is "Why AI: the evidence".
+WHY_AI = "Why AI: the evidence"
 
 
 def optimization_after() -> dict:
@@ -458,3 +464,139 @@ def test_why_ai_agent_and_registry_numbers_match_their_sources(text):
         f"**The other {len(sourced) - len(asks)} ask for things that no column holds:**",
     ]
     assert [phrase for phrase in stated if phrase not in body] == []
+
+
+# S5-04: the product-level top (decision 46).
+TOP = [
+    "The problem and the user",
+    "Why AI, and not a simpler tool",
+    "One question, one answer",
+    "Architecture: the layers",
+    "Quick start",
+    "Example requests",
+    "Known limits (all stages)",
+]
+FIRST_DETAIL = "Why AI: the evidence"
+# Prose words a newcomer reads in 10 minutes, at 250 words per minute.
+TOP_MAX_WORDS = 2500
+BENEFIT_RUN = "evals/results/benefit/20261214T193916Z.json"
+
+
+def top_part(markdown: str) -> str:
+    return markdown.split(f"\n## {FIRST_DETAIL}\n", 1)[0]
+
+
+def test_the_top_sections_come_first_in_the_order_of_decision_46(text):
+    headings = re.findall(r"^## (.+)$", FENCE.sub("", text), flags=re.M)
+    assert headings[: len(TOP) + 2] == [*TOP, FIRST_DETAIL, "How it was built: four stages"]
+    assert headings[len(TOP) + 2].startswith("Stage 4")
+
+
+def prose_words(markdown: str) -> int:
+    """Words outside code blocks (the diagram too), table rows and HTML comments."""
+    markdown = re.sub(r"<!--.*?-->", "", FENCE.sub("", markdown), flags=re.S)
+    lines = [line for line in markdown.splitlines() if not line.lstrip().startswith("|")]
+    return len(re.findall(r"\S+", "\n".join(lines)))
+
+
+def test_the_top_reads_in_ten_minutes(text):
+    words = prose_words(top_part(text))
+    assert 1500 < words <= TOP_MAX_WORDS, words
+
+
+def test_why_ai_summary_numbers_match_their_sources(text):
+    from tests.test_benefit import committed_summary
+
+    body = section(text, "Why AI, and not a simpler tool")
+    assert "](#why-ai-the-evidence)" in body
+
+    retrieval = json.loads((ROOT / "evals" / "results" / "retrieval.json").read_text("utf-8"))
+    bm25, best = (retrieval["runs"]["structure"][s]["summary"] for s in ("bm25", "hybrid+rerank"))
+    n = bm25["questions"]
+
+    languages = doc_languages()
+    run = json.loads((ROOT / optimization_after()["rag_run"]).read_text(encoding="utf-8"))
+    score = {q["id"]: q["score"] for q in run["questions"]}
+    questions = eval_set("test_set.toml")
+    sourced = [q for q in questions if q.get("evidence")]
+    cross = [q["id"] for q in sourced if cross_language(q, languages)]
+    unanswerable = [q["id"] for q in questions if q["category"] == "unanswerable"]
+
+    sm = committed_summary()
+    b_cross = {q["id"] for q in eval_set("benefit_set.toml") if cross_language(q, languages)}
+    b_answers = [s["correct"] for r in sm["rows"] if r["id"] in b_cross for s in r["service"]]
+
+    all_sourced = sourced + [q for q in eval_set("benefit_set.toml") if q.get("evidence")]
+    stated = [
+        f"top 5 for {bm25['hits']['5']} of {n}",
+        f"had it for {best['hits']['5']} of {best['questions']}",
+        f"On {n} hand-checked questions",
+        f"passed {sum(score[i]['passed'] for i in cross)} of {len(cross)} in the test set",
+        f"{sum(b_answers)} of {len(b_answers)} such answers were right with a source",
+        f"refused all {sum(score[i]['refused'] for i in unanswerable)} of {len(unanswerable)} "
+        "unanswerable test questions",
+        f"It also refused {sum(score[q['id']]['refused'] for q in sourced)} of {len(sourced)} "
+        "answerable ones",
+        # The 4 registry questions and their 3 right answers are checked against the stage 1 run
+        # in test_why_ai_agent_and_registry_numbers_match_their_sources.
+        f"Of {len(all_sourced)} questions with a source, 4 ask for a registry field, and the table "
+        "answers 3 of them right",
+        f"The other {len(all_sourced) - 4} need free text",
+        f"${sm['service']['cost_mean_usd']:.4f} and a median of {sm['service']['e2e_p50_s']:.1f} s",
+    ]
+    assert [phrase for phrase in stated if phrase not in body] == []
+
+
+def test_the_example_is_b07_run_2_of_the_committed_benefit_run(text):
+    body = section(text, "One question, one answer")
+    run = json.loads((ROOT / BENEFIT_RUN).read_text(encoding="utf-8"))
+    (request,) = [r for r in run["requests"] if r["query_id"] == "B07" and r["run"] == 2]
+    (question,) = [q for q in eval_set("benefit_set.toml") if q["id"] == "B07"]
+    answer, client = request["answer"], request["client"]
+
+    assert f"]({BENEFIT_RUN})" in body and "(question B07, run 2)" in body
+    assert f'**Question:** "{question["question"]}"' in body
+    (shown,) = re.findall(r"^```text\n(.*?)\n```$", body, flags=re.M | re.S)
+    assert shown == answer["text"]
+    assert answer["citations"] == "ok" and request["status"] == "done"
+    stated = [
+        f"It took {client['e2e_s']:.1f} s end to end",
+        f"The first event came after {client['first_event_s']:.2f} s",
+        f"the first text after {client['ttft_s']:.2f} s",
+        f"Its model calls cost ${answer['cost_usd']:.4f}",
+    ]
+    assert [phrase for phrase in stated if phrase not in body] == []
+
+    # Every citation names chunk D003-s-0015, and its quote is in that chunk.
+    citations = re.findall(r'\[(D\d{3}-s-\d{4}) "([^"]+)"\]', shown)
+    assert f"Code checked all {len(citations)} citations" in body
+    chunks = (ROOT / "data" / "chunks" / "chunks.jsonl").read_text(encoding="utf-8").splitlines()
+    (chunk,) = [c for c in map(json.loads, chunks) if c["chunk_id"] == "D003-s-0015"]
+    assert {cid for cid, _ in citations} == {"D003-s-0015"}
+    assert all(quote in chunk["text"] for _, quote in citations)
+    assert f'That chunk is "{chunk["section"]}"' in body
+    assert f"on page {chunk['page_start']} of [the PDF](data/raw/D003.pdf)" in body
+    assert chunk["page_end"] == chunk["page_start"] and chunk["language"] == "pl"
+    # The thickness line is in the chunk but not quoted.
+    assert '"Grubość rękawic | : 0,5 mm"' in body and "Grubość rękawic | : 0,5 mm" in chunk["text"]
+    assert all("Grubość" not in quote for _, quote in citations)
+
+    sm = committed_summary_for_example()
+    assert (
+        f"one of {sm['service']['requests']} answers in the benefit run, and "
+        f"{sm['service']['correct']} of them were right with a source" in body
+    )
+
+
+def committed_summary_for_example() -> dict:
+    from tests.test_benefit import RUN, committed_summary
+
+    assert RUN.relative_to(ROOT).as_posix() == BENEFIT_RUN
+    return committed_summary()
+
+
+def test_every_top_limit_links_its_detail(text):
+    body = section(text, "Known limits (all stages)")
+    items = re.findall(r"^- (.+)$", body, flags=re.M)
+    assert len(items) >= 8
+    assert [item for item in items if not links(item)] == []

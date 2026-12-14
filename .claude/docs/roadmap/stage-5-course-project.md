@@ -110,7 +110,13 @@ Decisions 44-50 are in `docs/PROJECT.md`. The user chose 44, 47 (scope), 48 and 
   - Done when: every number links to its result file and the user has approved the text.
 
 ## Phase C: README and report (10 + 6 pts)
-- [ ] **S5-04 README for a 10-minute reader** (Claude, user reviews).
+- [x] **S5-04 README for a 10-minute reader** (Claude, user reviews). DONE 2026-12-14, approved by the user.
+  - User's choices: a summary on top, with the approved S5-03 text moved unchanged into "Why AI: the evidence"; the example is B07, run 2 of the benefit run (uk question, Polish SDS D003), copied unchanged.
+  - New top: reading guide → problem → "Why AI" summary → "One question, one answer" → "Architecture: the layers" (moved up) → "Quick start" (moved up; the step list stays in Stage 4 as "What `make run` does") → "Example requests" → "Known limits (all stages)" (10 items, each linked). Below: the evidence, "How it was built: four stages" (the stage table), then the stage sections. Headings named by other files are unchanged.
+  - Found: B07's "0,5 мм" claim shares the citation of the material line; the chunk holds the thickness, but no quote covers it. The citation check proves the quote, not the claim; this is in the example and the limits.
+  - `tests/test_readme.py` (5 new): the top order, at most 2500 prose words on top (2278), the summary numbers from their sources, the example against the run file and chunk `D003-s-0015`, a link in every limit. 9 mutations each failed.
+  - The five example requests were run once on the compose stack as `demo` (about $0.0065): miss then hit, a stream ending in one `done`, `input_blocked` with 0 model calls, a job 202 then `done` 2/2.
+  - `make test` (2846) and `make lint` pass.
   - A new product-level top (decision 46): what it is → the problem and the user (S5-01) → why AI (S5-03) → one example request and answer → the layer diagram → the one-command run → example requests → limits.
   - "Known limits" collected from all stages in one short list, each with a link to its detail.
   - The stage sections stay below as details. Anchors quoted by other files and tests stay.
